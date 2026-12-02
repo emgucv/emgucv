@@ -1,4 +1,4 @@
-//----------------------------------------------------------------------------
+﻿//----------------------------------------------------------------------------
 //  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
 //----------------------------------------------------------------------------
 
@@ -176,21 +176,18 @@ namespace MauiDemoApp
             wideTop.Add(wideSearch, 1, 0);
             wideTop.Add(gear, 2, 0);
 
-            Func<View> onDeviceTag = () =>
+            // A line of plain text separated by dots ("On device · Windows · macOS..."), after a green dot: pills
+            // read as buttons.
+            Func<string[], View> dotLine = items =>
             {
-                var tag = DemoControls.Tag("On device");
-                var label = (Label)tag.Content;
-                tag.Content = null;
-                tag.Content = new HorizontalStackLayout
-                {
-                    Spacing = 6,
-                    Children = { new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 3.5, Color = DemoTheme.StatusGreen, VerticalOptions = LayoutOptions.Center }, label }
-                };
-                return tag;
+                var line = new Grid { ColumnSpacing = 8, ColumnDefinitions = { new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Star) } };
+                line.Add(new BoxView { WidthRequest = 7, HeightRequest = 7, CornerRadius = 3.5, Color = DemoTheme.StatusGreen, VerticalOptions = LayoutOptions.Center }, 0, 0);
+                line.Add(new Label { Text = string.Join("  ·  ", items), FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText, LineBreakMode = LineBreakMode.WordWrap, VerticalOptions = LayoutOptions.Center }, 1, 0);
+                return line;
             };
             var phoneGear = DemoControls.CircleButton(SettingsPage.GlyphSettings, () => Navigation.PushAsync(new SettingsPage()), 38);
             var phoneTop = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { DemoControls.Tag("OpenCV 5.1"), onDeviceTag() } }, 0, 0);
+            phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { dotLine(new[] { "OpenCV 5.1", "On device" }) } }, 0, 0);
             phoneTop.Add(phoneGear, 1, 0);
 
             // ---------- Hero ----------
@@ -209,9 +206,7 @@ namespace MauiDemoApp
             };
             var wideWordmark = wordmark(160);
             var phoneWordmark = wordmark(84);
-            var platformTags = new HorizontalStackLayout { Spacing = 8 };
-            foreach (var v in new[] { onDeviceTag() }.Concat(new[] { "Windows", "macOS", "Linux", "iOS", "Android" }.Select(p => (View)DemoControls.Tag(p))))
-                platformTags.Children.Add(v);
+            var platformTags = dotLine(new[] { "On device", "Windows", "macOS", "Linux", "iOS", "Android" });
             Func<double, string, Label> pitch = (size, rest) => new Label
             {
                 FontSize = size,
@@ -649,13 +644,9 @@ namespace MauiDemoApp
                     VerticalOptions = LayoutOptions.Center,
                     Content = new Label { Text = o.Glyph, FontFamily = DemoTheme.IconFont, FontSize = 24, TextColor = isLast ? Colors.Black : DemoTheme.PrimaryText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center },
                 };
-                var title = new HorizontalStackLayout
-                {
-                    Spacing = 8,
-                    Children = { new Label { Text = o.Title, FontFamily = DemoTheme.TitleFont, FontSize = 17, TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center } }
-                };
-                if (isLast)
-                    title.Children.Add(new Label { Text = "LAST USED", FontFamily = DemoTheme.TitleFont, FontSize = 10, CharacterSpacing = 1, TextColor = lastLabel, VerticalOptions = LayoutOptions.Center });
+                // The name gets the row's width (shortened with "..." if it must be); "LAST USED" is a caption above it,
+                // not beside it, where a long name squeezed it against the speed.
+                var title = new Label { Text = o.Title, FontFamily = DemoTheme.TitleFont, FontSize = 17, TextColor = DemoTheme.PrimaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
                 var speed = new HorizontalStackLayout
                 {
                     Spacing = 6,
@@ -676,7 +667,12 @@ namespace MauiDemoApp
                 {
                     Spacing = 2,
                     VerticalOptions = LayoutOptions.Center,
-                    Children = { title, new Label { Text = o.Subtitle, FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation } }
+                    Children =
+                    {
+                        new Label { Text = "LAST USED", FontFamily = DemoTheme.TitleFont, FontSize = 10, CharacterSpacing = 1, TextColor = lastLabel, IsVisible = isLast },
+                        title,
+                        new Label { Text = o.Subtitle, FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation }
+                    }
                 }, 1, 0);
                 row.Add(speed, 2, 0);
                 var cell = new Border
