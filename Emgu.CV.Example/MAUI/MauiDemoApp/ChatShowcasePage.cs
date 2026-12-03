@@ -1914,7 +1914,7 @@ namespace MauiDemoApp
         // model unavailable, which costs the user a model they might have squeezed
         // in; the alternative — an unexplained instant termination mid-download —
         // is far worse. A paid developer account can lift the real ceiling with the
-        // Increased Memory Limit entitlement (see Platforms/iOS/Entitlements.plist).
+        // Increased Memory Limit entitlement (see Platforms/iOS/Entitlements.increased-memory.plist).
         private const double UsableMemoryShare = 0.40;
 
         private static readonly long MemoryBudget = (long)(PhysicalMemoryBytes() * UsableMemoryShare);

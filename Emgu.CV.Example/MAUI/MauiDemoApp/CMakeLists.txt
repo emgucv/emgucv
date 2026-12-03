@@ -136,6 +136,10 @@ IF(HAVE_MAUI_ANDROID OR HAVE_MAUI_IOS OR HAVE_MAUI_MAC OR HAVE_WINDESKTOP)
     PATTERN "Debug" EXCLUDE
     PATTERN "Release" EXCLUDE
     PATTERN "CMake*" EXCLUDE
+    PATTERN "bin" EXCLUDE
+    PATTERN "obj" EXCLUDE
+    PATTERN "AppPackages" EXCLUDE
+    PATTERN "BundleArtifacts" EXCLUDE
     )
 
   IF(NOT "${MAUI_BUILD_FRAMEWORKS_STR}" STREQUAL "")
@@ -186,7 +190,10 @@ IF(HAVE_MAUI_ANDROID OR HAVE_MAUI_IOS OR HAVE_MAUI_MAC OR HAVE_WINDESKTOP)
       ADD_DEPENDENCIES(${PROJECT_NAME} cvextern)
     ENDIF()
 
-    IF(HAVE_MAUI_ANDROID)
+    # Only the Android build: HAVE_MAUI_ANDROID alone is true whenever Android binaries
+    # exist in libs/android (see above), and an iOS or Catalyst build would then copy a
+    # stale .apk left in bin/ from an earlier Android build.
+    IF(HAVE_MAUI_ANDROID AND ANDROID)
       ADD_CUSTOM_COMMAND(
         TARGET ${PROJECT_NAME}
         POST_BUILD
@@ -335,13 +342,13 @@ IF(HAVE_MAUI_ANDROID OR HAVE_MAUI_IOS OR HAVE_MAUI_MAC OR HAVE_WINDESKTOP)
         IF(_maui_windows_msix_first)
           ADD_CUSTOM_TARGET(${PROJECT_NAME} ALL
             COMMAND "${DOTNET_EXECUTABLE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/MauiDemoApp.csproj" -c ${DEFAULT_CS_CONFIG} -f ${MAUI_WINDOWS_TFM} -p:Platform=${_maui_plat} -p:RuntimeIdentifier=win-${_maui_plat} -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true
-            COMMAND ${CMAKE_COMMAND} "-DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DDEST_DIR=${CMAKE_SOURCE_DIR}/package" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyMsixToPackage.cmake"
+            COMMAND ${CMAKE_COMMAND} "-DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DDEST_DIR=${CMAKE_SOURCE_DIR}/package" "-DPLATFORM=${_maui_plat}" "-DVERSION=${MAUI_WINDOWS_PACKAGE_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyMsixToPackage.cmake"
             COMMENT "Building signed MSIX for ${PROJECT_NAME} with ${DOTNET_EXECUTABLE} (Platform=${_maui_plat}, signing via EMGU_SIGN_EXECUTABLE_NATIVE_PATH=${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}), then copying it to ${CMAKE_SOURCE_DIR}/package")
           SET(_maui_windows_msix_first FALSE)
         ELSE()
           ADD_CUSTOM_COMMAND(TARGET ${PROJECT_NAME} POST_BUILD
             COMMAND "${DOTNET_EXECUTABLE}" publish "${CMAKE_CURRENT_SOURCE_DIR}/MauiDemoApp.csproj" -c ${DEFAULT_CS_CONFIG} -f ${MAUI_WINDOWS_TFM} -p:Platform=${_maui_plat} -p:RuntimeIdentifier=win-${_maui_plat} -p:WindowsPackageType=MSIX -p:GenerateAppxPackageOnBuild=true
-            COMMAND ${CMAKE_COMMAND} "-DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DDEST_DIR=${CMAKE_SOURCE_DIR}/package" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyMsixToPackage.cmake"
+            COMMAND ${CMAKE_COMMAND} "-DSRC_DIR=${CMAKE_CURRENT_SOURCE_DIR}" "-DDEST_DIR=${CMAKE_SOURCE_DIR}/package" "-DPLATFORM=${_maui_plat}" "-DVERSION=${MAUI_WINDOWS_PACKAGE_VERSION}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/CopyMsixToPackage.cmake"
             COMMENT "Building signed MSIX for ${PROJECT_NAME} with ${DOTNET_EXECUTABLE} (Platform=${_maui_plat}, signing via EMGU_SIGN_EXECUTABLE_NATIVE_PATH=${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}), then copying it to ${CMAKE_SOURCE_DIR}/package")
         ENDIF()
       ENDFOREACH()

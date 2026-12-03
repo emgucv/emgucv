@@ -55,6 +55,8 @@ Emgu.CV.Extern/version.rc
 # --- CMake-generated project/version metadata ---
 Directory.Build.props
 Emgu.CV.Example/MAUI/MauiDemoApp/Platforms/Windows/Package.appxmanifest
+Emgu.CV.Example/MAUI/MauiDemoApp/AppPackages/
+Emgu.CV.Example/MAUI/MauiDemoApp/BundleArtifacts/
 CommonAssemblyInfo.cs
 LICENSE.txt
 emgucv.version.txt
