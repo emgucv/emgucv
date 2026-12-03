@@ -50,7 +50,7 @@ namespace MauiDemoApp
                 Children =
                 {
                     DemoTheme.PageHeader(this, "settings", null, null, null, null, showInfo: false),
-                    DemoTheme.Divider(),
+                    DemoControls.Hairline(),
                     DemoTheme.SectionLabel("Appearance"),
                     AppearancePills(),
                     new Label
@@ -60,14 +60,14 @@ namespace MauiDemoApp
                         FontSize = 13,
                         TextColor = DemoTheme.MutedText
                     },
-                    DemoTheme.Divider(),
+                    DemoControls.Hairline(),
                     DemoTheme.SectionLabel("Models"),
                     new Label { Text = "Models this app has downloaded. Delete one to free up space; its demo downloads it again the next time you run it.", FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText },
                     _models,
-                    DemoTheme.Divider(),
+                    DemoControls.Hairline(),
                     DemoTheme.SectionLabel("Backend"),
                     BackendList(),
-                    DemoTheme.Divider(),
+                    DemoControls.Hairline(),
                     DemoTheme.SectionLabel("About"),
                     Row("System info", () => DemoControls.SafePush(this, () => new AboutPage())),
                     Row("Open source licenses", () => DemoControls.SafePush(this, () => new LicensePage())),
@@ -102,17 +102,20 @@ namespace MauiDemoApp
         // people may keep their own files too. Only treat a folder as a model if it
         // holds model files and nothing that looks like a photo or document, so a
         // delete button never appears next to someone's own folder.
-        private static bool IsModelFolder(System.IO.DirectoryInfo d)
+        private static bool IsModelFolder(List<System.IO.FileInfo> files) =>
+            files.Any(f => ModelExtensions.Contains(f.Extension))
+            && !files.Any(f => PersonalExtensions.Contains(f.Extension));
+
+        // Every file under a folder, listed once and reused for the checks, the size and the count.
+        private static List<System.IO.FileInfo> ListFiles(System.IO.DirectoryInfo d)
         {
             try
             {
-                var files = d.EnumerateFiles("*", System.IO.SearchOption.AllDirectories).ToList();
-                return files.Any(f => ModelExtensions.Contains(f.Extension))
-                    && !files.Any(f => PersonalExtensions.Contains(f.Extension));
+                return d.EnumerateFiles("*", System.IO.SearchOption.AllDirectories).ToList();
             }
             catch (Exception)
             {
-                return false;
+                return new List<System.IO.FileInfo>();
             }
         }
 
@@ -128,19 +131,20 @@ namespace MauiDemoApp
             _models.Children.Clear();
             var folders = System.IO.Directory.Exists(ModelRoot)
                 ? new System.IO.DirectoryInfo(ModelRoot).GetDirectories()
-                    .Where(IsModelFolder)
-                    .Select(d => (dir: d, bytes: d.EnumerateFiles("*", System.IO.SearchOption.AllDirectories).Sum(f => f.Length)))
+                    .Select(d => (dir: d, files: ListFiles(d)))
+                    .Where(x => IsModelFolder(x.files))
+                    .Select(x => (x.dir, bytes: x.files.Sum(f => f.Length), count: x.files.Count))
                     .Where(x => x.bytes > 0)
                     .OrderByDescending(x => x.bytes)
                     .ToList()
-                : new List<(System.IO.DirectoryInfo dir, long bytes)>();
+                : new List<(System.IO.DirectoryInfo dir, long bytes, int count)>();
 
             if (folders.Count == 0)
             {
                 _models.Children.Add(new Label { Text = "No models downloaded yet. Each demo downloads its model the first time you run it.", FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.MutedText });
                 return;
             }
-            foreach (var (dir, bytes) in folders)
+            foreach (var (dir, bytes, count) in folders)
             {
                 var row = new Grid
                 {
@@ -154,7 +158,7 @@ namespace MauiDemoApp
                     Children =
                     {
                         new Label { Text = Pretty(dir.Name), FontFamily = DemoTheme.TitleFont, FontSize = 16, TextColor = DemoTheme.PrimaryText },
-                        new Label { Text = $"{dir.EnumerateFiles("*", System.IO.SearchOption.AllDirectories).Count()} files", FontFamily = DemoTheme.BodyFont, FontSize = 12, TextColor = DemoTheme.MutedText }
+                        new Label { Text = $"{count} files", FontFamily = DemoTheme.BodyFont, FontSize = 12, TextColor = DemoTheme.MutedText }
                     }
                 }, 0, 0);
                 row.Add(new Label { Text = Size(bytes), FontFamily = DemoTheme.BodyFont, FontSize = 14, TextColor = DemoTheme.SecondaryText, VerticalOptions = LayoutOptions.Center }, 1, 0);

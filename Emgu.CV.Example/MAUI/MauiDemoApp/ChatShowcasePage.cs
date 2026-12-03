@@ -1557,10 +1557,10 @@ namespace MauiDemoApp
             _modelRows.Children.Clear();
             for (int i = 0; i < _models.Length; i++)
             {
-                _modelRows.Children.Add(DemoTheme.Divider());
+                _modelRows.Children.Add(DemoControls.Hairline());
                 _modelRows.Children.Add(BuildModelRow(i));
             }
-            _modelRows.Children.Add(DemoTheme.Divider());
+            _modelRows.Children.Add(DemoControls.Hairline());
 
             if (_models.Length > 1)
             {
@@ -1592,17 +1592,7 @@ namespace MauiDemoApp
             bool installed = IsInstalled(model);
             bool blocked = ExceedsDeviceMemory(model);
 
-            var radioDot = new Border
-            {
-                WidthRequest = 10,
-                HeightRequest = 10,
-                BackgroundColor = DemoTheme.Accent,
-                Stroke = Colors.Transparent,
-                StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(5) },
-                HorizontalOptions = LayoutOptions.Center,
-                VerticalOptions = LayoutOptions.Center,
-                IsVisible = selected
-            };
+            // A thick accent ring reads as "selected" on its own; no inner dot.
             var radio = new Border
             {
                 WidthRequest = 22,
@@ -1611,12 +1601,8 @@ namespace MauiDemoApp
                 Stroke = selected ? DemoTheme.Accent : DemoTheme.MutedText,
                 StrokeThickness = selected ? 6 : 1.5,
                 StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(11) },
-                VerticalOptions = LayoutOptions.Center,
-                Content = radioDot
+                VerticalOptions = LayoutOptions.Center
             };
-            // A thick accent ring already reads as "filled"; the inner dot would
-            // just muddy it at this size.
-            radioDot.IsVisible = false;
 
             var name = new Label { Text = model.Name, FontFamily = DemoTheme.TitleFont, FontSize = 16, TextColor = DemoTheme.PrimaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 1 };
             var detail = new Label { Text = model.Detail, FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText, LineBreakMode = LineBreakMode.TailTruncation, MaxLines = 2 };
@@ -1771,7 +1757,7 @@ namespace MauiDemoApp
                 Margin = new Thickness(0, 9, 0, 0),
                 Children =
                 {
-                    DemoTheme.Divider(),
+                    DemoControls.Hairline(),
                     content
                 }
             };

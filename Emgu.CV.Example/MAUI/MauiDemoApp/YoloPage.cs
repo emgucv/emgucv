@@ -170,12 +170,11 @@ namespace MauiDemoApp
         protected override StageResult RunCore(Mat input)
         {
             var total = Stopwatch.StartNew();
-            // "pre": make sure the input is a 3-channel BGR image.
-            using var bgr = new Mat();
-            if (input.NumberOfChannels == 4)
-                CvInvoke.CvtColor(input, bgr, ColorConversion.Bgra2Bgr);
-            else
-                input.CopyTo(bgr);
+            // "pre": make sure the input is a 3-channel BGR image; only a BGRA one needs a copy.
+            using Mat converted = input.NumberOfChannels == 4 ? new Mat() : null;
+            if (converted != null)
+                CvInvoke.CvtColor(input, converted, ColorConversion.Bgra2Bgr);
+            Mat bgr = converted ?? input;
             var infer = Stopwatch.StartNew();
             // Ask for everything above the slider's minimum; the slider then
             // filters instantly without running the network again.

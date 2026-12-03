@@ -6,7 +6,6 @@ using Emgu.CV;
 using Emgu.CV.CvEnum;
 using Emgu.CV.Dnn;
 using Emgu.CV.Models;
-using Emgu.CV.Platform.Maui.UI;
 
 namespace MauiDemoApp
 {
@@ -75,7 +74,6 @@ namespace MauiDemoApp
             bool haveTesseract = (openCVConfigDict["HAVE_EMGUCV_TESSERACT"] != 0);
             bool haveFeatures = (openCVConfigDict["HAVE_OPENCV_FEATURES"] != 0);
             bool haveVideo = (openCVConfigDict["HAVE_OPENCV_VIDEO"] != 0);
-           // bool haveOptFlow = (openCVConfigDict["HAVE_OPENCV_OPTFLOW"] != 0);
 
 
             if (haveDNN)
@@ -92,31 +90,6 @@ namespace MauiDemoApp
 #endif
             }
 
-            bool haveCamera = true;
-
-            // Forward-declared here so the button Clicked handlers (which run
-            // after construction) can capture it; it is assigned further below.
-            Func<string, string> demoGlyph = null;
-
-            /*
-            if (haveOptFlow && haveCamera)
-            {
-#if !(__MACCATALYST__ || __ANDROID__ || __IOS__ || NETFX_CORE)
-                Button motionDetectionButton = new Button();
-                motionDetectionButton.Text = "Motion Detection";
-                buttonList.Add(motionDetectionButton);
-                motionDetectionButton.Clicked += (sender, args) =>
-                {
-                    ProcessAndRenderPage motionDetectionPage = new ProcessAndRenderPage(
-                        new MotionDetectionModel(),
-                        "Open Camera",
-                        null,
-                        "This demo use MotionHistory for motion detection. The 3 images shown once it is up and running: 1. original image; 2. Foreground image; 3. Motion history")
-                    { DisposeModelOnClose = true };
-                    _ = DemoControls.SafePush(this, () => motionDetectionPage);
-                };
-#endif
-            }*/
 
             helloWorldButton.Clicked += (sender, args) =>
             {
@@ -354,7 +327,7 @@ foreach (PaddleOCR.OcrResult r in ocr.Recognize(image))
             }
 
 
-            if (haveVideo && haveCamera)
+            if (haveVideo)
             {
                 Button videoSurveillanceButton = new Button();
                 videoSurveillanceButton.Text = "Video Surveillance";
@@ -542,68 +515,7 @@ Console.WriteLine(model.ProcessAndRender(image, render));"));
                 };
             }
             
-            demoGlyph = (text) =>
-            {
-                string t = (text ?? "").ToLowerInvariant();
-                if (t.Contains("shape")) return "";                              // crop_free
-                if (t.Contains("mask rcnn")) return "";                          // theater_comedy
-                if (t.Contains("stop sign")) return "";                          // report
-                if (t.Contains("yolo")) return "";                               // gps_fixed
-                if (t.Contains("scene text")) return "";                         // match_case
-                if (t.Contains("tesseract") || t.Contains("ocr")) return "";     // text_fields
-                if (t.Contains("license")) return "";                            // text_fields
-                if (t.Contains("landmark")) return "";                           // tag_faces
-                if (t.Contains("yunet")) return "";                              // face_retouching_natural
-                if (t.Contains("face")) return "";                               // face
-                if (t.Contains("pedestrian")) return "";                         // directions_walk
-                if (t.Contains("barcode") || t.Contains("qrcode")) return "";    // grid_on
-                if (t.Contains("hello")) return "";                              // waving_hand
-                if (t.Contains("planar")) return "";                             // polyline
-                if (t.Contains("feature matching")) return "";                   // compare
-                if (t.Contains("super resolution")) return "";                   // auto_fix_high
-                if (t.Contains("3d")) return "";                                 // view_in_ar
-                if (t.Contains("smolvlm")) return "";                          // text_fields (VLM)
-                if (t.Contains("qwen")) return "";                             // text_fields (LLM)
-                if (t.Contains("unicode")) return "";                          // font_download
-                if (t.Contains("video")) return "";                             // videocam
-                return "";                                                       // widgets
-            };
-
             BuildHome(buttonList);
-        }
-
-
-        private enum DnnBackendType
-        {
-            Default,
-            InferenceEngineOnly
-        }
-
-        private String[] GetDnnBackends(DnnBackendType backendType = DnnBackendType.Default)
-        {
-            var openCVConfigDict = CvInvoke.ConfigDict;
-            bool haveDNN = (openCVConfigDict["HAVE_OPENCV_DNN"] != 0);
-
-            if (haveDNN)
-            {
-                var dnnBackends = DnnInvoke.AvailableBackends;
-                List<String> dnnBackendsText = new List<string>();
-                foreach (var dnnBackend in dnnBackends)
-                {
-                    if (backendType == DnnBackendType.InferenceEngineOnly &&
-                        !((dnnBackend.Backend == Emgu.CV.Dnn.Backend.InferenceEngine)
-                          || (dnnBackend.Backend == Emgu.CV.Dnn.Backend.InferenceEngineNgraph)
-                          || (dnnBackend.Backend == Emgu.CV.Dnn.Backend.InferenceEngineNnBuilder2019)))
-                        continue;
-                    dnnBackendsText.Add(String.Format("{0};{1}", dnnBackend.Backend, dnnBackend.Target));
-                }
-
-                return dnnBackendsText.ToArray();
-            }
-            else
-            {
-                return new string[0];
-            }
         }
 
     }

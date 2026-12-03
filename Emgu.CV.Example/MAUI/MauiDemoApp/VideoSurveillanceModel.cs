@@ -9,7 +9,6 @@ using Emgu.CV.Util;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Net;
 using System.Threading.Tasks;
 using Emgu.Util;
 using Size = System.Drawing.Size;

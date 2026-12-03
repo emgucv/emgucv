@@ -30,7 +30,6 @@ namespace MauiDemoApp
         internal static Color PillBackground => Pick("#F1F1EE", "#1E1E1E");
         // "Well": the backdrop behind photos and the settings panel.
         internal static Color ImageBackground => Pick("#F5F5F3", "#161616");
-        internal static Color BannerBackground => PillBackground;
         // Half-see-through page color behind loading spinners.
         internal static Color LoadingVeil => Pick("#B3FFFFFF", "#B30D0D0D");
         internal static Color LoadingVeilStrong => Pick("#F5FFFFFF", "#F50D0D0D");
@@ -85,12 +84,9 @@ namespace MauiDemoApp
         internal const string GlyphCode = "\ue86f";
         internal const string GlyphFullscreen = "\ue5d0";
         internal const string GlyphCompare = "\ue3b9";
-        internal const string GlyphPhoto = "\ue251";      // image
-        internal const string GlyphCameraAlt = "\ue3b0";  // photo_camera
         internal const string GlyphAdd = "\ue145";
         internal const string GlyphDownload = "\ue171";
         internal const string GlyphCopy = "\ue14d";
-        internal const string GlyphCheck = "\ue5ca";
         internal const string GlyphClose = "\ue14c";
         internal const string GlyphArrowForward = "\ue5c8";
         /// <summary>ClassId for an Entry drawn without the native border (see MauiProgram).</summary>
@@ -121,9 +117,6 @@ namespace MauiDemoApp
             VerticalOptions = LayoutOptions.Center
         };
 
-        /// <summary>Thin rule between page sections.</summary>
-        internal static BoxView Divider() => new BoxView { HeightRequest = 1, Color = Hairline };
-
         /// <summary>Grey pill holding a short tag such as "DNN".</summary>
         internal static Border TagPill(string text) => new Border
         {
@@ -135,25 +128,6 @@ namespace MauiDemoApp
             VerticalOptions = LayoutOptions.Center,
             Content = new Label { Text = text, FontFamily = TitleFont, FontSize = 14, TextColor = PrimaryText }
         };
-
-        /// <summary>Tappable grey pill with uppercase text, e.g. "CHANGE".</summary>
-        internal static Border TextPill(string text, Action onTap)
-        {
-            var pill = new Border
-            {
-                BackgroundColor = PillBackground,
-                Stroke = Colors.Transparent,
-                StrokeThickness = 0,
-                StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(20) },
-                Padding = new Thickness(20, 9),
-                VerticalOptions = LayoutOptions.Center,
-                Content = new Label { Text = text.ToUpperInvariant(), FontFamily = BodyFont, FontSize = 13, CharacterSpacing = 1.5, TextColor = PrimaryText }
-            };
-            var t = new TapGestureRecognizer();
-            t.Tapped += (s, e) => onTap();
-            pill.GestureRecognizers.Add(t);
-            return pill;
-        }
 
         /// <summary>Bare tappable icon (no circle or outline), for the back / info buttons.</summary>
         internal static View IconButton(string glyph, Action onTap)
@@ -239,44 +213,6 @@ namespace MauiDemoApp
             HeightRequest = 56,
             ImageSource = glyph == null ? null : new FontImageSource { FontFamily = IconFont, Glyph = glyph, Color = OnAccent, Size = 20 },
             ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 10)
-        };
-
-        /// <summary>Full-width grey pill button for the secondary action.</summary>
-        internal static Button SecondaryButton(string text, string glyph) => new Button
-        {
-            Text = text,
-            TextTransform = TextTransform.Uppercase,
-            CharacterSpacing = 2,
-            FontFamily = TitleFont,
-            FontSize = 15,
-            BackgroundColor = PillBackground,
-            TextColor = PrimaryText,
-            BorderWidth = 0,
-            CornerRadius = 28,
-            HeightRequest = 56,
-            ImageSource = glyph == null ? null : new FontImageSource { FontFamily = IconFont, Glyph = glyph, Color = PrimaryText, Size = 18 },
-            ContentLayout = new Button.ButtonContentLayout(Button.ButtonContentLayout.ImagePosition.Left, 10)
-        };
-
-        /// <summary>Oversized pale title for an empty state, e.g. "no results yet".</summary>
-        internal static Label EmptyStateTitle(string text) => new Label
-        {
-            Text = text,
-            FontFamily = TitleFont,
-            FontSize = 44,
-            CharacterSpacing = DemoTheme.Tracking(-2.2, 44),
-            LineHeight = 0.95,
-            TextColor = EmptyStateText
-        };
-
-        /// <summary>Flat light-grey backdrop for photos and previews (no border, square corners).</summary>
-        internal static Border ImageFrame(View content) => new Border
-        {
-            BackgroundColor = ImageBackground,
-            Stroke = Colors.Transparent,
-            StrokeThickness = 0,
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = new CornerRadius(2) },
-            Content = content
         };
     }
 }

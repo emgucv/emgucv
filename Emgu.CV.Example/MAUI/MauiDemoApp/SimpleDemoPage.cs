@@ -3,7 +3,6 @@
 //----------------------------------------------------------------------------
 
 using System;
-using System.IO;
 
 using Emgu.CV;
 
@@ -36,7 +35,6 @@ namespace MauiDemoApp
         private bool _sheetAnimating;
 
         /// <summary>Category shown in the header of the image / geometry demos.</summary>
-        protected const string ImageCategory = "Image & 3D";
 
         protected SimpleDemoPage(string title, string subtitle, string glyph, string category = null, bool showInfo = true)
         {
@@ -111,7 +109,7 @@ namespace MauiDemoApp
                     _sheetList.Children.Add(SheetRow(options[i].glyph, options[i].label, options[i].value, i + 1 < options.Count && options[i + 1].value != null));
             }
 
-            var cancel = new Border { BackgroundColor = DemoTheme.BannerBackground, Stroke = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) }, HeightRequest = 52, Margin = new Thickness(0, 14, 0, 0), Content = new Label { Text = "Cancel", FontFamily = DemoTheme.TitleFont, FontSize = 17, TextColor = DemoTheme.Accent, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } };
+            var cancel = new Border { BackgroundColor = DemoTheme.PillBackground, Stroke = Colors.Transparent, StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(14) }, HeightRequest = 52, Margin = new Thickness(0, 14, 0, 0), Content = new Label { Text = "Cancel", FontFamily = DemoTheme.TitleFont, FontSize = 17, TextColor = DemoTheme.Accent, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center } };
             var cancelTap = new TapGestureRecognizer();
             cancelTap.Tapped += (s, e) => CloseSheet(null);
             cancel.GestureRecognizers.Add(cancelTap);
@@ -182,7 +180,7 @@ namespace MauiDemoApp
         /// <summary>Append a section to the page body, preceded by a thin divider (like the model pages).</summary>
         protected void AddSection(View section)
         {
-            _body.Children.Add(DemoTheme.Divider());
+            _body.Children.Add(DemoControls.Hairline());
             _body.Children.Add(section);
         }
 

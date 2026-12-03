@@ -85,6 +85,9 @@ namespace MauiDemoApp
         // Completes when the current run or model download finishes. The image and the
         // model must outlive it, since RunCore and Init use them on a background thread.
         private Task _work = Task.CompletedTask;
+        // The input image as PNG, encoded once per image: it is shown again after a run
+        // and in compare mode.
+        private byte[] _imagePng;
         private double _split = 0.5;
 
         // ---------- Views ----------
@@ -430,10 +433,17 @@ namespace MauiDemoApp
                     MaximumTrackColor = DemoTheme.Hairline,
                     ThumbColor = DemoTheme.PrimaryText
                 };
+                // The value updates as the slider moves; the result rows are rebuilt once it
+                // pauses, not on every tick of a drag.
+                var refresh = Dispatcher.CreateTimer();
+                refresh.Interval = TimeSpan.FromMilliseconds(60);
+                refresh.IsRepeating = false;
+                refresh.Tick += (s, e) => ShowResult(animate: false);
                 _confidence.ValueChanged += (s, e) =>
                 {
                     _confidenceValue.Text = _confidence.Value.ToString("0.00");
-                    ShowResult(animate: false);
+                    refresh.Stop();
+                    refresh.Start();
                 };
                 var confHeader = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
                 confHeader.Add(DemoControls.SectionLabel("Confidence"), 0, 0);
@@ -778,6 +788,7 @@ namespace MauiDemoApp
                 {
                     _image?.Dispose();
                     _image = null;
+                    _imagePng = null;
                     OnClosed();
                 };
                 if (_work.IsCompleted)
@@ -918,7 +929,8 @@ namespace MauiDemoApp
             }
             _image?.Dispose();
             _image = m;
-            _photo.Source = MaskRcnnPage.MatToImageSource(m);
+            _imagePng = MaskRcnnPage.Encode(m);
+            _photo.Source = MaskRcnnPage.MatBytesToImageSource(_imagePng);
             _sampleBadgeLabel.Text = badge;
             _sampleBadge.IsVisible = _wide;
             for (int i = 0; i < _thumbBorders.Count; i++)
@@ -975,8 +987,8 @@ namespace MauiDemoApp
                 SetCompare(false);
                 if (result?.OutputPng != null)
                     _photo.Source = MaskRcnnPage.MatBytesToImageSource(result.OutputPng);
-                else if (_image != null)
-                    _photo.Source = MaskRcnnPage.MatToImageSource(_image);
+                else if (_imagePng != null)
+                    _photo.Source = MaskRcnnPage.MatBytesToImageSource(_imagePng);
                 ShowResult(animate: true);
                 PlaceBadges();
                 SizeStage();
@@ -1116,7 +1128,7 @@ namespace MauiDemoApp
             _sampleBadge.IsVisible = !split && _wide && _sampleBadgeLabel.Text?.Length > 0;
             if (split)
             {
-                _photoBefore.Source = MaskRcnnPage.MatToImageSource(_image);
+                _photoBefore.Source = _imagePng == null ? null : MaskRcnnPage.MatBytesToImageSource(_imagePng);
                 _split = 0.5;
             }
             UpdateSplit();

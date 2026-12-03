@@ -5,12 +5,10 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
-using System.Text;
 using Emgu.CV;
 using Emgu.CV.Cuda;
 using Emgu.CV.CvEnum;
 using Emgu.CV.Dnn;
-using Emgu.CV.ML;
 //using Backend = Emgu.CV.Dnn.Backend;
 
 
