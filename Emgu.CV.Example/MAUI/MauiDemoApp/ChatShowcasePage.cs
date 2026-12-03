@@ -841,6 +841,8 @@ namespace MauiDemoApp
         {
             var back = DemoControls.CircleButton(DemoTheme.GlyphArrowBack, async () => await Navigation.PopAsync());
             var share = DemoControls.CircleButton(DemoTheme.GlyphShare, async () => await ShareConversation());
+            _shareButton = share;
+            UpdateShareButton();
             var info = DemoControls.CircleButton(DemoTheme.GlyphInfo, ShowInfoSheet);
             var right = new HorizontalStackLayout { Spacing = 8, HorizontalOptions = LayoutOptions.End, Children = { share, info } };
 
@@ -971,11 +973,22 @@ namespace MauiDemoApp
 
         // ---------- Share / sheets ----------
 
+        // The header's share button: dimmed until there is a conversation to share.
+        private View _shareButton;
+
+        private void UpdateShareButton()
+        {
+            if (_shareButton != null)
+                _shareButton.Opacity = _messages.Count == 0 ? 0.4 : 1;
+        }
+
         private async Task ShareConversation()
         {
             if (_messages.Count == 0)
             {
-                SetStatus("Nothing to share yet — send a message first.");
+                // Said beside the button, not in the status line above the composer: at the other end of the page, it
+                // went unseen and the button looked broken.
+                await DisplayAlertAsync("Nothing to share yet", "Send a message first, then share the conversation.", "OK");
                 return;
             }
             try
@@ -1079,6 +1092,7 @@ namespace MauiDemoApp
             _transcript.Children.Clear();
             _messages.Clear();
             _emptyState.IsVisible = true;
+            UpdateShareButton();
         }
 
         /// <summary>
@@ -1090,6 +1104,7 @@ namespace MauiDemoApp
         {
             _emptyState.IsVisible = false;
             _messages.Add((isUser ? "You" : (SelectedModel?.Name ?? "Model"), text));
+            UpdateShareButton();
 
             var bubble = new Border
             {
