@@ -4,7 +4,8 @@
 	<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 	<uses-permission android:name="android.permission.INTERNET" />
 	<uses-permission android:name="android.permission.CAMERA" />
+	<!-- Emgu.CV.runtime.maui 5.1.0.6721 and earlier ask for the location permission when opening the
+	     camera on Android (a bug since fixed); remove these two once the package is updated past that. -->
 	<uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 	<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-	<uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35"/>
 </manifest>

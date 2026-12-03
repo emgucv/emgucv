@@ -3,9 +3,8 @@
 	<PropertyGroup>
 		<TargetFrameworks>net11.0-android</TargetFrameworks>
 		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('osx'))">$(TargetFrameworks);net11.0-ios;net11.0-maccatalyst;</TargetFrameworks>
-		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.22621.0</TargetFrameworks>
-		<!-- Uncomment to also build the tizen app. You will need to install tizen by following this: https://github.com/Samsung/Tizen.NET -->
-		<!-- <TargetFrameworks>$(TargetFrameworks);net6.0-tizen</TargetFrameworks> -->
+		<!-- The Emgu.CV.runtime.maui.mini package's Windows build targets 10.0.19041. -->
+		<TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('windows'))">$(TargetFrameworks);net11.0-windows10.0.19041.0</TargetFrameworks>
 		<OutputType>Exe</OutputType>
 		<RootNamespace>BuildInfo</RootNamespace>
 		<UseMaui>true</UseMaui>
@@ -30,18 +29,16 @@
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">24.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
 		<TargetPlatformMinVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</TargetPlatformMinVersion>
-		<!--
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'tizen'">6.5</SupportedOSPlatformVersion>
-		-->
 		
 		<AcceptAndroidSDKLicenses>true</AcceptAndroidSDKLicenses>
 		<CodesignEntitlements Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">Platforms\MacCatalyst\Entitlements.plist</CodesignEntitlements>
 	</PropertyGroup>
 
-	<!-- Temporary work around MAUI iOS AOT compilation issue for dotnet 9: https://github.com/dotnet/runtime/issues/109966#issuecomment-2486161265 -->
-	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Release|net11.0-ios|AnyCPU'">
-        <MtouchInterpreter>-all,System.Private.Windows.Core</MtouchInterpreter>
-    </PropertyGroup>
+	<!-- Temporary work around MAUI iOS/MacCatalyst AOT compilation issue: https://github.com/dotnet/runtime/issues/109966#issuecomment-2486161265
+	     Same as MauiDemoApp.csproj; matched by platform so it also applies to a versioned TFM such as net11.0-ios27.2. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' OR $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
+		<MtouchInterpreter>-all,System.Private.Windows.Core,aot-instances</MtouchInterpreter>
+	</PropertyGroup>
 
 	<ItemGroup>
 		<!-- App Icon -->
@@ -66,10 +63,14 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <PackageReference Include="Emgu.CV.runtime.maui.mini" Version="4.10.0.5680" />
-	  <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+	  <PackageReference Include="Emgu.CV.runtime.maui.mini" Version="5.1.0.6721" />
+	  <!-- At least the version Emgu.CV.runtime.maui.mini depends on. $(MauiVersion), the installed
+	       workload's version, can be older, and NuGet then fails with a downgrade error (NU1605). -->
+	  <PackageReference Include="Microsoft.Maui.Controls" Version="11.0.10" />
+	  <!-- Same as MauiDemoApp. Without it MAUI brings WindowsAppSDK 2.5.1 with WinUI 2.3.9, and the
+	       unpackaged app fails at startup creating the WinUI control resources. -->
+	  <PackageReference Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'" Include="Microsoft.WindowsAppSDK" Version="2.7.0" />
 	  <PackageReference Update="Microsoft.Maui.Controls.Compatibility" Version="$(MauiVersion)" />
-	  <!-- <PackageReference Include="Microsoft.NET.ILLink.Tasks" Version="$(ILLinkPackVersion)" /> -->
 	</ItemGroup>
 
 </Project>
