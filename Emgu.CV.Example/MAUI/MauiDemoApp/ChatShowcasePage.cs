@@ -224,7 +224,7 @@ namespace MauiDemoApp
             // Cmd+Return sends on the Mac (the menu bar carries the shortcut), like
             // Cmd+Return runs the image demos.
             var sendItem = new MenuFlyoutItem { Text = "Send Message" };
-            sendItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = KeyboardAcceleratorModifiers.Cmd, Key = "\r" });
+            sendItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = DemoTheme.ShortcutModifier, Key = "\r" });
             sendItem.Clicked += async (s, e) => await OnSend();
             var menu = new MenuBarItem { Text = "Demo" };
             menu.Add(sendItem);
@@ -663,7 +663,7 @@ namespace MauiDemoApp
 
         private static bool IsDesktop => DeviceInfo.Idiom == DeviceIdiom.Desktop;
 
-        private static string SendHint => IsDesktop ? "⌘↵ to send · " : string.Empty;
+        private static string SendHint => IsDesktop ? DemoTheme.ShortcutHint("↵") + " to send · " : string.Empty;
 
         // ================= Layout =================
 
@@ -1080,7 +1080,14 @@ namespace MauiDemoApp
 
         private async void CloseSheet()
         {
-            await Task.WhenAll(_sheetScrim.FadeToAsync(0, 140), _sheetCard.FadeToAsync(0, 140));
+            try
+            {
+                await Task.WhenAll(_sheetScrim.FadeToAsync(0, 140), _sheetCard.FadeToAsync(0, 140));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine(ex);
+            }
             _sheetOverlay.IsVisible = false;
         }
 
@@ -1408,13 +1415,14 @@ namespace MauiDemoApp
             // Rebuild only when the download starts or stops, never on the
             // progress ticks in between: the delete action has to appear and
             // disappear with it, but rebuilding every row a few times a second
-            // would make the list unusable.
-            bool active = DownloadState.IsActiveFor(_moduleKey);
-            if (active == _rowsShowDownloading)
-                return;
-            _rowsShowDownloading = active;
+            // would make the list unusable. This is called on the download's
+            // thread, so the flag is read and written on the UI thread only.
             MainThread.BeginInvokeOnMainThread(() =>
             {
+                bool active = DownloadState.IsActiveFor(_moduleKey);
+                if (active == _rowsShowDownloading)
+                    return;
+                _rowsShowDownloading = active;
                 BuildModelRows();
                 UpdateModelSummary();
             });

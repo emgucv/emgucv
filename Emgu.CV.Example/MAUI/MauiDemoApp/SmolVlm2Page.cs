@@ -154,6 +154,16 @@ namespace MauiDemoApp
             return _model.Generate(_image, prompt, 96);
         }
 
+        protected override void OnModelDeleted(ChatModel model)
+        {
+            // The files are about to be deleted: unload the model so the page stops
+            // reporting it as loaded and the next question downloads it again.
+            if (!_model.Initialized)
+                return;
+            _model.Clear();
+            ClearTranscript();
+        }
+
         protected override async void OnHeaderAction(object sender, EventArgs e)
         {
             // The current answer is still reading the image on a background thread.

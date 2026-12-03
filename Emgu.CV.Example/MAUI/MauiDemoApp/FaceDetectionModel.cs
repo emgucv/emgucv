@@ -85,7 +85,7 @@ namespace Emgu.CV.Models
         {
             //Prefer Yunet when the dnn module is available, otherwise fall
             //back to the cascade classifier that only needs objdetect.
-            bool haveDNN = CvInvoke.ConfigDict["HAVE_OPENCV_DNN"] != 0;
+            bool haveDNN = CvInvoke.ConfigDict.TryGetValue("HAVE_OPENCV_DNN", out double dnn) && dnn != 0;
             return haveDNN ? Yunet : CascadeClassifier;
         }
 

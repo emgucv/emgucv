@@ -69,8 +69,8 @@ namespace MauiDemoApp
                     BackendList(),
                     DemoTheme.Divider(),
                     DemoTheme.SectionLabel("About"),
-                    Row("System info", () => Navigation.PushAsync(new AboutPage())),
-                    Row("Open source licenses", () => Navigation.PushAsync(new LicensePage())),
+                    Row("System info", () => DemoControls.SafePush(this, () => new AboutPage())),
+                    Row("Open source licenses", () => DemoControls.SafePush(this, () => new LicensePage())),
                     new Label
                     {
                         Text = "version " + AppInfo.Current.VersionString,

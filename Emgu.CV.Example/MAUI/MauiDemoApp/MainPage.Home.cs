@@ -125,7 +125,7 @@ namespace MauiDemoApp
                         StrokeShape = new RoundRectangle { CornerRadius = new CornerRadius(6) },
                         Padding = new Thickness(7, 2),
                         VerticalOptions = LayoutOptions.Center,
-                        Content = new Label { Text = "⌘K", FontFamily = DemoTheme.TitleFont, FontSize = 11, TextColor = faint }
+                        Content = new Label { Text = DemoTheme.ShortcutHint("K"), FontFamily = DemoTheme.TitleFont, FontSize = 11, TextColor = faint }
                     }, 2, 0);
                 return new Border
                 {
@@ -150,7 +150,7 @@ namespace MauiDemoApp
             };
 
             // ---------- Top bar ----------
-            var gear = DemoControls.CircleButton(SettingsPage.GlyphSettings, () => Navigation.PushAsync(new SettingsPage()), 40);
+            var gear = DemoControls.CircleButton(SettingsPage.GlyphSettings, () => DemoControls.SafePush(this, () => new SettingsPage()), 40);
             var logo = new Border
             {
                 WidthRequest = 26,
@@ -185,7 +185,7 @@ namespace MauiDemoApp
                 line.Add(new Label { Text = string.Join("  ·  ", items), FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = DemoTheme.SecondaryText, LineBreakMode = LineBreakMode.WordWrap, VerticalOptions = LayoutOptions.Center }, 1, 0);
                 return line;
             };
-            var phoneGear = DemoControls.CircleButton(SettingsPage.GlyphSettings, () => Navigation.PushAsync(new SettingsPage()), 38);
+            var phoneGear = DemoControls.CircleButton(SettingsPage.GlyphSettings, () => DemoControls.SafePush(this, () => new SettingsPage()), 38);
             var phoneTop = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
             phoneTop.Add(new HorizontalStackLayout { Spacing = 8, VerticalOptions = LayoutOptions.Center, Children = { dotLine(new[] { "OpenCV 5.1", "On device" }) } }, 0, 0);
             phoneTop.Add(phoneGear, 1, 0);
@@ -390,7 +390,7 @@ namespace MauiDemoApp
             };
             tabBar.Add(tab(DemoTheme.GlyphGrid, "Demos", true, null), 0, 0);
             tabBar.Add(tab(DemoTheme.GlyphVideo, "Camera", false, async () => await ChooseLiveCamera(cards)), 1, 0);
-            tabBar.Add(tab(SettingsPage.GlyphSettings, "Settings", false, () => Navigation.PushAsync(new SettingsPage())), 2, 0);
+            tabBar.Add(tab(SettingsPage.GlyphSettings, "Settings", false, () => DemoControls.SafePush(this, () => new SettingsPage())), 2, 0);
             var tabHost = new VerticalStackLayout { Children = { DemoControls.Hairline(), tabBar } };
 
             // ---------- Arrange for the current width ----------
@@ -459,9 +459,9 @@ namespace MauiDemoApp
                 layoutCards();
             };
 
-            // Cmd+K focuses search on the Mac.
+            // Cmd+K (Ctrl+K on Windows) focuses search.
             var searchItem = new MenuFlyoutItem { Text = "Search Demos" };
-            searchItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = KeyboardAcceleratorModifiers.Cmd, Key = "K" });
+            searchItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = DemoTheme.ShortcutModifier, Key = "K" });
             searchItem.Clicked += (s, e) => searchEntry.Focus();
             var menu = new MenuBarItem { Text = "Demo" };
             menu.Add(searchItem);
@@ -510,6 +510,20 @@ namespace MauiDemoApp
             public Func<Task> Open;
         }
 
+        // Handlers run as async void; an exception escaping one would crash the app.
+        private async Task ShowError(string title, Exception ex)
+        {
+            System.Diagnostics.Trace.WriteLine(ex);
+            try
+            {
+                await DisplayAlertAsync(title, ex.Message, "OK");
+            }
+            catch
+            {
+                // Nothing more to do if even the alert fails.
+            }
+        }
+
         private Task ChooseLiveCamera(List<DemoCard> cards)
         {
             // Every demo here that has a live camera mode, if this build has it.
@@ -529,11 +543,11 @@ namespace MauiDemoApp
             };
 #if __IOS__ || __MACCATALYST__
             Func<string, string, string, Func<IProcessAndRenderModel>, Func<Task>> live = (card, title, linkName, factory) =>
-                () => Navigation.PushModalAsync(new ModelShowcaseLivePage(title, factory, null).WithDemoLink(linkName, demo(card)));
-            Func<Task> maskRcnn = () => Navigation.PushModalAsync(new MaskRcnnLivePage().WithDemoLink("Mask R-CNN", demo("mask r-cnn")));
+                () => DemoControls.SafePush(this, () => new ModelShowcaseLivePage(title, factory, null).WithDemoLink(linkName, demo(card)), modal: true);
+            Func<Task> maskRcnn = () => DemoControls.SafePush(this, () => new MaskRcnnLivePage().WithDemoLink("Mask R-CNN", demo("mask r-cnn")), modal: true);
 #else
             Func<string, string, string, Func<IProcessAndRenderModel>, Func<Task>> live = (card, title, linkName, factory) =>
-                () => Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(factory(), title + " (Live)", null, "Real-time detection from the camera.") { DisposeModelOnClose = true });
+                () => DemoControls.SafePush(this, () => new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(factory(), title + " (Live)", null, "Real-time detection from the camera.") { DisposeModelOnClose = true });
             Func<Task> maskRcnn = live("mask r-cnn", "Mask R-CNN", null, () => new MaskRcnn());
 #endif
             Add("yolo", "objects", "80 everyday things · YOLO", GlyphObjects, true, () => YoloPage.OpenLiveCamera(Navigation, null, demo("yolo")));
@@ -703,7 +717,14 @@ namespace MauiDemoApp
                     if (closing) return;
                     Preferences.Default.Set(LastCameraKey, choice.Key);
                     await Close();
-                    await choice.Open();
+                    try
+                    {
+                        await choice.Open();
+                    }
+                    catch (Exception ex)
+                    {
+                        await ShowError("Could not open the camera", ex);
+                    }
                 };
                 cell.GestureRecognizers.Add(tap);
                 list.Children.Add(cell);
@@ -986,7 +1007,17 @@ namespace MauiDemoApp
                 HeightRequest = 48,
                 Padding = new Thickness(24, 0)
             };
-            live.Clicked += async (s, e) => await YoloPage.OpenLiveCamera(Navigation, null, () => { ((Microsoft.Maui.IButton)yolo.Source).Clicked(); return Task.CompletedTask; });
+            live.Clicked += async (s, e) =>
+            {
+                try
+                {
+                    await YoloPage.OpenLiveCamera(Navigation, null, () => { ((Microsoft.Maui.IButton)yolo.Source).Clicked(); return Task.CompletedTask; });
+                }
+                catch (Exception ex)
+                {
+                    await ShowError("Could not open the camera", ex);
+                }
+            };
             Func<string, string, View> stat = (v, caption) => new VerticalStackLayout
             {
                 Spacing = 2,

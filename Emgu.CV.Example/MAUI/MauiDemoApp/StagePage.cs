@@ -130,7 +130,7 @@ namespace MauiDemoApp
 
             // Cmd+Return runs the demo on the Mac (the menu bar carries the shortcut).
             var runItem = new MenuFlyoutItem { Text = config.RunLabel };
-            runItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = KeyboardAcceleratorModifiers.Cmd, Key = "\r" });
+            runItem.KeyboardAccelerators.Add(new KeyboardAccelerator { Modifiers = DemoTheme.ShortcutModifier, Key = "\r" });
             runItem.Clicked += async (s, e) => await Run();
             var menu = new MenuBarItem { Text = "Demo" };
             menu.Add(runItem);
@@ -277,7 +277,7 @@ namespace MauiDemoApp
             var pan = new PanGestureRecognizer();
             pan.PanUpdated += OnSplitPan;
             _stage.GestureRecognizers.Add(pan);
-            var drop = new DropGestureRecognizer { AllowDrop = c.Samples.Length > 0 };
+            var drop = new DropGestureRecognizer { AllowDrop = c.Samples.Length > 0 && CanDropImages };
             drop.DragOver += (s, e) => e.AcceptedOperation = DataPackageOperation.Copy;
             drop.Drop += OnDrop;
             _stage.GestureRecognizers.Add(drop);
@@ -291,7 +291,14 @@ namespace MauiDemoApp
                 {
                     if (_sourceToggle.SelectedIndex == 1)
                     {
-                        await OpenLiveCameraAsync();
+                        try
+                        {
+                            await OpenLiveCameraAsync();
+                        }
+                        catch (Exception ex)
+                        {
+                            await ShowError("Could not open the camera", ex);
+                        }
                         _sourceToggle.SelectedIndex = 0;
                     }
                 };
@@ -505,7 +512,7 @@ namespace MauiDemoApp
             ShowResult(animate: false);
         }
 
-        private string RunText => IsDesktop ? Config.RunLabel + "   ⌘↵" : Config.RunLabel;
+        private string RunText => IsDesktop ? Config.RunLabel + "   " + DemoTheme.ShortcutHint("↵") : Config.RunLabel;
 
         // ================= Layout =================
 
@@ -539,7 +546,7 @@ namespace MauiDemoApp
                 var under = new Grid { Margin = new Thickness(0, 14, 0, 0), ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
                 if (Config.Samples.Length > 0 && !Config.RunOpensCamera)
                 {
-                    under.Add(new Label { Text = "Drop an image here, or pick a sample", FontFamily = DemoTheme.BodyFont, FontSize = 12, TextColor = DemoTheme.MutedText, VerticalOptions = LayoutOptions.Center }, 0, 0);
+                    under.Add(new Label { Text = CanDropImages ? "Drop an image here, or pick a sample" : "Pick a sample, or add your own photo", FontFamily = DemoTheme.BodyFont, FontSize = 12, TextColor = DemoTheme.MutedText, VerticalOptions = LayoutOptions.Center }, 0, 0);
                     under.Add(_thumbs, 1, 0);
                     stageCard.Add(under, 0, 1);
                 }
@@ -867,21 +874,35 @@ namespace MauiDemoApp
             SetImage(MaskRcnnPage.Downscale(m, Config.MaxImageSize), name ?? "Your photo");
         }
 
+        // Dropping an image file onto the stage is implemented for iOS and Mac Catalyst only.
+#if __MACCATALYST__ || __IOS__
+        private const bool CanDropImages = true;
+#else
+        private const bool CanDropImages = false;
+#endif
+
         // Desktop drag-and-drop of an image file onto the stage.
         private async void OnDrop(object sender, DropEventArgs e)
         {
 #if __MACCATALYST__ || __IOS__
-            var session = e.PlatformArgs?.DropSession;
-            if (session == null || session.Items.Length == 0)
-                return;
-            var provider = session.Items[0].ItemProvider;
-            if (!provider.HasItemConformingTo("public.image"))
-                return;
-            var data = await provider.LoadDataRepresentationAsync("public.image");
-            if (data == null)
-                return;
-            using var stream = data.AsStream();
-            await LoadFromStream(stream, provider.SuggestedName ?? "Dropped image");
+            try
+            {
+                var session = e.PlatformArgs?.DropSession;
+                if (session == null || session.Items.Length == 0)
+                    return;
+                var provider = session.Items[0].ItemProvider;
+                if (!provider.HasItemConformingTo("public.image"))
+                    return;
+                var data = await provider.LoadDataRepresentationAsync("public.image");
+                if (data == null)
+                    return;
+                using var stream = data.AsStream();
+                await LoadFromStream(stream, provider.SuggestedName ?? "Dropped image");
+            }
+            catch (Exception ex)
+            {
+                await ShowError("Could not load the dropped image", ex);
+            }
 #else
             await Task.CompletedTask;
 #endif
@@ -921,7 +942,14 @@ namespace MauiDemoApp
         {
             if (Config.RunOpensCamera)
             {
-                await OpenLiveCameraAsync();
+                try
+                {
+                    await OpenLiveCameraAsync();
+                }
+                catch (Exception ex)
+                {
+                    await ShowError("Could not open the camera", ex);
+                }
                 return;
             }
             if (_busy || _closed || (Config.Samples.Length > 0 && _image == null))
@@ -1158,17 +1186,38 @@ namespace MauiDemoApp
         {
             byte[] png = RenderAnnotated();
             if (png != null)
-                await Navigation.PushModalAsync(new FullScreenImagePage(png, Config.Title));
+                await DemoControls.SafePush(this, () => new FullScreenImagePage(png, Config.Title), modal: true);
         }
 
         private async Task ShareResult()
         {
-            byte[] png = RenderAnnotated();
-            if (png == null)
-                return;
-            string path = System.IO.Path.Combine(FileSystem.CacheDirectory, "emgu-result.png");
-            await System.IO.File.WriteAllBytesAsync(path, png);
-            await Share.Default.RequestAsync(new ShareFileRequest { Title = Config.Title + " result", File = new ShareFile(path) });
+            try
+            {
+                byte[] png = RenderAnnotated();
+                if (png == null)
+                    return;
+                string path = System.IO.Path.Combine(FileSystem.CacheDirectory, "emgu-result.png");
+                await System.IO.File.WriteAllBytesAsync(path, png);
+                await Share.Default.RequestAsync(new ShareFileRequest { Title = Config.Title + " result", File = new ShareFile(path) });
+            }
+            catch (Exception ex)
+            {
+                await ShowError("Could not share the result", ex);
+            }
+        }
+
+        // Handlers run as async void; an exception escaping one would crash the app.
+        private async Task ShowError(string title, Exception ex)
+        {
+            Trace.WriteLine(ex);
+            try
+            {
+                await DisplayAlertAsync(title, ex.Message, "OK");
+            }
+            catch
+            {
+                // Nothing more to do if even the alert fails.
+            }
         }
 
         // ================= Sheets =================
@@ -1189,8 +1238,15 @@ namespace MauiDemoApp
             var copyTap = new TapGestureRecognizer();
             copyTap.Tapped += async (s, e) =>
             {
-                await Clipboard.Default.SetTextAsync(code);
-                copyLabel.Text = "COPIED";
+                try
+                {
+                    await Clipboard.Default.SetTextAsync(code);
+                    copyLabel.Text = "COPIED";
+                }
+                catch (Exception ex)
+                {
+                    await ShowError("Could not copy the code", ex);
+                }
             };
             copy.GestureRecognizers.Add(copyTap);
             DemoControls.AddHover(copy);

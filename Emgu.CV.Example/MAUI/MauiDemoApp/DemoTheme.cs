@@ -65,6 +65,15 @@ namespace MauiDemoApp
         internal static double Tracking(double px, double fontSize) =>
             DeviceInfo.Platform == DevicePlatform.WinUI ? px * 12 / fontSize : px;
 
+        // Keyboard shortcuts use Command on Apple platforms and Ctrl on Windows. MAUI maps
+        // Cmd to the Windows key there, and Win+Enter starts Narrator.
+        internal static KeyboardAcceleratorModifiers ShortcutModifier =>
+            DeviceInfo.Platform == DevicePlatform.WinUI ? KeyboardAcceleratorModifiers.Ctrl : KeyboardAcceleratorModifiers.Cmd;
+
+        /// <summary>The hint for a shortcut, e.g. "⌘↵" on a Mac and "Ctrl+Enter" on Windows.</summary>
+        internal static string ShortcutHint(string key) =>
+            DeviceInfo.Platform == DevicePlatform.WinUI ? "Ctrl+" + (key == "↵" ? "Enter" : key) : "⌘" + key;
+
         // Only glyphs present in the bundled (subset) Material Symbols font work;
         // anything else renders as "?". Reuse these rather than new codepoints.
         internal const string GlyphBack = MaskRcnnPage.GlyphChevronLeft;
@@ -169,7 +178,7 @@ namespace MauiDemoApp
             if (trailing != null)
                 topRow.Add(trailing, 2, 0);
             else if (showInfo)
-                topRow.Add(IconButton(GlyphInfo, async () => await page.Navigation.PushAsync(new AboutPage())), 2, 0);
+                topRow.Add(IconButton(GlyphInfo, () => DemoControls.SafePush(page, () => new AboutPage())), 2, 0);
 
             // Short names get the biggest type; longer ones step down so they still fit a phone.
             double titleSize = title.Length <= 6 ? 64 : title.Length <= 12 ? 52 : 42;

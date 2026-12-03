@@ -113,45 +113,45 @@ namespace MauiDemoApp
                         null,
                         "This demo use MotionHistory for motion detection. The 3 images shown once it is up and running: 1. original image; 2. Foreground image; 3. Motion history")
                     { DisposeModelOnClose = true };
-                    MainPage.Navigation.PushAsync(motionDetectionPage);
+                    _ = DemoControls.SafePush(this, () => motionDetectionPage);
                 };
 #endif
             }*/
 
             helloWorldButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new HelloWorldPage());
+                _ = DemoControls.SafePush(this, () => new HelloWorldPage());
             };
 
             
             planarSubdivisionButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new PlanarSubdivisionPage());
+                _ = DemoControls.SafePush(this, () => new PlanarSubdivisionPage());
             };
 
 
             
             shapeDetectionButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new ShapeDetectionPage());
+                _ = DemoControls.SafePush(this, () => new ShapeDetectionPage());
             };
 
             
             featureDetectionButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new FeatureMatchingPage());
+                _ = DemoControls.SafePush(this, () => new FeatureMatchingPage());
             };
 
             
             maskRcnnButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new MaskRcnnPage());
+                _ = DemoControls.SafePush(this, () => new MaskRcnnPage());
             };
 
 
             sceneTextDetectionButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new ModelStagePage(
+                _ = DemoControls.SafePush(this, () => new ModelStagePage(
                     "Scene Text",
                     "Find and read English and Chinese text in a photo.",
                     () => new SceneTextDetector(),
@@ -191,14 +191,14 @@ foreach (DetectedObject word in detector.Detect(image))
             };
             yoloButton.Clicked += (sender, args) =>
             {
-                this.Navigation.PushAsync(new YoloPage());
+                _ = DemoControls.SafePush(this, () => new YoloPage());
             };
 
             superresButton.Clicked += (sender, args) =>
             {
                 // The model name must be the first token; the text after it is a
                 // description (Superres.Init only parses the leading token).
-                this.Navigation.PushAsync(new ModelStagePage(
+                _ = DemoControls.SafePush(this, () => new ModelStagePage(
                     "Super Resolution",
                     "Upscale a photo with a neural network.",
                     () => new Superres(),
@@ -239,7 +239,7 @@ superres.Upsample(image, bigger);"));
 
                 qwenChatButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new QwenChatPage());
+                    _ = DemoControls.SafePush(this, () => new QwenChatPage());
                 };
             }
 
@@ -251,7 +251,7 @@ superres.Upsample(image, bigger);"));
 
                 smolVlm2Button.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new SmolVlm2Page());
+                    _ = DemoControls.SafePush(this, () => new SmolVlm2Page());
                 };
             }
 
@@ -273,7 +273,7 @@ superres.Upsample(image, bigger);"));
 
                 ocrButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new ModelStagePage(
+                    _ = DemoControls.SafePush(this, () => new ModelStagePage(
                         "Tesseract OCR",
                         "Read printed text from an image.",
                         () => new TesseractModel(),
@@ -308,7 +308,7 @@ Console.WriteLine(ocr.ProcessAndRender(image, render));"));
 
                 paddleOcrButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new ModelStagePage(
+                    _ = DemoControls.SafePush(this, () => new ModelStagePage(
                         "PaddleOCR",
                         "Detect and read text with PP-OCRv4.",
                         () => new PaddleOCR(),
@@ -362,7 +362,7 @@ foreach (PaddleOCR.OcrResult r in ocr.Recognize(image))
 
                 videoSurveillanceButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new VideoSurveillancePage());
+                    _ = DemoControls.SafePush(this, () => new VideoSurveillancePage());
                 };
             }
 
@@ -385,7 +385,7 @@ foreach (PaddleOCR.OcrResult r in ocr.Recognize(image))
                     if (haveFace && haveDNN)
                         detectors.Add(FaceDetectionModel.FaceLandmark);
 
-                    this.Navigation.PushAsync(new ModelStagePage(
+                    _ = DemoControls.SafePush(this, () => new ModelStagePage(
                         "Face Detection",
                         "Find faces in a photo.",
                         () => new FaceDetectionModel(),
@@ -419,7 +419,7 @@ faces.ProcessAndRender(image, render);"));
 
                 pedestrianDetectionButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new ModelStagePage(
+                    _ = DemoControls.SafePush(this, () => new ModelStagePage(
                         "Pedestrian Detection",
                         "Detect people in a photo with HOG.",
                         () => new PedestrianDetector(),
@@ -473,7 +473,7 @@ foreach (var person in detector.Find(image))
                 buttonList.Add(barcodeQrcodeDetectionButton);
                 barcodeQrcodeDetectionButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new ModelStagePage(
+                    _ = DemoControls.SafePush(this, () => new ModelStagePage(
                         "Barcode & QRCode",
                         "Detect and decode barcodes and QR codes.",
                         () => new CombinedModel(new BarcodeDetectorModel(), new WeChatQRCodeDetector()),
@@ -538,7 +538,7 @@ Console.WriteLine(model.ProcessAndRender(image, render));"));
 
                 unicodeRenderingButton.Clicked += (sender, args) =>
                 {
-                    this.Navigation.PushAsync(new UnicodeRenderingPage());
+                    _ = DemoControls.SafePush(this, () => new UnicodeRenderingPage());
                 };
             }
             

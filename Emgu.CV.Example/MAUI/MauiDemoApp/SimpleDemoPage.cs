@@ -95,6 +95,8 @@ namespace MauiDemoApp
         /// <summary>Show a Mask R-CNN-style bottom sheet and return the chosen value (null = cancelled).</summary>
         protected System.Threading.Tasks.Task<string> ShowChooser(string title, System.Collections.Generic.IList<(string glyph, string label, string value)> options)
         {
+            // A chooser still open is cancelled, so its caller isn't left waiting forever.
+            _sheetTcs?.TrySetResult(null);
             _sheetTcs = new System.Threading.Tasks.TaskCompletionSource<string>();
 
             _sheetList.Children.Clear();
@@ -155,12 +157,24 @@ namespace MauiDemoApp
             if (_sheetAnimating)
                 return;
             _sheetAnimating = true;
-            await System.Threading.Tasks.Task.WhenAll(
-                _sheetScrim.FadeToAsync(0, 180, Easing.CubicIn),
-                _sheetCard.TranslateToAsync(0, 700, 220, Easing.CubicIn));
-            _sheetOverlay.IsVisible = false;
+            // Taken now: a ShowChooser call during the animation replaces _sheetTcs, and
+            // this answer belongs to the chooser that is closing.
+            var tcs = _sheetTcs;
+            _sheetTcs = null;
+            try
+            {
+                await System.Threading.Tasks.Task.WhenAll(
+                    _sheetScrim.FadeToAsync(0, 180, Easing.CubicIn),
+                    _sheetCard.TranslateToAsync(0, 700, 220, Easing.CubicIn));
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine(ex);
+            }
+            if (_sheetTcs == null)
+                _sheetOverlay.IsVisible = false;
             _sheetAnimating = false;
-            _sheetTcs?.TrySetResult(value);
+            tcs?.TrySetResult(value);
         }
 
         // ---------- Composition API for subclasses ----------

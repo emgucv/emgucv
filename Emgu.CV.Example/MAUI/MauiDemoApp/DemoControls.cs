@@ -152,6 +152,44 @@ namespace MauiDemoApp
     /// <summary>Small reusable building blocks for the redesigned pages.</summary>
     internal static class DemoControls
     {
+        private static bool _navigating;
+
+        /// <summary>
+        /// Creates a page and pushes it. A second tap while a push is in progress is ignored
+        /// (a double tap would otherwise push the page twice), and a page constructor or
+        /// navigation that throws shows an alert instead of crashing the app.
+        /// </summary>
+        internal static async Task SafePush(Page from, Func<Page> create, bool modal = false)
+        {
+            if (_navigating)
+                return;
+            _navigating = true;
+            try
+            {
+                Page page = create();
+                if (modal)
+                    await from.Navigation.PushModalAsync(page);
+                else
+                    await from.Navigation.PushAsync(page);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine(ex);
+                try
+                {
+                    await from.DisplayAlertAsync("Could not open the page", ex.Message, "OK");
+                }
+                catch
+                {
+                    // Nothing more to do if even the alert fails.
+                }
+            }
+            finally
+            {
+                _navigating = false;
+            }
+        }
+
         /// <summary>
         /// Removes a view from its current parent so it can be added to another one.
         /// A view must have only one parent: WinUI throws COMException 0x800F1000 when a
