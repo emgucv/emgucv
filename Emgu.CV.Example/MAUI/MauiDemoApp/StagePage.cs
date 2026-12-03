@@ -229,7 +229,7 @@ namespace MauiDemoApp
             _sampleBadge.HorizontalOptions = LayoutOptions.End;
             _sampleBadge.IsVisible = false;
             _stageSpinner = new ActivityIndicator { Color = DemoTheme.Lime, IsRunning = false, IsVisible = false, WidthRequest = 36, HeightRequest = 36, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center };
-            _stageEmpty = new Label { Text = "press " + c.RunLabel.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 30, CharacterSpacing = -1, TextColor = DemoTheme.EmptyStateText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, IsVisible = c.Samples.Length == 0 };
+            _stageEmpty = new Label { Text = "press " + c.RunLabel.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 30, CharacterSpacing = DemoTheme.Tracking(-1, 30), TextColor = DemoTheme.EmptyStateText, HorizontalOptions = LayoutOptions.Center, VerticalOptions = LayoutOptions.Center, IsVisible = c.Samples.Length == 0 };
             // Before / after divider: a white line with a round knob (◂ ▸) that you drag.
             var knob = new Border
             {
@@ -448,7 +448,7 @@ namespace MauiDemoApp
                 Spacing = 6,
                 Children =
                 {
-                    new Label { Text = c.EmptyTitle, FontFamily = DemoTheme.HeroFont, FontSize = 32, CharacterSpacing = -1.2, LineHeight = 0.95, TextColor = DemoTheme.EmptyStateText },
+                    new Label { Text = c.EmptyTitle, FontFamily = DemoTheme.HeroFont, FontSize = 32, CharacterSpacing = DemoTheme.Tracking(-1.2, 32), LineHeight = 0.95, TextColor = DemoTheme.EmptyStateText },
                     _emptyCaption
                 }
             };
@@ -678,7 +678,7 @@ namespace MauiDemoApp
                 Text = titleText,
                 FontFamily = DemoTheme.HeroFont,
                 FontSize = titleSize,
-                CharacterSpacing = -titleSize * 0.05,
+                CharacterSpacing = DemoTheme.Tracking(-titleSize * 0.05, titleSize),
                 LineHeight = 0.9,
                 TextColor = DemoTheme.PrimaryText,
                 Margin = new Thickness(-3, 0, 0, 0),
@@ -1150,7 +1150,7 @@ namespace MauiDemoApp
             DemoControls.AddHover(copy);
 
             var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-            head.Add(new Label { Text = "the C# behind this", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = -0.8, TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            head.Add(new Label { Text = "the C# behind this", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = DemoTheme.Tracking(-0.8, 26), TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
             head.Add(copy, 1, 0);
             head.Add(DemoControls.CircleButton(DemoTheme.GlyphClose, CloseSheet, 34), 2, 0);
 
@@ -1175,7 +1175,7 @@ namespace MauiDemoApp
         private void ShowInfoSheet()
         {
             var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            head.Add(new Label { Text = "about " + Config.Title.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = -0.8, TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            head.Add(new Label { Text = "about " + Config.Title.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = DemoTheme.Tracking(-0.8, 26), TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
             head.Add(DemoControls.CircleButton(DemoTheme.GlyphClose, CloseSheet, 34), 1, 0);
             var stack = new VerticalStackLayout { Spacing = 12, Children = { head } };
             foreach (string para in (Config.About ?? Config.Description ?? "").Split("\n\n"))

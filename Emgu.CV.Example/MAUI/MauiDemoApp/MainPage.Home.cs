@@ -196,7 +196,7 @@ namespace MauiDemoApp
                 Text = "emgu cv",
                 FontFamily = DemoTheme.HeroFont,
                 FontSize = size,
-                CharacterSpacing = -size * 0.05,
+                CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size),
                 LineHeight = 0.9,
                 TextColor = text,
                 LineBreakMode = LineBreakMode.NoWrap,
@@ -238,7 +238,7 @@ namespace MauiDemoApp
 
             // ---------- Filter chips + grid / list switch ----------
             var tilesHost = new VerticalStackLayout();
-            var sectionTitle = new Label { Text = "All demos", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = -0.6, TextColor = text, VerticalOptions = LayoutOptions.Center };
+            var sectionTitle = new Label { Text = "All demos", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = DemoTheme.Tracking(-0.6, 26), TextColor = text, VerticalOptions = LayoutOptions.Center };
             var sectionNote = new Label { Text = "Sorted by category", FontFamily = DemoTheme.BodyFont, FontSize = 13, TextColor = faint, VerticalOptions = LayoutOptions.Center, HorizontalOptions = LayoutOptions.End };
             var chips = new List<(Border chip, Label label, int group)>();
             var chipRow = new HorizontalStackLayout { Spacing = 8 };
@@ -419,7 +419,7 @@ namespace MauiDemoApp
                     // Size the wordmark to the space left of the pitch column.
                     double size = Math.Clamp((width - 2 * pad - 440) / 4.1, 80, 170);
                     wideWordmark.FontSize = size;
-                    wideWordmark.CharacterSpacing = -size * 0.05;
+                    wideWordmark.CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size);
                     wideWordmark.Padding = new Thickness(0, 0, size * 0.1, 0);
                     filterRow.ColumnDefinitions[1].Width = GridLength.Auto;
                     viewSwitch.IsVisible = true;
@@ -433,7 +433,7 @@ namespace MauiDemoApp
                 {
                     double size = Math.Clamp((width - 2 * pad) / 4.1, 56, 110);
                     phoneWordmark.FontSize = size;
-                    phoneWordmark.CharacterSpacing = -size * 0.05;
+                    phoneWordmark.CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size);
                     phoneWordmark.Padding = new Thickness(0, 0, size * 0.1, 0);
                     viewSwitch.IsVisible = false;
                     page.Children.Add(phoneTop);
@@ -627,7 +627,7 @@ namespace MauiDemoApp
                 Children =
                 {
                     new Label { Text = "LIVE CAMERA", FontFamily = DemoTheme.TitleFont, FontSize = 12, CharacterSpacing = 1.6, TextColor = DemoTheme.SecondaryText },
-                    new Label { Text = "what should it detect?", FontFamily = DemoTheme.HeroFont, FontSize = 30, CharacterSpacing = -1.2, LineHeight = 0.95, TextColor = DemoTheme.PrimaryText },
+                    new Label { Text = "what should it detect?", FontFamily = DemoTheme.HeroFont, FontSize = 30, CharacterSpacing = DemoTheme.Tracking(-1.2, 30), LineHeight = 0.95, TextColor = DemoTheme.PrimaryText },
                 }
             }, 0, 0);
             header.Add(closeBtn, 1, 0);
@@ -930,7 +930,7 @@ namespace MauiDemoApp
                     Children =
                     {
                         kicker,
-                        new Label { Text = "yolo", FontFamily = DemoTheme.HeroFont, FontSize = 44, CharacterSpacing = -2, LineHeight = 0.95, TextColor = white, Padding = new Thickness(0, 0, 6, 0) },
+                        new Label { Text = "yolo", FontFamily = DemoTheme.HeroFont, FontSize = 44, CharacterSpacing = DemoTheme.Tracking(-2, 44), LineHeight = 0.95, TextColor = white, Padding = new Thickness(0, 0, 6, 0) },
                         new Label { Text = $"{ms} · {mb} · on device", FontFamily = DemoTheme.BodyFont, FontSize = 12, TextColor = grey }
                     }
                 }, 0, 0);
@@ -991,7 +991,7 @@ namespace MauiDemoApp
                 Children =
                 {
                     kicker,
-                    new Label { Text = "yolo", FontFamily = DemoTheme.HeroFont, FontSize = 96, CharacterSpacing = -4.5, LineHeight = 0.9, TextColor = white, Padding = new Thickness(0, 0, 12, 0) },
+                    new Label { Text = "yolo", FontFamily = DemoTheme.HeroFont, FontSize = 96, CharacterSpacing = DemoTheme.Tracking(-4.5, 96), LineHeight = 0.9, TextColor = white, Padding = new Thickness(0, 0, 12, 0) },
                     new Label { Text = "Detect and label 80 kinds of objects in a photo or live camera feed with YOLO12.", FontFamily = DemoTheme.BodyFont, FontSize = 17, LineHeight = 1.3, TextColor = Color.FromArgb("#C9C9C6") },
                     new HorizontalStackLayout { Spacing = 10, Margin = new Thickness(0, 6, 0, 0), Children = { open, live } },
                     new BoxView { HeightRequest = 1, Color = Color.FromArgb("#2A2A2A"), Margin = new Thickness(0, 8, 0, 0) },

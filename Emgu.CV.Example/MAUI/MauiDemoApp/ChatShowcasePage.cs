@@ -354,7 +354,7 @@ namespace MauiDemoApp
                         Text = "no messages yet",
                         FontFamily = DemoTheme.HeroFont,
                         FontSize = 40,
-                        CharacterSpacing = -1.6,
+                        CharacterSpacing = DemoTheme.Tracking(-1.6, 40),
                         LineHeight = 0.95,
                         TextColor = DemoTheme.EmptyStateText,
                         // Negative spacing measures narrower than it draws.
@@ -872,7 +872,7 @@ namespace MauiDemoApp
                 Text = titleText,
                 FontFamily = DemoTheme.HeroFont,
                 FontSize = titleSize,
-                CharacterSpacing = -titleSize * 0.05,
+                CharacterSpacing = DemoTheme.Tracking(-titleSize * 0.05, titleSize),
                 LineHeight = 0.9,
                 TextColor = DemoTheme.PrimaryText,
                 Margin = new Thickness(-3, 0, 0, 0),
@@ -1032,7 +1032,7 @@ namespace MauiDemoApp
             DemoControls.AddHover(copy);
 
             var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto), new ColumnDefinition(GridLength.Auto) }, ColumnSpacing = 8 };
-            head.Add(new Label { Text = "the C# behind this", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = -0.8, TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            head.Add(new Label { Text = "the C# behind this", FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = DemoTheme.Tracking(-0.8, 26), TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
             head.Add(copy, 1, 0);
             head.Add(DemoControls.CircleButton(DemoTheme.GlyphClose, CloseSheet, 34), 2, 0);
 
@@ -1057,7 +1057,7 @@ namespace MauiDemoApp
         private void ShowInfoSheet()
         {
             var head = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-            head.Add(new Label { Text = "about " + _title.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = -0.8, TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
+            head.Add(new Label { Text = "about " + _title.ToLowerInvariant(), FontFamily = DemoTheme.HeroFont, FontSize = 26, CharacterSpacing = DemoTheme.Tracking(-0.8, 26), TextColor = DemoTheme.PrimaryText, VerticalOptions = LayoutOptions.Center }, 0, 0);
             head.Add(DemoControls.CircleButton(DemoTheme.GlyphClose, CloseSheet, 34), 1, 0);
             var stack = new VerticalStackLayout { Spacing = 12, Children = { head } };
             foreach (string para in (AboutText ?? _description ?? "").Split("\n\n"))

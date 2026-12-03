@@ -58,6 +58,13 @@ namespace MauiDemoApp
         internal const string HeroFont = "InterDisplayExtraBold";
         internal const string IconFont = "MaterialSymbols";
 
+        // Letter spacing, in device-independent pixels, for a label of the given font size.
+        // MAUI hands CharacterSpacing to WinUI in 1/1000 em using a fixed 12pt basis instead of
+        // the label's own font size, so on Windows a value sized for a 160px wordmark overlaps
+        // its letters. Scale it back to the intended pixels there.
+        internal static double Tracking(double px, double fontSize) =>
+            DeviceInfo.Platform == DevicePlatform.WinUI ? px * 12 / fontSize : px;
+
         // Only glyphs present in the bundled (subset) Material Symbols font work;
         // anything else renders as "?". Reuse these rather than new codepoints.
         internal const string GlyphBack = MaskRcnnPage.GlyphChevronLeft;
@@ -176,7 +183,7 @@ namespace MauiDemoApp
                         Text = title.ToLowerInvariant(),
                         FontFamily = TitleFont,
                         FontSize = titleSize,
-                        CharacterSpacing = -titleSize * 0.05,
+                        CharacterSpacing = DemoTheme.Tracking(-titleSize * 0.05, titleSize),
                         LineHeight = 0.95,
                         TextColor = PrimaryText,
                         Padding = new Thickness(0, 0, titleSize * 0.1, 0),
@@ -248,7 +255,7 @@ namespace MauiDemoApp
             Text = text,
             FontFamily = TitleFont,
             FontSize = 44,
-            CharacterSpacing = -2.2,
+            CharacterSpacing = DemoTheme.Tracking(-2.2, 44),
             LineHeight = 0.95,
             TextColor = EmptyStateText
         };
