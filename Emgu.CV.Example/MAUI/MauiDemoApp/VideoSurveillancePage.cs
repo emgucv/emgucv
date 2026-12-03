@@ -46,7 +46,7 @@ namespace MauiDemoApp
             await Navigation.PushModalAsync(new ModelShowcaseLivePage("Video Surveillance", () => new VideoSurveillanceModel(), null));
 #else
             await Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(
-                new VideoSurveillanceModel(), "Video Surveillance (Live)", null, "Track moving objects from the camera."));
+                new VideoSurveillanceModel(), "Video Surveillance (Live)", null, "Track moving objects from the camera.") { DisposeModelOnClose = true });
 #endif
         }
 

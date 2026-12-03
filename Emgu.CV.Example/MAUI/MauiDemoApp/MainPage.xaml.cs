@@ -111,7 +111,8 @@ namespace MauiDemoApp
                         new MotionDetectionModel(),
                         "Open Camera",
                         null,
-                        "This demo use MotionHistory for motion detection. The 3 images shown once it is up and running: 1. original image; 2. Foreground image; 3. Motion history");
+                        "This demo use MotionHistory for motion detection. The 3 images shown once it is up and running: 1. original image; 2. Foreground image; 3. Motion history")
+                    { DisposeModelOnClose = true };
                     MainPage.Navigation.PushAsync(motionDetectionPage);
                 };
 #endif
@@ -506,18 +507,24 @@ Console.WriteLine(model.ProcessAndRender(image, render));"));
 
                 viz3dButton.Clicked += async (sender, args) =>
                 {
-                    using (Mat left = new Mat())
-                    using (Stream streamL = await FileSystem.OpenAppPackageFileAsync("imL.png"))
-                    using (Mat right = new Mat())
-                    using (Stream streamR = await FileSystem.OpenAppPackageFileAsync("imR.png"))
-                    using (Mat points = new Mat())
-                    using (Mat colors = new Mat())
+                    try
                     {
-                        CvInvoke.Imdecode(streamL, ImreadModes.ColorBgr, left);
-                        CvInvoke.Imdecode(streamR, ImreadModes.ColorBgr, right);
-                        Simple3DReconstruct.GetPointAndColor(left, right, points, colors);
-                        Viz3d v = Simple3DReconstruct.GetViz3d(points, colors);
-                        v.Spin();
+                        using (Mat left = new Mat())
+                        using (Stream streamL = await FileSystem.OpenAppPackageFileAsync("imL.png"))
+                        using (Mat right = new Mat())
+                        using (Stream streamR = await FileSystem.OpenAppPackageFileAsync("imR.png"))
+                        using (Mat points = new Mat())
+                        using (Mat colors = new Mat())
+                        {
+                            CvInvoke.Imdecode(streamL, ImreadModes.ColorBgr, left);
+                            CvInvoke.Imdecode(streamR, ImreadModes.ColorBgr, right);
+                            Simple3DReconstruct.GetPointAndColor(left, right, points, colors);
+                            Simple3DReconstruct.ShowPointCloud(points, colors);
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        await DisplayAlertAsync("Simple 3D reconstruction", ex.Message, "OK");
                     }
                 };
             }

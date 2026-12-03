@@ -73,7 +73,13 @@ namespace Emgu.CV.Models
 
         private List<TrackedObject> _trackers = new List<TrackedObject>();
 
-        private static IBackgroundSubtractor _fgDetector;
+        // Per instance: two live pages each own their model, and disposing one must not
+        // take the other's detector away.
+        private IBackgroundSubtractor _fgDetector;
+
+        // KCF rarely reports a lost target, so without a cap the tracker list (and the
+        // per-frame cost) keeps growing while the camera runs.
+        private const int MaxTrackers = 32;
 
         protected override void DisposeObject()
         {
@@ -97,6 +103,8 @@ namespace Emgu.CV.Models
 
             if (_trackers != null)
             {
+                foreach (TrackedObject t in _trackers)
+                    t.Dispose();
                 _trackers.Clear();
             }
 
@@ -191,7 +199,6 @@ namespace Emgu.CV.Models
             using (InputArray iaImageIn = imageIn.GetInputArray())
             {
                 iaImageIn.CopyTo(_frameCopy);
-                ;
                 CvInvoke.GaussianBlur(imageIn, _smoothedFrame, new Size(3, 3), 1); //filter out noises
 
                 #region use the BG/FG detector to find the foreground mask
@@ -204,11 +211,13 @@ namespace Emgu.CV.Models
                 List<Rectangle> boundingBoxesTracked = new List<Rectangle>();
                 List<int> idsTracked = new List<int>();
 
+                Rectangle frameRect = new Rectangle(Point.Empty, _frameCopy.Size);
                 foreach (TrackedObject t in _trackers)
                 {
                     Rectangle boundingBox;
                     bool success = t.Update(imageIn, out boundingBox);
-                    if (success)
+                    // An object that has left the frame is lost even if KCF still reports it.
+                    if (success && boundingBox.IntersectsWith(frameRect))
                     {
                         boundingBoxesTracked.Add(boundingBox);
                         idsTracked.Add(t.Id);
@@ -263,6 +272,8 @@ namespace Emgu.CV.Models
 
                 foreach (Rectangle r in newObjects)
                 {
+                    if (_trackers.Count >= MaxTrackers)
+                        break;
                     TrackedObject t = new TrackedObject(_idCounter);
                     boundingBoxesTracked.Add(r);
                     idsTracked.Add(_idCounter);

@@ -156,6 +156,12 @@ namespace MauiDemoApp
 
         protected override async void OnHeaderAction(object sender, EventArgs e)
         {
+            // The current answer is still reading the image on a background thread.
+            if (IsGenerating)
+            {
+                SetStatus("Wait for the current answer before picking another image.");
+                return;
+            }
             try
             {
                 FileResult fileResult = await FilePicker.PickAsync(PickOptions.Images);
@@ -177,6 +183,11 @@ namespace MauiDemoApp
                     return;
                 }
 
+                if (IsGenerating)
+                {
+                    picked.Dispose();
+                    return;
+                }
                 SetImage(picked, fileResult.FileName);
 
                 // Each question is answered about the current image only, so a new

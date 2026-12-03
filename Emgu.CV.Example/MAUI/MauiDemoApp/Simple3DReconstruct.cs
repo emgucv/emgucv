@@ -20,12 +20,18 @@ namespace MauiDemoApp
         {
             MCvPoint3D32f[] pointArrayF = new MCvPoint3D32f[disparityMap.Rows * disparityMap.Cols];
             GCHandle colorHandle = GCHandle.Alloc(pointArrayF, GCHandleType.Pinned);
-            using (Mat pointArray = disparityMap.Reshape(disparityMap.NumberOfChannels, disparityMap.Rows * disparityMap.Cols))
-            using (Mat pointArrayMat = new Mat(pointArrayF.Length, 1, DepthType.Cv32F, 3, colorHandle.AddrOfPinnedObject(), 3 * 4))
+            try
             {
-                pointArray.CopyTo(pointArrayMat);
+                using (Mat pointArray = disparityMap.Reshape(disparityMap.NumberOfChannels, disparityMap.Rows * disparityMap.Cols))
+                using (Mat pointArrayMat = new Mat(pointArrayF.Length, 1, DepthType.Cv32F, 3, colorHandle.AddrOfPinnedObject(), 3 * 4))
+                {
+                    pointArray.CopyTo(pointArrayMat);
+                }
             }
-            colorHandle.Free();
+            finally
+            {
+                colorHandle.Free();
+            }
 
             return pointArrayF;
         }
@@ -34,30 +40,34 @@ namespace MauiDemoApp
             MCvPoint3D32f[] colorArrayF = new MCvPoint3D32f[bgrImg.Rows * bgrImg.Cols];
 
             GCHandle colorHandle = GCHandle.Alloc(colorArrayF, GCHandleType.Pinned);
-            using (Mat colorArray = bgrImg.Reshape(bgrImg.NumberOfChannels, bgrImg.Rows * bgrImg.Cols))
-            using (Mat colorArrayFloat = new Mat(colorArrayF.Length, 1, DepthType.Cv32F, 3, colorHandle.AddrOfPinnedObject(), 3 * 4))
+            try
             {
-                colorArray.ConvertTo(colorArrayFloat, DepthType.Cv32F);
+                using (Mat colorArray = bgrImg.Reshape(bgrImg.NumberOfChannels, bgrImg.Rows * bgrImg.Cols))
+                using (Mat colorArrayFloat = new Mat(colorArrayF.Length, 1, DepthType.Cv32F, 3, colorHandle.AddrOfPinnedObject(), 3 * 4))
+                {
+                    colorArray.ConvertTo(colorArrayFloat, DepthType.Cv32F);
+                }
             }
-            colorHandle.Free();
+            finally
+            {
+                colorHandle.Free();
+            }
             return colorArrayF;
         }
 
         public static void GetPointAndColor(Mat left, Mat right, Mat pointMat, Mat colorMat)
         {
-            Mat disparityMap = new Mat();
-
-            Stopwatch watch = Stopwatch.StartNew();
-            UMat leftGray = new UMat();
-            UMat rightGray = new UMat();
-            CvInvoke.CvtColor(left, leftGray, ColorConversion.Bgr2Gray);
-            CvInvoke.CvtColor(right, rightGray, ColorConversion.Bgr2Gray);
-            Mat points = new Mat();
-            Computer3DPointsFromStereoPair(leftGray, rightGray, disparityMap, points);
-            watch.Stop();
-            //long disparityComputationTime = watch.ElapsedMilliseconds;
-
-            MCvPoint3D32f[] pointArray = GetDisparityPoints(points);
+            MCvPoint3D32f[] pointArray;
+            using (Mat disparityMap = new Mat())
+            using (UMat leftGray = new UMat())
+            using (UMat rightGray = new UMat())
+            using (Mat points = new Mat())
+            {
+                CvInvoke.CvtColor(left, leftGray, ColorConversion.Bgr2Gray);
+                CvInvoke.CvtColor(right, rightGray, ColorConversion.Bgr2Gray);
+                Computer3DPointsFromStereoPair(leftGray, rightGray, disparityMap, points);
+                pointArray = GetDisparityPoints(points);
+            }
             MCvPoint3D32f[] colorArrayF = GetBGRColorArray(left);
 
             List<MCvPoint3D32f> goodPoints = new List<MCvPoint3D32f>();
@@ -76,33 +86,38 @@ namespace MauiDemoApp
 
             GCHandle goodPointHandle = GCHandle.Alloc(goodPointArray, GCHandleType.Pinned);
             GCHandle goodColorHandle = GCHandle.Alloc(goodColorArray, GCHandleType.Pinned);
-
-            using (Mat mPoints = new Mat(goodPointArray.Length, 1, DepthType.Cv32F, 3,
-                goodPointHandle.AddrOfPinnedObject(), 3 * 4))
-            using (Mat mColors = new Mat(goodColorArray.Length, 1, DepthType.Cv32F, 3,
-                goodColorHandle.AddrOfPinnedObject(), 3 * 4))
+            try
             {
-                mPoints.CopyTo(pointMat);
-                mColors.ConvertTo(colorMat, DepthType.Cv8U);
+                using (Mat mPoints = new Mat(goodPointArray.Length, 1, DepthType.Cv32F, 3,
+                    goodPointHandle.AddrOfPinnedObject(), 3 * 4))
+                using (Mat mColors = new Mat(goodColorArray.Length, 1, DepthType.Cv32F, 3,
+                    goodColorHandle.AddrOfPinnedObject(), 3 * 4))
+                {
+                    mPoints.CopyTo(pointMat);
+                    mColors.ConvertTo(colorMat, DepthType.Cv8U);
+                }
             }
-            goodPointHandle.Free();
-            goodColorHandle.Free();
-
+            finally
+            {
+                goodPointHandle.Free();
+                goodColorHandle.Free();
+            }
         }
 
-        public static Viz3d GetViz3d(Mat pointMat, Mat colorMat)
+        /// <summary>
+        /// Shows the colored point cloud in a Viz3d window and blocks until the window is closed.
+        /// </summary>
+        public static void ShowPointCloud(Mat pointMat, Mat colorMat)
         {
-            WCloud cloud = new WCloud(pointMat, colorMat);
-
-            Emgu.CV.Viz3d v = new Emgu.CV.Viz3d("Simple stereo reconstruction");
-            WText wtext = new WText("3d point cloud", new System.Drawing.Point(20, 20), 20,
-                new MCvScalar(255, 255, 255));
-            WCoordinateSystem wCoordinate = new WCoordinateSystem(1.0);
-            v.ShowWidget("text", wtext);
-            //v.ShowWidget("coordinate", wCoordinate);
-            v.ShowWidget("cloud", cloud);
-            return v;
-
+            using (WCloud cloud = new WCloud(pointMat, colorMat))
+            using (WText wtext = new WText("3d point cloud", new System.Drawing.Point(20, 20), 20,
+                new MCvScalar(255, 255, 255)))
+            using (Viz3d v = new Viz3d("Simple stereo reconstruction"))
+            {
+                v.ShowWidget("text", wtext);
+                v.ShowWidget("cloud", cloud);
+                v.Spin();
+            }
         }
 
         /// <summary>
@@ -142,10 +157,7 @@ namespace MauiDemoApp
                     }); //scale the object's coordinate to within a [-0.5, 0.5] cube
 
                     CvInvoke.ReprojectImageTo3D(outputDisparityMap, points, q, handleMissingValues, DepthType.Cv32F);
-                    //CvInvoke.ReprojectImageTo3D(leftDisparity, points, q, false, DepthType.Cv32F);
-                    //CvInvoke.ReprojectImageTo3D(leftDisparity, points, q, handleMissingValues, DepthType.Cv32F);
                 }
-                //points = PointCollection.ReprojectImageTo3D(outputDisparityMap, q);
             }
         }
     }

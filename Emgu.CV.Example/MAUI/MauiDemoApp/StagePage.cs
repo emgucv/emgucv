@@ -81,7 +81,10 @@ namespace MauiDemoApp
         private Mat _image;                   // current input (BGR); null for generated demos
         private int _sampleIndex = -1;
         private StageResult _result;
-        private bool _busy, _wide, _built, _layoutBuilt, _loaded, _comparing;
+        private bool _busy, _wide, _built, _layoutBuilt, _loaded, _comparing, _closed;
+        // Completes when the current run or model download finishes. The image and the
+        // model must outlive it, since RunCore and Init use them on a background thread.
+        private Task _work = Task.CompletedTask;
         private double _split = 0.5;
 
         // ---------- Views ----------
@@ -393,7 +396,7 @@ namespace MauiDemoApp
                 }
             };
             var dlTap = new TapGestureRecognizer();
-            dlTap.Tapped += async (s, e) => await PrepareAsync();
+            dlTap.Tapped += async (s, e) => await DownloadModel();
             _downloadChip.GestureRecognizers.Add(dlTap);
             DemoControls.AddHover(_downloadChip);
 
@@ -761,9 +764,52 @@ namespace MauiDemoApp
             base.OnNavigatedFrom(args);
             if (!Navigation.NavigationStack.Contains(this) && !Navigation.ModalStack.Contains(this))
             {
-                _image?.Dispose();
-                _image = null;
-                OnClosed();
+                _closed = true;
+                // Release the image and the model only once a run or download in progress
+                // has finished with them.
+                Action release = () =>
+                {
+                    _image?.Dispose();
+                    _image = null;
+                    OnClosed();
+                };
+                if (_work.IsCompleted)
+                    release();
+                else
+                    _work.ContinueWith(_ => MainThread.BeginInvokeOnMainThread(release));
+            }
+        }
+
+        // Starts tracking background work; complete the returned source when the work ends.
+        private TaskCompletionSource BeginWork()
+        {
+            var done = new TaskCompletionSource();
+            _work = done.Task;
+            return done;
+        }
+
+        // The download chip: fetch and load the model without running it.
+        private async Task DownloadModel()
+        {
+            if (_busy)
+                return;
+            _busy = true;
+            _runButton.IsEnabled = false;
+            var done = BeginWork();
+            try
+            {
+                await PrepareAsync();
+            }
+            catch (Exception ex)
+            {
+                Trace.WriteLine(ex);
+                SetStatus("Could not load · " + ex.Message, DemoTheme.MutedText, showDownload: true);
+            }
+            finally
+            {
+                _busy = false;
+                _runButton.IsEnabled = true;
+                done.TrySetResult();
             }
         }
 
@@ -843,6 +889,12 @@ namespace MauiDemoApp
 
         private void SetImage(Mat m, string badge)
         {
+            // A run is using the current image on a background thread; keep it.
+            if (_busy || _closed)
+            {
+                m.Dispose();
+                return;
+            }
             _image?.Dispose();
             _image = m;
             _photo.Source = MaskRcnnPage.MatToImageSource(m);
@@ -872,9 +924,10 @@ namespace MauiDemoApp
                 await OpenLiveCameraAsync();
                 return;
             }
-            if (_busy || (Config.Samples.Length > 0 && _image == null))
+            if (_busy || _closed || (Config.Samples.Length > 0 && _image == null))
                 return;
             _busy = true;
+            var done = BeginWork();
             _runButton.IsEnabled = false;
             _runButton.Text = "Working…";
             _stageSpinner.IsVisible = _stageSpinner.IsRunning = true;
@@ -886,6 +939,8 @@ namespace MauiDemoApp
                     _emptyCaption.Text = "the model could not be downloaded or loaded";
                     return;
                 }
+                if (_closed)
+                    return;
                 Mat input = _image;
                 StageResult result = await Task.Run(() => RunCore(input));
                 _result = result;
@@ -907,6 +962,7 @@ namespace MauiDemoApp
             finally
             {
                 _busy = false;
+                done.TrySetResult();
                 _runButton.IsEnabled = true;
                 _runButton.Text = RunText;
                 _stageSpinner.IsVisible = _stageSpinner.IsRunning = false;

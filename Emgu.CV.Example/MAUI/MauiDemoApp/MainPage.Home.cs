@@ -533,7 +533,7 @@ namespace MauiDemoApp
             Func<Task> maskRcnn = () => Navigation.PushModalAsync(new MaskRcnnLivePage().WithDemoLink("Mask R-CNN", demo("mask r-cnn")));
 #else
             Func<string, string, string, Func<IProcessAndRenderModel>, Func<Task>> live = (card, title, linkName, factory) =>
-                () => Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(factory(), title + " (Live)", null, "Real-time detection from the camera."));
+                () => Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(factory(), title + " (Live)", null, "Real-time detection from the camera.") { DisposeModelOnClose = true });
             Func<Task> maskRcnn = live("mask r-cnn", "Mask R-CNN", null, () => new MaskRcnn());
 #endif
             Add("yolo", "objects", "80 everyday things · YOLO", GlyphObjects, true, () => YoloPage.OpenLiveCamera(Navigation, null, demo("yolo")));

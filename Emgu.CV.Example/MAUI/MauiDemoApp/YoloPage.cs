@@ -128,7 +128,9 @@ namespace MauiDemoApp
         {
             if (_modelLoaded != null && _modelLoaded != Selection)
             {
-                _model?.Clear();
+                // A run may be using the model; PrepareAsync clears it before the next run anyway.
+                if (!IsBusy)
+                    _model?.Clear();
                 _modelLoaded = null;
             }
             UpdateModelLabels();
@@ -205,7 +207,7 @@ namespace MauiDemoApp
             await navigation.PushModalAsync(new ModelShowcaseLivePage("YOLO", () => new Yolo(), selection).WithDemoLink("YOLO", openDemo));
 #else
             await navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(
-                new Yolo(), "YOLO (Live)", null, "Real-time detection from the camera."));
+                new Yolo(), "YOLO (Live)", null, "Real-time detection from the camera.") { DisposeModelOnClose = true });
 #endif
         }
 

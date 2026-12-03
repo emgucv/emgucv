@@ -95,8 +95,10 @@ namespace MauiDemoApp
                     _optionIndex = idx;
                     for (int j = 0; j < _optionChips.Count; j++)
                         _optionChips[j].IsSelected = j == idx;
-                    // A different option means the model must be re-initialized.
-                    _model?.Clear();
+                    // A different option means the model must be re-initialized. A run may be
+                    // using the model, so leave the clearing to PrepareAsync when one is.
+                    if (!IsBusy)
+                        _model?.Clear();
                     _modelLoaded = null;
                     ClearResult();
                     UpdateStatus();
@@ -125,6 +127,8 @@ namespace MauiDemoApp
             string sel = CurrentOption;
             if (_model.Initialized && _modelLoaded == (sel ?? ""))
                 return true;
+            if (_model.Initialized)
+                _model.Clear();
             SetStatus("Loading model…", DemoTheme.Lime);
             await Task.Run(() => _model.Init(OnDownloadProgress, sel));
             if (!_model.Initialized)
@@ -215,7 +219,7 @@ namespace MauiDemoApp
             await Navigation.PushModalAsync(new ModelShowcaseLivePage(Config.Title, _modelFactory, CurrentOption));
 #else
             await Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(
-                _modelFactory(), Config.Title + " (Live)", null, "Real-time detection from the camera."));
+                _modelFactory(), Config.Title + " (Live)", null, "Real-time detection from the camera.") { DisposeModelOnClose = true });
 #endif
         }
 

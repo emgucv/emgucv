@@ -36,48 +36,61 @@ namespace FeatureMatchingExample
 
             Stopwatch watch;
             homography = null;
+            mask = null;
 
             modelKeyPoints = new VectorOfKeyPoint();
             observedKeyPoints = new VectorOfKeyPoint();
 
-            using (UMat uModelImage = modelImage.GetUMat(AccessType.Read))
-            using (UMat uObservedImage = observedImage.GetUMat(AccessType.Read))
+            // The outputs are the caller's to dispose, but only if this returns normally.
+            try
             {
-                //extract features from the object image
-                using Mat modelDescriptors = new Mat();
-                featureDetectorExtractor.DetectAndCompute(uModelImage, null, modelKeyPoints, modelDescriptors, false);
-
-                watch = Stopwatch.StartNew();
-
-                // extract features from the observed image
-                using Mat observedDescriptors = new Mat();
-                featureDetectorExtractor.DetectAndCompute(uObservedImage, null, observedKeyPoints, observedDescriptors, false);
-
-                // Brute force, slower but more accurate
-                // You can use KDTree for faster matching with slight loss in accuracy
-                using (Emgu.CV.Flann.LinearIndexParams ip = new Emgu.CV.Flann.LinearIndexParams()) 
-                using (Emgu.CV.Flann.SearchParams sp = new SearchParams())
-                using (DescriptorMatcher matcher = new FlannBasedMatcher(ip, sp))
+                using (UMat uModelImage = modelImage.GetUMat(AccessType.Read))
+                using (UMat uObservedImage = observedImage.GetUMat(AccessType.Read))
                 {
-                    matcher.Add(modelDescriptors);
+                    //extract features from the object image
+                    using Mat modelDescriptors = new Mat();
+                    featureDetectorExtractor.DetectAndCompute(uModelImage, null, modelKeyPoints, modelDescriptors, false);
 
-                    matcher.KnnMatch(observedDescriptors, matches, k, null);
-                    mask = new Mat(matches.Size, 1, DepthType.Cv8U, 1);
-                    mask.SetTo(new MCvScalar(255));
-                    FeaturesToolbox.VoteForUniqueness(matches, uniquenessThreshold, mask);
+                    watch = Stopwatch.StartNew();
 
-                    int nonZeroCount = CvInvoke.CountNonZero(mask);
-                    if (nonZeroCount >= 4)
+                    // extract features from the observed image
+                    using Mat observedDescriptors = new Mat();
+                    featureDetectorExtractor.DetectAndCompute(uObservedImage, null, observedKeyPoints, observedDescriptors, false);
+
+                    // Brute force, slower but more accurate
+                    // You can use KDTree for faster matching with slight loss in accuracy
+                    using (Emgu.CV.Flann.LinearIndexParams ip = new Emgu.CV.Flann.LinearIndexParams()) 
+                    using (Emgu.CV.Flann.SearchParams sp = new SearchParams())
+                    using (DescriptorMatcher matcher = new FlannBasedMatcher(ip, sp))
                     {
-                        nonZeroCount = FeaturesToolbox.VoteForSizeAndOrientation(modelKeyPoints, observedKeyPoints,
-                            matches, mask, 1.5, 20);
-                        if (nonZeroCount >= 4)
-                            homography = FeaturesToolbox.GetHomographyMatrixFromMatchedFeatures(modelKeyPoints,
-                                observedKeyPoints, matches, mask, 2);
-                    }
-                }
-                watch.Stop();
+                        matcher.Add(modelDescriptors);
 
+                        matcher.KnnMatch(observedDescriptors, matches, k, null);
+                        mask = new Mat(matches.Size, 1, DepthType.Cv8U, 1);
+                        mask.SetTo(new MCvScalar(255));
+                        FeaturesToolbox.VoteForUniqueness(matches, uniquenessThreshold, mask);
+
+                        int nonZeroCount = CvInvoke.CountNonZero(mask);
+                        if (nonZeroCount >= 4)
+                        {
+                            nonZeroCount = FeaturesToolbox.VoteForSizeAndOrientation(modelKeyPoints, observedKeyPoints,
+                                matches, mask, 1.5, 20);
+                            if (nonZeroCount >= 4)
+                                homography = FeaturesToolbox.GetHomographyMatrixFromMatchedFeatures(modelKeyPoints,
+                                    observedKeyPoints, matches, mask, 2);
+                        }
+                    }
+                    watch.Stop();
+
+                }
+            }
+            catch
+            {
+                modelKeyPoints.Dispose();
+                observedKeyPoints.Dispose();
+                mask?.Dispose();
+                homography?.Dispose();
+                throw;
             }
             matchTime = watch.ElapsedMilliseconds;
         }
@@ -109,12 +122,21 @@ namespace FeatureMatchingExample
                 Mat mask;
                 FindMatch(modelImage, observedImage, featureDetectorExtractor, out matchTime, out modelKeyPoints, out observedKeyPoints, matches,
                    out mask, out homography);
+                try
+                {
+                    matchCount = mask == null ? 0 : CvInvoke.CountNonZero(mask);
+                    objectLocated = homography != null;
 
-                matchCount = mask == null ? 0 : CvInvoke.CountNonZero(mask);
-                objectLocated = homography != null;
-
-                return Draw(modelImage, modelKeyPoints, observedImage, observedKeyPoints, matches, mask, homography,
-                   new MCvScalar(255, 255, 255), new MCvScalar(255, 255, 255), new MCvScalar(255, 0, 0, 255), out _);
+                    return Draw(modelImage, modelKeyPoints, observedImage, observedKeyPoints, matches, mask, homography,
+                       new MCvScalar(255, 255, 255), new MCvScalar(255, 255, 255), new MCvScalar(255, 0, 0, 255), out _);
+                }
+                finally
+                {
+                    modelKeyPoints.Dispose();
+                    observedKeyPoints.Dispose();
+                    mask?.Dispose();
+                    homography?.Dispose();
+                }
             }
         }
 

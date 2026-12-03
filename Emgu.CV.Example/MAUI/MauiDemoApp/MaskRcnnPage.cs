@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Emgu.CV;
@@ -210,7 +211,7 @@ namespace MauiDemoApp
 #else
             // Other platforms: reuse the full-featured camera detector.
             await Navigation.PushAsync(new Emgu.CV.Platform.Maui.UI.ProcessAndRenderPage(
-                new MaskRcnn(), "Mask R-CNN (Live)", null, "Real-time object detection from the camera."));
+                new MaskRcnn(), "Mask R-CNN (Live)", null, "Real-time object detection from the camera.") { DisposeModelOnClose = true });
 #endif
         }
 
@@ -373,10 +374,13 @@ foreach (MaskedObject o in objects)
         private readonly Grid _overlay;
         private readonly Label _loadingLabel;
         private readonly ActivityIndicator _spinner;
-        private bool _running;
-        private bool _busy;
+        private volatile bool _running, _closed;
+        // 1 while a frame is inside the model; claimed with Interlocked so teardown can
+        // wait for it reliably.
+        private int _busy;
         private bool _started;
         private Mat _frame;
+        private Task _init = Task.CompletedTask;
 
         public MaskRcnnLivePage()
         {
@@ -494,7 +498,19 @@ foreach (MaskedObject o in objects)
             _started = true;
 
             SetOverlay(true, "Downloading AI model…\n(first time only)");
-            await Task.Run(() => _model.Init(OnDownloadProgress, null));
+            try
+            {
+                _init = Task.Run(() => _model.Init(OnDownloadProgress, null));
+                await _init;
+            }
+            catch (Exception ex)
+            {
+                if (!_closed)
+                    SetOverlay(true, "Could not load the model.\n" + ex.Message);
+                return;
+            }
+            if (_closed)
+                return;
             if (!_model.Initialized)
             {
                 SetOverlay(true, "Could not load the model.\nCheck your connection and exit.");
@@ -509,17 +525,21 @@ foreach (MaskedObject o in objects)
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            _closed = true;
             _running = false;
+            outputRecorder.BufferReceived -= OnCameraFrame;
             try { if (session != null) StopCaptureSession(); } catch { }
 
-            // Dispose native resources only after any in-flight frame has
-            // finished processing, to avoid crashing the capture thread.
+            // Dispose native resources only after the model load and any in-flight
+            // frame have finished with them, to avoid a native crash.
             Mat frame = _frame;
             _frame = null;
+            Task init = _init;
             Task.Run(async () =>
             {
-                for (int i = 0; i < 40 && _busy; i++)
-                    await Task.Delay(100);
+                try { await init; } catch { }
+                while (Volatile.Read(ref _busy) != 0)
+                    await Task.Delay(20);
                 try { frame?.Dispose(); } catch { }
                 try { _model.Dispose(); } catch { }
             });
@@ -527,11 +547,13 @@ foreach (MaskedObject o in objects)
 
         private void OnCameraFrame(object sender, Emgu.Util.OutputRecorder.BufferReceivedEventArgs e)
         {
-            if (!_running || _busy)
+            if (!_running || Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
                 return;
-            _busy = true;
             try
             {
+                // Teardown may have started between the check above and claiming _busy.
+                if (!_running)
+                    return;
                 if (_frame == null)
                     _frame = new Mat();
 
@@ -560,7 +582,7 @@ foreach (MaskedObject o in objects)
             }
             finally
             {
-                _busy = false;
+                Volatile.Write(ref _busy, 0);
             }
         }
 

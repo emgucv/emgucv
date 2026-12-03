@@ -117,19 +117,42 @@ namespace MauiDemoApp
 
             BeginModelLoad("Preparing the model… the first run downloads it.");
 
+            // An instance that fails to load still holds native state; dispose it.
             if (variant == Variant.Qwen25)
             {
                 Qwen25 qwen25 = new Qwen25();
-                await qwen25.Init(OnDownloadProgress);
-                _model = qwen25.Initialized ? qwen25 : null;
+                try
+                {
+                    await qwen25.Init(OnDownloadProgress);
+                }
+                catch
+                {
+                    qwen25.Dispose();
+                    throw;
+                }
+                if (qwen25.Initialized)
+                    _model = qwen25;
+                else
+                    qwen25.Dispose();
             }
             else
             {
                 Qwen3 qwen3 = new Qwen3();
-                await qwen3.Init(
-                    variant == Variant.Qwen3Large ? Qwen3.Qwen3Version.Qwen3_1_7B : Qwen3.Qwen3Version.Qwen3_0_6B,
-                    OnDownloadProgress);
-                _model = qwen3.Initialized ? qwen3 : null;
+                try
+                {
+                    await qwen3.Init(
+                        variant == Variant.Qwen3Large ? Qwen3.Qwen3Version.Qwen3_1_7B : Qwen3.Qwen3Version.Qwen3_0_6B,
+                        OnDownloadProgress);
+                }
+                catch
+                {
+                    qwen3.Dispose();
+                    throw;
+                }
+                if (qwen3.Initialized)
+                    _model = qwen3;
+                else
+                    qwen3.Dispose();
             }
 
             if (_model == null)
@@ -182,11 +205,15 @@ namespace MauiDemoApp
             if (!Navigation.NavigationStack.Contains(this) && !Navigation.ModalStack.Contains(this))
             {
                 // Leaving mid-answer would otherwise free the model while the
-                // background generation is still inside it — a native crash.
-                IDisposable model = _model;
-                _model = null;
-                _loaded = null;
-                CleanupWhenIdle(() => model?.Dispose());
+                // background generation is still inside it — a native crash. The
+                // model is read when the send has finished, so one that was still
+                // loading when the page closed is disposed too.
+                CleanupWhenIdle(() =>
+                {
+                    _model?.Dispose();
+                    _model = null;
+                    _loaded = null;
+                });
             }
         }
     }

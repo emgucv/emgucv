@@ -7,6 +7,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Emgu.CV;
@@ -82,11 +83,14 @@ namespace MauiDemoApp
         private readonly Grid _overlay;
         private readonly Label _loadingLabel;
         private readonly ActivityIndicator _spinner;
-        private bool _running;
-        private bool _busy;
+        private volatile bool _running, _closed;
+        // 1 while a frame is inside the model; claimed with Interlocked so teardown can
+        // wait for it reliably.
+        private int _busy;
         private bool _started;
         private Mat _frame;
         private Mat _renderMat;
+        private Task _init = Task.CompletedTask;
         private readonly IMultiPaneModel _paneModel;
         private View _splitControls;
         private View _collapseControl;
@@ -342,7 +346,19 @@ namespace MauiDemoApp
             _started = true;
 
             SetOverlay(true, "Downloading model…\n(first time only)");
-            await Task.Run(() => _model.Init(OnDownloadProgress, _pickerSelection));
+            try
+            {
+                _init = Task.Run(() => _model.Init(OnDownloadProgress, _pickerSelection));
+                await _init;
+            }
+            catch (Exception ex)
+            {
+                if (!_closed)
+                    SetOverlay(true, "Could not load the model.\n" + ex.Message);
+                return;
+            }
+            if (_closed)
+                return;
             if (!_model.Initialized)
             {
                 SetOverlay(true, "Could not load the model.\nCheck your connection and exit.");
@@ -357,17 +373,23 @@ namespace MauiDemoApp
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            _closed = true;
             _running = false;
+            outputRecorder.BufferReceived -= OnCameraFrame;
             try { if (session != null) StopCaptureSession(); } catch { }
 
+            // Dispose native resources only after the model load and any in-flight
+            // frame have finished with them, to avoid a native crash.
             Mat frame = _frame;
             Mat render = _renderMat;
             _frame = null;
             _renderMat = null;
+            Task init = _init;
             Task.Run(async () =>
             {
-                for (int i = 0; i < 40 && _busy; i++)
-                    await Task.Delay(100);
+                try { await init; } catch { }
+                while (Volatile.Read(ref _busy) != 0)
+                    await Task.Delay(20);
                 try { frame?.Dispose(); } catch { }
                 try { render?.Dispose(); } catch { }
                 try { _model.Dispose(); } catch { }
@@ -376,11 +398,13 @@ namespace MauiDemoApp
 
         private void OnCameraFrame(object sender, Emgu.Util.OutputRecorder.BufferReceivedEventArgs e)
         {
-            if (!_running || _busy)
+            if (!_running || Interlocked.CompareExchange(ref _busy, 1, 0) != 0)
                 return;
-            _busy = true;
             try
             {
+                // Teardown may have started between the check above and claiming _busy.
+                if (!_running)
+                    return;
                 if (_frame == null)
                     _frame = new Mat();
 
@@ -409,7 +433,7 @@ namespace MauiDemoApp
             }
             finally
             {
-                _busy = false;
+                Volatile.Write(ref _busy, 0);
             }
         }
 

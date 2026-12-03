@@ -11,6 +11,7 @@ using System.IO;
 using System.Drawing;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 
 
@@ -57,6 +58,16 @@ namespace Emgu.CV.Platform.Maui.UI
         private String _defaultButtonText;
         private IProcessAndRenderModel _model;
         private String _deaultImage;
+        // Frames being processed right now, and whether the page has been closed. The model
+        // and the Mats are released only once no frame is using them.
+        private int _framesInFlight;
+        private volatile bool _closed;
+
+        /// <summary>
+        /// If true, the model is disposed when the page is closed (popped from the navigation
+        /// stack). Default is false: the caller that created the model owns it.
+        /// </summary>
+        public bool DisposeModelOnClose { get; set; }
 
         /// <summary>
         /// The text displayed on the button that stops the camera.
@@ -194,6 +205,12 @@ namespace Emgu.CV.Platform.Maui.UI
         //private int _counter = 0;
         private void OutputRecorder_BufferReceived(object sender, OutputRecorder.BufferReceivedEventArgs e)
         {
+            Interlocked.Increment(ref _framesInFlight);
+            if (_closed)
+            {
+                Interlocked.Decrement(ref _framesInFlight);
+                return;
+            }
             if (_mat == null)
                 _mat = new Mat();
             try
@@ -224,6 +241,10 @@ namespace Emgu.CV.Platform.Maui.UI
                 SetImage(null);
                 SetMessage(exception.Message);
             }
+            finally
+            {
+                Interlocked.Decrement(ref _framesInFlight);
+            }
         }
 #endif
 
@@ -234,6 +255,12 @@ namespace Emgu.CV.Platform.Maui.UI
 
         private bool ProcessFrame(IInputArray m)
         {
+            Interlocked.Increment(ref _framesInFlight);
+            if (_closed)
+            {
+                Interlocked.Decrement(ref _framesInFlight);
+                return false;
+            }
             if (_renderMat == null)
                 _renderMat = new Mat();
 
@@ -272,16 +299,93 @@ namespace Emgu.CV.Platform.Maui.UI
 #endif
 
             }
+            finally
+            {
+                Interlocked.Decrement(ref _framesInFlight);
+            }
         }
 
         private void _capture_ImageGrabbed(object sender, EventArgs e)
         {
+            VideoCapture capture = _capture;
+            if (_closed || capture == null)
+                return;
             if (_mat == null)
                 _mat = new Mat();
-            _capture.Retrieve(_mat);
+            capture.Retrieve(_mat);
 
             ProcessFrame(_mat);
 
+        }
+
+        // Stops the camera if it is running. Safe to call when it is not.
+        private void StopCamera()
+        {
+            var button = GetButton();
+            if (!button.Text.Equals(_StopCameraButtonText))
+                return;
+#if __ANDROID__
+            if (CameraBackend == AndroidCameraBackend.AndroidCamera2)
+                StopCapture();
+            else
+            {
+                _capture?.Stop();
+                _capture?.Dispose();
+                _capture = null;
+            }
+#elif __IOS__
+            this.StopCaptureSession();
+#else
+            _capture?.Stop();
+            _capture?.Dispose();
+            _capture = null;
+#endif
+            button.Text = _defaultButtonText;
+            Picker.IsEnabled = true;
+        }
+
+        /// <summary>
+        /// Stops the camera and releases the frame buffers when the page is closed for good,
+        /// and the model too if <see cref="DisposeModelOnClose"/> is set.
+        /// </summary>
+        /// <param name="args">The navigation arguments</param>
+        protected override async void OnNavigatedFrom(NavigatedFromEventArgs args)
+        {
+            base.OnNavigatedFrom(args);
+            if (_closed || Navigation.NavigationStack.Contains(this) || Navigation.ModalStack.Contains(this))
+                return;
+            _closed = true;
+            try
+            {
+                StopCamera();
+                // A frame may still be inside the model on a background thread.
+                while (Volatile.Read(ref _framesInFlight) > 0)
+                    await Task.Delay(20);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+            }
+#if __IOS__
+            outputRecorder.BufferReceived -= OutputRecorder_BufferReceived;
+#endif
+            if (_capture != null)
+            {
+                _capture.ImageGrabbed -= _capture_ImageGrabbed;
+                _capture.Dispose();
+                _capture = null;
+            }
+            _mat?.Dispose();
+            _mat = null;
+            _renderMat?.Dispose();
+            _renderMat = null;
+            _buffer?.Dispose();
+            _buffer = null;
+            if (DisposeModelOnClose)
+            {
+                (_model as IDisposable)?.Dispose();
+                _model = null;
+            }
         }
 
         /// <summary>
@@ -295,25 +399,7 @@ namespace Emgu.CV.Platform.Maui.UI
 
             if (button.Text.Equals(_StopCameraButtonText))
             {
-#if __ANDROID__
-                if (CameraBackend == AndroidCameraBackend.AndroidCamera2)
-                    StopCapture();
-                else
-                {
-                    _capture.Stop();
-                    _capture.Dispose();
-                    _capture = null;
-                }
-#elif __IOS__
-                this.StopCaptureSession();
-#else
-                _capture.Stop();
-                _capture.Dispose();
-                _capture = null;
-#endif
-
-                button.Text = _defaultButtonText;
-                Picker.IsEnabled = true;
+                StopCamera();
                 return;
             }
             else
@@ -339,6 +425,8 @@ namespace Emgu.CV.Platform.Maui.UI
             SetImage(null);
 
             Picker p = this.Picker;
+            // Counted as in flight so that closing the page waits for it before releasing the model.
+            Interlocked.Increment(ref _framesInFlight);
             try
             {
                 string pickerSelection = (p.IsVisible && p.SelectedIndex >= 0) ? p.Items[p.SelectedIndex].ToString() : null;
@@ -352,6 +440,13 @@ namespace Emgu.CV.Platform.Maui.UI
                 Picker.IsEnabled = true;
                 return;
             }
+            finally
+            {
+                Interlocked.Decrement(ref _framesInFlight);
+            }
+
+            if (_closed)
+                return;
 
             if (!_model.Initialized)
             {
@@ -372,14 +467,16 @@ namespace Emgu.CV.Platform.Maui.UI
                 PermissionStatus status = await Permissions.CheckStatusAsync<Permissions.Camera>();
                 if (status != PermissionStatus.Granted)
                 {
-                    status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+                    status = await Permissions.RequestAsync<Permissions.Camera>();
                     if (status != PermissionStatus.Granted)
                     {
                         SetMessage("Failed to get camera permission.");
                         return;
                     }
                 }
-                
+                if (_closed)
+                    return;
+
                 if (CameraBackend == AndroidCameraBackend.AndroidCamera2)
                 {
                     StartCapture(
@@ -432,6 +529,12 @@ namespace Emgu.CV.Platform.Maui.UI
 
                 }
 
+                if (_closed)
+                {
+                    _capture?.Dispose();
+                    _capture = null;
+                    return;
+                }
                 if (_capture != null)
                     _capture.Start();
 

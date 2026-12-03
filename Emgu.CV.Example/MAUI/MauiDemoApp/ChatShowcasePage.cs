@@ -109,7 +109,9 @@ namespace MauiDemoApp
         private int _selectedIndex;
         private bool _expanded;
         private bool _busy;
+        // Completes when the current send (model load and generation) finishes.
         private Task _generation;
+        private bool _closed;
         private readonly string _moduleKey;
         private bool _rowsShowDownloading;
         private bool _wide, _layoutBuilt;
@@ -633,6 +635,14 @@ namespace MauiDemoApp
         /// so teardown has to wait rather than race. The continuation runs off the
         /// UI thread, which is fine — these are plain native handles.
         /// </summary>
+        protected override void OnNavigatedFrom(NavigatedFromEventArgs args)
+        {
+            base.OnNavigatedFrom(args);
+            // Closed for good: a send still loading the model must not go on to generate.
+            if (!Navigation.NavigationStack.Contains(this) && !Navigation.ModalStack.Contains(this))
+                _closed = true;
+        }
+
         protected void CleanupWhenIdle(Action cleanup)
         {
             Task pending = _generation;
@@ -1455,9 +1465,17 @@ namespace MauiDemoApp
             }
 
             SetBusy(true);
+            // Kept so teardown can wait for it: the model load and the generation both
+            // use native objects on a background thread. Disposing them out from under
+            // either is a hard crash, not a catchable exception, and a model whose load
+            // finishes after the page closed must still be disposed.
+            var send = new TaskCompletionSource();
+            _generation = send.Task;
             try
             {
                 if (!await EnsureModelReadyAsync())
+                    return;
+                if (_closed)
                     return;
 
                 _promptEditor.Text = string.Empty;
@@ -1467,16 +1485,10 @@ namespace MauiDemoApp
                 SetStatus(null);
                 ShowTyping(true);
 
-                // Kept so teardown can wait for it: the model and (for the vision
-                // module) the image are native objects this call is still reading
-                // on a background thread. Disposing them out from under it is a
-                // hard crash, not a catchable exception.
                 // Timed here, around the generation alone: the download and model
                 // load above are deliberately not part of the reply time.
                 var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-                Task<string> generation = Task.Run(() => Generate(prompt));
-                _generation = generation;
-                string response = await generation;
+                string response = await Task.Run(() => Generate(prompt));
                 stopwatch.Stop();
 
                 ShowTyping(false);
@@ -1494,6 +1506,7 @@ namespace MauiDemoApp
                 DownloadState.Finish(_moduleKey);
                 SetBusy(false);
                 UpdateModelSummary();
+                send.TrySetResult();
             }
         }
 
