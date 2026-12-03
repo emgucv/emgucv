@@ -403,7 +403,7 @@ namespace MauiDemoApp
             {
                 double width = Width > 0 ? Width : 400;
                 wide = width >= WideBreakpoint;
-                foreach (var v in new View[] { wideTop, phoneTop, wideHero, phoneHero, filterRow, wideFeatured, phoneFeatured, grid, emptyLabel })
+                foreach (var v in new View[] { wideTop, phoneTop, wideHero, phoneHero, filterRow, wideFeatured, phoneFeatured, grid, emptyLabel, sectionTitle, sectionNote })
                     if (v?.Parent is Layout l)
                         l.Children.Remove(v);
                 placeSearch();
