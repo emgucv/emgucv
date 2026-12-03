@@ -521,7 +521,7 @@ namespace MauiDemoApp
             _layoutBuilt = true;
 
             foreach (var v in new View[] { _headerWide, _headerPhone, _stage, _thumbs, _optionsSection, _confidenceSection, _runButton, _resultsSection, _perfSection, _codeLink, _sheetOverlay })
-                Detach(v);
+                DemoControls.Detach(v);
             _root.Children.Clear();
             _root.RowDefinitions.Clear();
 
@@ -604,16 +604,6 @@ namespace MauiDemoApp
             double photoWidth = Width - 32 - 32;          // page padding + photo margins
             double photoHeight = sz.Width > 0 ? photoWidth * sz.Height / sz.Width : photoWidth * 0.75;
             _stage.HeightRequest = Math.Clamp(photoHeight + 16 + 70, 220, 560);
-        }
-
-        private static void Detach(View v)
-        {
-            if (v?.Parent is Layout l)
-                l.Children.Remove(v);
-            else if (v?.Parent is Border b)
-                b.Content = null;
-            else if (v?.Parent is ScrollView sv)
-                sv.Content = null;
         }
 
         // The size of what's on the stage now (output if any, else input).

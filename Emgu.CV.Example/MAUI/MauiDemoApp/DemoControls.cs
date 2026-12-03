@@ -152,6 +152,23 @@ namespace MauiDemoApp
     /// <summary>Small reusable building blocks for the redesigned pages.</summary>
     internal static class DemoControls
     {
+        /// <summary>
+        /// Removes a view from its current parent so it can be added to another one.
+        /// A view must have only one parent: WinUI throws COMException 0x800F1000 when a
+        /// native element is added to a second panel, and Android throws as well.
+        /// </summary>
+        internal static void Detach(View v)
+        {
+            if (v?.Parent is Layout l)
+                l.Children.Remove(v);
+            else if (v?.Parent is ContentView cv)
+                cv.Content = null;
+            else if (v?.Parent is Border b)
+                b.Content = null;
+            else if (v?.Parent is ScrollView sv)
+                sv.Content = null;
+        }
+
         /// <summary>Small pill tag such as "DNN", "LLM", "OpenCV".</summary>
         internal static Border Tag(string text) => new Border
         {

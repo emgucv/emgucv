@@ -399,42 +399,49 @@ namespace MauiDemoApp
             root.Add(scroll, 0, 0);
             root.Add(tabHost, 0, 1);
 
+            // Built once and moved between the wide and phone pages; a view can have only one
+            // parent, so everything below is detached before the page is rebuilt.
+            var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
+            header.Add(sectionTitle, 0, 0);
+            header.Add(sectionNote, 1, 0);
+            var headerWrap = new ContentView { Content = header };
+            var heroWrap = new ContentView { Margin = new Thickness(0, 14, 0, 0), Content = wideHero };
+
+            // Size the wordmark for the current width: wide, to the space left of the pitch column.
+            Action sizeWordmark = () =>
+            {
+                double width = Width > 0 ? Width : 400;
+                double pad = wide ? 40 : 16;
+                var mark = wide ? wideWordmark : phoneWordmark;
+                double size = wide ? Math.Clamp((width - 2 * pad - 440) / 4.1, 80, 170) : Math.Clamp((width - 2 * pad) / 4.1, 56, 110);
+                mark.FontSize = size;
+                mark.CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size);
+                mark.Padding = new Thickness(0, 0, size * 0.1, 0);
+            };
+
             Action arrange = () =>
             {
                 double width = Width > 0 ? Width : 400;
                 wide = width >= WideBreakpoint;
-                foreach (var v in new View[] { wideTop, phoneTop, wideHero, phoneHero, filterRow, wideFeatured, phoneFeatured, grid, emptyLabel, sectionTitle, sectionNote })
-                    if (v?.Parent is Layout l)
-                        l.Children.Remove(v);
+                foreach (var v in new View[] { wideTop, phoneTop, heroWrap, phoneHero, phoneSearch, filterRow, wideFeatured, phoneFeatured, headerWrap, grid, emptyLabel })
+                    DemoControls.Detach(v);
                 placeSearch();
+                sizeWordmark();
 
                 double pad = wide ? 40 : 16;
-                var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-                header.Add(sectionTitle, 0, 0);
-                header.Add(sectionNote, 1, 0);
-
                 var page = new VerticalStackLayout { Padding = new Thickness(pad, wide ? 26 : 12, pad, 36), Spacing = wide ? 26 : 16 };
                 if (wide)
                 {
-                    // Size the wordmark to the space left of the pitch column.
-                    double size = Math.Clamp((width - 2 * pad - 440) / 4.1, 80, 170);
-                    wideWordmark.FontSize = size;
-                    wideWordmark.CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size);
-                    wideWordmark.Padding = new Thickness(0, 0, size * 0.1, 0);
                     filterRow.ColumnDefinitions[1].Width = GridLength.Auto;
                     viewSwitch.IsVisible = true;
                     page.Children.Add(wideTop);
-                    page.Children.Add(new ContentView { Margin = new Thickness(0, 14, 0, 0), Content = wideHero });
+                    page.Children.Add(heroWrap);
                     page.Children.Add(filterRow);
                     if (wideFeatured != null)
                         page.Children.Add(wideFeatured);
                 }
                 else
                 {
-                    double size = Math.Clamp((width - 2 * pad) / 4.1, 56, 110);
-                    phoneWordmark.FontSize = size;
-                    phoneWordmark.CharacterSpacing = DemoTheme.Tracking(-size * 0.05, size);
-                    phoneWordmark.Padding = new Thickness(0, 0, size * 0.1, 0);
                     viewSwitch.IsVisible = false;
                     page.Children.Add(phoneTop);
                     page.Children.Add(phoneHero);
@@ -443,7 +450,8 @@ namespace MauiDemoApp
                     if (phoneFeatured != null)
                         page.Children.Add(phoneFeatured);
                 }
-                page.Children.Add(new ContentView { Margin = new Thickness(0, wide ? 14 : 6, 0, 0), Content = header });
+                headerWrap.Margin = new Thickness(0, wide ? 14 : 6, 0, 0);
+                page.Children.Add(headerWrap);
                 page.Children.Add(grid);
                 page.Children.Add(emptyLabel);
                 scroll.Content = page;
@@ -466,10 +474,15 @@ namespace MauiDemoApp
                 bool wasWide = wide;
                 lastWidth = Width;
                 bool nowWide = Width >= WideBreakpoint;
-                if (scroll.Content == null || nowWide != wasWide || nowWide)
+                // Rebuild only when crossing the breakpoint; otherwise resize in place,
+                // which also keeps the scroll position.
+                if (scroll.Content == null || nowWide != wasWide)
                     arrange();
                 else
+                {
+                    sizeWordmark();
                     layoutCards();
+                }
             };
 
             refreshChips();

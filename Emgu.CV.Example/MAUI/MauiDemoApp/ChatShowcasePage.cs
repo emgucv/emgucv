@@ -681,7 +681,7 @@ namespace MauiDemoApp
             _layoutBuilt = true;
 
             foreach (var v in new View[] { _headerWide, _headerPhone, _modelSection, _perfSection, _codeLink, _extra, _chatBody, _chatScroll, _composerArea, _sheetOverlay })
-                Detach(v);
+                DemoControls.Detach(v);
             _root.Children.Clear();
             _root.RowDefinitions.Clear();
 
@@ -825,16 +825,6 @@ namespace MauiDemoApp
                     _extra.HeightRequest = Math.Clamp(Width * 0.62, 200, 360);
                 _chatBody.MinimumHeightRequest = -1;
             }
-        }
-
-        private static void Detach(View v)
-        {
-            if (v?.Parent is Layout l)
-                l.Children.Remove(v);
-            else if (v?.Parent is Border b)
-                b.Content = null;
-            else if (v?.Parent is ScrollView sv)
-                sv.Content = null;
         }
 
         private View BuildHeader(bool wide)
