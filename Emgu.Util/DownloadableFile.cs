@@ -175,11 +175,25 @@ namespace Emgu.Util
 #if  UNITY_EDITOR || UNITY_IOS || UNITY_ANDROID || UNITY_STANDALONE || UNITY_WEBGL
             return System.IO.Path.Combine(UnityEngine.Application.persistentDataPath, _localSubfolder, fileName);
 #else
-            //String personalFolder = Environment.GetFolderPath(Environment.SpecialFolder.Personal);
-            //String appDataFolder = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-            String appDataFolder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            return Path.Combine(appDataFolder, _localSubfolder, fileName);
+            return Path.Combine(DataFolder, _localSubfolder, fileName);
 #endif
+        }
+
+        /// <summary>
+        /// The folder downloaded files are kept under (each in its own subfolder): the local application data folder,
+        /// except on Mac Catalyst. There that folder is the user's ~/Documents (as on iOS, where Documents is the app's
+        /// own sandbox), so macOS asked the user to let the app read their Documents folder. Mac Catalyst uses
+        /// ~/Library/Application Support instead (the app's own container when it is sandboxed), which needs no
+        /// permission and is where .NET's LocalApplicationData points for a plain macOS app.
+        /// </summary>
+        public static String DataFolder
+        {
+            get
+            {
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.Create("MACCATALYST")))
+                    return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support");
+                return Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            }
         }
     }
 
