@@ -1,6 +1,6 @@
 ## About this package
 
-This is the CUFFT component of CUDA ${EMGU_CUFFT_VERSION}.
+This package provides CUFFT v${EMGU_CUFFT_VERSION} for CUDA v${EMGU_CUDA_VERSION}.
 
 This package provides the native CUDA FFT dependencies for EMGU software libraries.
 

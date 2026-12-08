@@ -12,7 +12,7 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
 	  <summary>This package provides the native CUDA FFT dependencies for EMGU software libraries</summary>
     <description>This package provides the native CUDA FFT dependencies for EMGU software libraries</description>
-    <releaseNotes>This is the CUFFT component of CUDA ${EMGU_CUFFT_VERSION}. </releaseNotes>
+    <releaseNotes>This is CUFFT v${EMGU_CUFFT_VERSION} for CUDA v${EMGU_CUDA_VERSION}. </releaseNotes>
 	  <readme>docs/README.md</readme>
 	  <dependencies>
 	    <dependency id="${EMGU_CUDART_NUGET_ID}" version="${EMGU_CUDA_NUGET_DEPENDENCY_STR}" />

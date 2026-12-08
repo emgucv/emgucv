@@ -173,13 +173,19 @@ IF(WITH_CUDA)
 	# Version the CUDA packages with the CUDA runtime (cudart) version, e.g. 13.5.37, read from the
 	# toolkit's version.json. The fallbacks below use the NPP build number as the third field, which
 	# is NPP's own build, not the runtime's (CUDA 13.5 ships NPP 13.2.0.93 with cudart 13.5.37).
-	SET(_cudart_version "")
+	SET(_cuda_version_json "")
 	IF(EXISTS "${CUDA_TOOLKIT_ROOT_DIR}/version.json")
 	  FILE(READ "${CUDA_TOOLKIT_ROOT_DIR}/version.json" _cuda_version_json)
-	  IF(_cuda_version_json MATCHES "\"cuda_cudart\"[^}]*\"version\"[ \t\r\n]*:[ \t\r\n]*\"([0-9]+\\.[0-9]+\\.[0-9]+)")
-	    SET(_cudart_version "${CMAKE_MATCH_1}")
-	  ENDIF()
 	ENDIF()
+	# Reads the version of one toolkit component (e.g. cuda_cudart, libcublas) from version.json
+	# into out_var, or leaves it empty if the file or the component is missing.
+	MACRO(EMGU_CUDA_COMPONENT_VERSION component out_var)
+	  SET(${out_var} "")
+	  IF(_cuda_version_json MATCHES "\"${component}\"[^}]*\"version\"[ \t\r\n]*:[ \t\r\n]*\"([0-9]+(\\.[0-9]+)+)\"")
+	    SET(${out_var} "${CMAKE_MATCH_1}")
+	  ENDIF()
+	ENDMACRO()
+	EMGU_CUDA_COMPONENT_VERSION(cuda_cudart _cudart_version)
 	IF(_cudart_version)
 	  SET(EMGU_CUDA_VERSION "${_cudart_version}")
 	ELSEIF ( (${cuda_major}) AND (${cuda_minor}) AND (${npp_build}) )
@@ -192,7 +198,13 @@ IF(WITH_CUDA)
 		
 	SET(EMGU_CUDART_VERSION "${EMGU_CUDA_VERSION}")
 	SET(EMGU_CUDA_NUGET_DEPENDENCY_STR "${EMGU_CUDA_VERSION}")
-	SET(EMGU_CUFFT_VERSION "${EMGU_CUDA_VERSION}")
+	# cuFFT, cuBLAS and NPP have their own version numbers (CUDA 13.5 ships cuFFT 12.5.0.14,
+	# cuBLAS 13.10.0.20 and NPP 13.2.0.93), so their packages use them. Fall back to the CUDA
+	# version when version.json doesn't list the library.
+	EMGU_CUDA_COMPONENT_VERSION(libcufft EMGU_CUFFT_VERSION)
+	IF(NOT EMGU_CUFFT_VERSION)
+	  SET(EMGU_CUFFT_VERSION "${EMGU_CUDA_VERSION}")
+	ENDIF()
 	SET(EMGU_CUFFT_NUGET_TITLE "Native x64 FFT component for CUDA")
 	SET(EMGU_CUDNN_VERSION "${CUDNN_VERSION_MAJOR}.${CUDNN_VERSION_MINOR}.${CUDNN_VERSION_PATCH}")
 	IF ("${EMGU_CUDNN_VERSION}" STREQUAL "")
@@ -206,8 +218,14 @@ IF(WITH_CUDA)
 	SET(EMGU_CUDNN_ADV_NUGET_TITLE "Native x64 ADV component for CUDA DNN")
 	#SET(EMGU_CUDNN_CNN_INFER_NUGET_TITLE "Native x64 CNN component for CUDA DNN")
 	#SET(EMGU_CUDNN_CNN_TRAIN_NUGET_TITLE "Native x64 CNN training component for CUDA DNN")
-	SET(EMGU_NPP_VERSION "${EMGU_CUDA_VERSION}")
-	SET(EMGU_CUDA_BLAS_VERSION "${EMGU_CUDA_VERSION}")
+	EMGU_CUDA_COMPONENT_VERSION(libnpp EMGU_NPP_VERSION)
+	IF(NOT EMGU_NPP_VERSION)
+	  SET(EMGU_NPP_VERSION "${EMGU_CUDA_VERSION}")
+	ENDIF()
+	EMGU_CUDA_COMPONENT_VERSION(libcublas EMGU_CUDA_BLAS_VERSION)
+	IF(NOT EMGU_CUDA_BLAS_VERSION)
+	  SET(EMGU_CUDA_BLAS_VERSION "${EMGU_CUDA_VERSION}")
+	ENDIF()
 	SET(EMGU_NPP_NUGET_TITLE "Native x64 NPP component for CUDA")
 	SET(EMGU_CUDA_BLAS_NUGET_TITLE "Native x64 blas component for CUDA")
 	SET(EMGU_CUDA_BLAS_LT_NUGET_TITLE "Native x64 blas lt component for CUDA")
@@ -224,10 +242,10 @@ IF(WITH_CUDA)
 		#file(COPY "${CUDA_TOOLKIT_ROOT_DIR}/EULA.txt" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/platforms/nuget/Cudnn")
 		SET(EMGUCV_WINDOWS_NUGET_DEPENDENCY "${EMGUCV_WINDOWS_NUGET_DEPENDENCY}
 		  <dependency id=\"${EMGU_CUDART_NUGET_ID}\" version=\"${EMGU_CUDA_NUGET_DEPENDENCY_STR}\" />
-		  <dependency id=\"${EMGU_CUDA_BLAS_LT_NUGET_ID}\" version=\"${EMGU_CUDA_NUGET_DEPENDENCY_STR}\" />
-		  <dependency id=\"${EMGU_CUDA_BLAS_NUGET_ID}\" version=\"${EMGU_CUDA_NUGET_DEPENDENCY_STR}\" />
-		  <dependency id=\"${EMGU_NPP_NUGET_ID}\" version=\"${EMGU_CUDA_NUGET_DEPENDENCY_STR}\" />
-		  <dependency id=\"${EMGU_CUFFT_NUGET_ID}\" version=\"${EMGU_CUDA_NUGET_DEPENDENCY_STR}\" />
+		  <dependency id=\"${EMGU_CUDA_BLAS_LT_NUGET_ID}\" version=\"${EMGU_CUDA_BLAS_VERSION}\" />
+		  <dependency id=\"${EMGU_CUDA_BLAS_NUGET_ID}\" version=\"${EMGU_CUDA_BLAS_VERSION}\" />
+		  <dependency id=\"${EMGU_NPP_NUGET_ID}\" version=\"${EMGU_NPP_VERSION}\" />
+		  <dependency id=\"${EMGU_CUFFT_NUGET_ID}\" version=\"${EMGU_CUFFT_VERSION}\" />
 		  <dependency id=\"${EMGU_CUDNN_ADV_NUGET_ID}\" version=\"${EMGU_CUDNN_NUGET_DEPENDENCY_STR}\" />
 		  <dependency id=\"${EMGU_CUDNN_CNN_NUGET_ID}\" version=\"${EMGU_CUDNN_NUGET_DEPENDENCY_STR}\" />
 		  <dependency id=\"${EMGU_CUDNN_ENGINES_NUGET_ID}\" version=\"${EMGU_CUDNN_NUGET_DEPENDENCY_STR}\" />
@@ -255,6 +273,7 @@ IF(WITH_CUDA)
 	MESSAGE(STATUS "<<<<<<<<<<<<<<<< cudnn_version_minor: ${CUDNN_VERSION_MINOR} >>>>>>>>>>>>>>>>>>>>>> ")
 	MESSAGE(STATUS "<<<<<<<<<<<<<<<< cudnn_version_patch: ${CUDNN_VERSION_PATCH} >>>>>>>>>>>>>>>>>>>>>> ")
 	MESSAGE(STATUS "<<<<<<<<<<<<<<<< EMGU_CUDA_VERSION: ${EMGU_CUDA_VERSION} >>>>>>>>>>>>>>>>>>>>>> ")
+	MESSAGE(STATUS "<<<<<<<<<<<<<<<< cuBLAS ${EMGU_CUDA_BLAS_VERSION}, cuFFT ${EMGU_CUFFT_VERSION}, NPP ${EMGU_NPP_VERSION} >>>>>>>>>>>>>>>>>>>>>> ")
 
 	#IF ("${npp_major}" STREQUAL "")
 	#  MESSAGE(FATAL_ERROR "CUDA is enabled, but failed to detect npp_major version")
