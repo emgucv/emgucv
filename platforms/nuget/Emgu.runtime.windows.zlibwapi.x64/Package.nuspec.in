@@ -20,6 +20,8 @@
   <files>
 	<file src="Emgu.runtime.windows.zlibwapi.x64.targets" target="build\net461\${EMGU_ZLIBWAPI_ID}.targets" />
 	<file src="Emgu.runtime.windows.zlibwapi.x64.targets" target="buildTransitive\net461\${EMGU_ZLIBWAPI_ID}.targets" />
+	<file src="Emgu.runtime.windows.zlibwapi.x64.targets" target="build\net6.0\${EMGU_ZLIBWAPI_ID}.targets" />
+	<file src="Emgu.runtime.windows.zlibwapi.x64.targets" target="buildTransitive\net6.0\${EMGU_ZLIBWAPI_ID}.targets" />
 
     <file src="..\..\..\libs\runtimes\win-x64\native\zlibwapi.dll" target="runtimes\win-x64\native" /> 
 	  <file src="..\..\..\miscellaneous\nuget_icon.png" target="" />

@@ -23,6 +23,8 @@
   <files>
 	<file src="Emgu.runtime.windows.onnxruntime.cuda.targets" target="build\net461\${EMGU_ONNXRUNTIME_CUDA_NUGET_ID}.targets" />
 	<file src="Emgu.runtime.windows.onnxruntime.cuda.targets" target="buildTransitive\net461\${EMGU_ONNXRUNTIME_CUDA_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.onnxruntime.cuda.targets" target="build\net6.0\${EMGU_ONNXRUNTIME_CUDA_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.onnxruntime.cuda.targets" target="buildTransitive\net6.0\${EMGU_ONNXRUNTIME_CUDA_NUGET_ID}.targets" />
 
 	  <file src="..\..\..\libs\runtimes\win-x64\native\onnxruntime_providers_cuda.dll" target="runtimes\win-x64\native" />
 	  <file src="..\..\..\libs\runtimes\win-x64\native\onnxruntime_providers_tensorrt.dll" target="runtimes\win-x64\native" />

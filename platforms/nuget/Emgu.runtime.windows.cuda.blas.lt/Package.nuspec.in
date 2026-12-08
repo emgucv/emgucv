@@ -23,6 +23,8 @@
   <files>
 	<file src="Emgu.runtime.windows.cuda.blas.lt.targets" target="build\net461\${EMGU_CUDA_BLAS_LT_NUGET_ID}.targets" />
 	<file src="Emgu.runtime.windows.cuda.blas.lt.targets" target="buildTransitive\net461\${EMGU_CUDA_BLAS_LT_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.cuda.blas.lt.targets" target="build\net6.0\${EMGU_CUDA_BLAS_LT_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.cuda.blas.lt.targets" target="buildTransitive\net6.0\${EMGU_CUDA_BLAS_LT_NUGET_ID}.targets" />
 
 	  <file src="..\..\..\libs\runtimes\win-x64\native\cublasLt*.dll" target="runtimes\win-x64\native" />
 	  <file src="..\..\..\miscellaneous\nuget_icon.png" target="" />		

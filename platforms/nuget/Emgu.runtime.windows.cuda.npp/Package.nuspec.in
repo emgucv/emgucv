@@ -23,6 +23,8 @@
   <files>
 	<file src="Emgu.runtime.windows.cuda.npp.targets" target="build\net461\${EMGU_NPP_NUGET_ID}.targets" />
 	<file src="Emgu.runtime.windows.cuda.npp.targets" target="buildTransitive\net461\${EMGU_NPP_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.cuda.npp.targets" target="build\net6.0\${EMGU_NPP_NUGET_ID}.targets" />
+	<file src="Emgu.runtime.windows.cuda.npp.targets" target="buildTransitive\net6.0\${EMGU_NPP_NUGET_ID}.targets" />
 
 	<file src="..\..\..\libs\runtimes\win-x64\native\npp*.dll" target="runtimes\win-x64\native" />
 	<file src="..\..\..\miscellaneous\nuget_icon.png" target="" />		
