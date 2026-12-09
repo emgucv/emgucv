@@ -3,13 +3,14 @@
   <!--
     .NET Framework projects do not apply the nuget "runtimes" asset convention,
     so without this file the native libraries never reach the output folder
-    (issue #983). This file is shipped under build\net461 and
-    buildTransitive\net461 for .NET Framework consumers, and also under
-    build\net6.0 and buildTransitive\net6.0 so that SDK-style projects
-    targeting net6.0 or later, with or without a platform (net10.0,
-    net10.0-windows10.0.19041, etc.), resolve a same-family asset group
-    instead of falling back to the net461 group, which otherwise triggers
-    NuGet warning NU1701 (issues #1088, #1099).
+    (issue #983).
+    Only .NET Framework projects import this file, from build\net461 and
+    buildTransitive\net461. The package also ships an empty _._ under
+    build\netstandard2.0 and buildTransitive\netstandard2.0, so .NET Core and
+    .NET 5+ projects match that group instead of falling back to net461
+    (NuGet warning NU1701, issues #1088 and #1099). They get the native
+    libraries from the "runtimes" folder through the .NET SDK; importing this
+    file there would copy them a second time.
   -->
   <ItemGroup Condition="'$(PlatformTarget)' == 'x64' Or '$(PlatformTarget)' == 'AnyCPU' Or '$(PlatformTarget)' == ''">
     <None Include="$(MSBuildThisFileDirectory)..\..\runtimes\win-x64\native\**\*">

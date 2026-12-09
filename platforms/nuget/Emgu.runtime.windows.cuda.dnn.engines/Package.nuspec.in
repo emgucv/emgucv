@@ -23,8 +23,8 @@
   <files>
 	<file src="Emgu.runtime.windows.cuda.dnn.engines.targets" target="build\net461\${EMGU_CUDNN_ENGINES_NUGET_ID}.targets" />
 	<file src="Emgu.runtime.windows.cuda.dnn.engines.targets" target="buildTransitive\net461\${EMGU_CUDNN_ENGINES_NUGET_ID}.targets" />
-	<file src="Emgu.runtime.windows.cuda.dnn.engines.targets" target="build\net6.0\${EMGU_CUDNN_ENGINES_NUGET_ID}.targets" />
-	<file src="Emgu.runtime.windows.cuda.dnn.engines.targets" target="buildTransitive\net6.0\${EMGU_CUDNN_ENGINES_NUGET_ID}.targets" />
+	<file src="..\_._" target="build\netstandard2.0\_._" />
+	<file src="..\_._" target="buildTransitive\netstandard2.0\_._" />
 
 	  <file src="..\..\..\libs\runtimes\win-x64\native\cudnn_engines*.dll" target="runtimes\win-x64\native" />
 	  <file src="..\..\..\miscellaneous\nuget_icon.png" target="" />
