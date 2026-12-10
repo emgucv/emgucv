@@ -298,7 +298,19 @@ MACRO(BUILD_DOTNET_PROJ target csproj_file extra_flags)
     # the essential variables it needs: PATH (for tool discovery) and HOME (for NuGet cache).
     SET(MAC_FRESH_SHELL_PREFIX env -i "PATH=$ENV{PATH}" "HOME=$ENV{HOME}" "TMPDIR=$ENV{TMPDIR}")
   ENDIF()
-  SEPARATE_ARGUMENTS(extra_flag_list UNIX_COMMAND "${extra_flags}")
+
+  SET(_build_dotnet_proj_flags "${extra_flags}")
+  IF(EMGU_SIGN_FOUND AND WIN32)
+    # dotnet build parallelizes a multi-targeted project's TargetFrameworks (e.g.
+    # netstandard2.0, net11.0-ios, net11.0-maccatalyst) by default, so their
+    # PostBuildEvent signing steps call signtool.exe concurrently. The
+    # hardware-backed signing token can't service concurrent SignerSign() calls
+    # and fails with "An unexpected internal error has occurred" (0x8010006e) on
+    # whichever framework loses the race.
+    SET(_build_dotnet_proj_flags "${_build_dotnet_proj_flags} /p:BuildInParallel=false")
+  ENDIF()
+
+  SEPARATE_ARGUMENTS(extra_flag_list UNIX_COMMAND "${_build_dotnet_proj_flags}")
   IF (DOTNET_EXECUTABLE)
     ADD_CUSTOM_COMMAND (
       TARGET ${target}
