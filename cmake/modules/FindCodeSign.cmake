@@ -70,19 +70,34 @@ ELSE()
   SET(EMGU_VSIX_SIGN_EXECUTABLE_NATIVE_PATH ${EMGU_VSIX_SIGN_EXECUTABLE})
 ENDIF()
 
+# All signing goes through cmake/scripts/sign-with-lock.ps1, which serializes calls to the
+# hardware signing token and retries/verifies each one; see that script for why. Also used by
+# cmake/SignBinary.Targets.in, which is configured into each signed .NET project.
+get_filename_component(EMGU_SIGN_LOCK_SCRIPT "${CMAKE_CURRENT_LIST_DIR}/../scripts/sign-with-lock.ps1" ABSOLUTE)
+file(TO_NATIVE_PATH "${EMGU_SIGN_LOCK_SCRIPT}" EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH)
+
 MACRO(EMGU_SIGN_BINARY target file_full_path)
   IF (EMGU_SIGN_FOUND AND SIGNTOOL_FOUND)
     GET_FILENAME_COMPONENT(EMGU_SIGN_WORKING_DIR ${file_full_path} DIRECTORY)
-	GET_FILENAME_COMPONENT(EMGU_SIGN_FILE_NAME ${file_full_path} NAME)
     STRING(REGEX REPLACE "/" "\\\\" WIN_BINARY_FULL_PATH "${file_full_path}" )
-    SET(SIGNED_BINARY_DIRECTORY "${EMGU_SIGN_WORKING_DIR}/signed")
-    STRING(REGEX REPLACE "/" "\\\\" WIN_SIGNED_BINARY_DIRECTORY "${SIGNED_BINARY_DIRECTORY}")
+    # EmguSign.bat's work folder lives under the build tree, one per source folder (different
+    # architectures' build trees write same-named files), rather than a signed/ folder next to
+    # the binary in libs/. EmguSign.bat copies the signed file back over the input itself, so
+    # nothing needs copying back afterwards.
+    file(RELATIVE_PATH EMGU_SIGN_RELATIVE_DIR "${CMAKE_SOURCE_DIR}" "${EMGU_SIGN_WORKING_DIR}")
+    IF(EMGU_SIGN_RELATIVE_DIR MATCHES "^\\.\\.")
+      # Outside the source tree: don't let the work folder escape the build tree.
+      STRING(MD5 EMGU_SIGN_RELATIVE_DIR "${EMGU_SIGN_WORKING_DIR}")
+    ENDIF()
+    SET(SIGNED_BINARY_DIRECTORY "${CMAKE_BINARY_DIR}/signed/${EMGU_SIGN_RELATIVE_DIR}")
+    file(TO_NATIVE_PATH "${SIGNED_BINARY_DIRECTORY}" WIN_SIGNED_BINARY_DIRECTORY)
+    # -SkipIfSigned: a file that already has a valid signature is left alone. This matters for
+    # custom targets (e.g. Emgu.CV.DebuggerVisualizers), whose POST_BUILD steps run on every
+    # build; a rebuild that replaces the file writes an unsigned one, which is signed again.
     add_custom_command(TARGET ${target}
       POST_BUILD
-      COMMAND ${CMAKE_COMMAND} -E make_directory ${WIN_SIGNED_BINARY_DIRECTORY}
-      COMMAND ${EMGU_SIGN_EXECUTABLE} "${WIN_BINARY_FULL_PATH}" "${WIN_SIGNED_BINARY_DIRECTORY}" "${SIGNTOOL_EXECUTABLE}"
-      #COMMAND ${CMAKE_COMMAND} -E copy ${SIGNED_BINARY_DIRECTORY}/${EMGU_SIGN_FILE_NAME} ${EMGU_SIGN_WORKING_DIR}
-	  COMMAND ${CMAKE_COMMAND} -E copy_directory ${SIGNED_BINARY_DIRECTORY} ${EMGU_SIGN_WORKING_DIR}  # Need this to copy the dlls that may have been overrided in other compile operation.
+      COMMAND ${CMAKE_COMMAND} -E make_directory "${SIGNED_BINARY_DIRECTORY}"
+      COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_SIGN_EXECUTABLE}" -InputFile "${WIN_BINARY_FULL_PATH}" -OutputDir "${WIN_SIGNED_BINARY_DIRECTORY}" -SignToolExecutable "${SIGNTOOL_EXECUTABLE}" -SkipIfSigned
       WORKING_DIRECTORY "${EMGU_SIGN_WORKING_DIR}"
       COMMENT "Signing ${file_full_path}")
   ENDIF ()

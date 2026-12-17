@@ -1,7 +1,26 @@
 <Project>
-    <Target Name="PostProcessBinary" AfterTargets="PostBuildEvent" Condition="Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')">
-      <Message Text="Signing $(OutputPath)$(AssemblyName).dll" Importance="high" />
-      <MakeDir Directories="$(OutputPath)signed"/>
-      <Exec Command='${EMGU_SIGN_EXECUTABLE_NATIVE_PATH} "$(OutputPath)$(AssemblyName).dll" "$(OutputPath)signed" "${SIGNTOOL_EXECUTABLE_NATIVE_PATH}"' WorkingDirectory="$(OutputPath)" />
+    <!--
+      Signs the intermediate assembly in obj right after CoreCompile, and only when CoreCompile wrote
+      a new one (Inputs/Outputs against a stamp touched after signing). The signed obj DLL is then
+      what CopyFilesToOutputDirectory copies to bin, so obj and bin match and later builds of the
+      project neither copy nor sign it again until it is recompiled.
+
+      This used to sign the bin copy after PostBuildEvent, which runs on every build, even with
+      nothing recompiled. The obj copy stayed unsigned, so each later visit of the project (every
+      dotnet build walks the shared references such as Emgu.CV again) copied the unsigned obj DLL
+      over the signed one (a different size) and signed it again. Same fix as Emgu LiteRT, where it
+      cut 410 signings to 118 on a first build and 0 on an unchanged rebuild.
+
+      Inside the single-quoted Exec Command, use %(IntermediateAssembly.FullPath), not the
+      @(IntermediateAssembly->'%(FullPath)') transform: its quotes would end the attribute.
+    -->
+    <Target Name="PostProcessBinary" AfterTargets="CoreCompile" BeforeTargets="CopyFilesToOutputDirectory" Inputs="@(IntermediateAssembly)" Outputs="$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp" Condition="Exists('${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}')">
+      <Message Text="Signing @(IntermediateAssembly->'%(FullPath)')" Importance="high" />
+      <MakeDir Directories="$(ProjectDir)$(IntermediateOutputPath)signed"/>
+      <Exec Command='powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${EMGU_SIGN_LOCK_SCRIPT_NATIVE_PATH}" -SignExecutable "${EMGU_SIGN_EXECUTABLE_NATIVE_PATH}" -InputFile "%(IntermediateAssembly.FullPath)" -OutputDir "$(ProjectDir)$(IntermediateOutputPath)signed" -SignToolExecutable "${SIGNTOOL_EXECUTABLE_NATIVE_PATH}"' />
+      <Touch Files="$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp" AlwaysCreate="true" />
+      <ItemGroup>
+        <FileWrites Include="$(ProjectDir)$(IntermediateOutputPath)$(AssemblyName).authenticode.stamp" />
+      </ItemGroup>
     </Target>
 </Project>
