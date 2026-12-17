@@ -517,6 +517,12 @@ ENDIF()
 IF (WIN32)
   IF (EMGU_SIGN_FOUND)
     EMGU_SIGN_BINARY(${the_target} ${CMAKE_SOURCE_DIR}/libs${UNMANAGED_LIBRARY_OUTPUT_SUBFOLDER}/cvextern.dll)
+    # OpenCV's prebuilt FFmpeg DLL (downloaded by opencv/3rdparty/ffmpeg) ships unsigned. Sign the
+    # copy deployed next to cvextern.dll; the dependency-DLL copy step above, registered earlier on
+    # this target, has already put it there. EMGU_SIGN_BINARY skips it if it is already signed.
+    IF (OPENCV_FFMPEG_OUTPUT_NAME)
+      EMGU_SIGN_BINARY(${the_target} ${CMAKE_SOURCE_DIR}/libs${UNMANAGED_LIBRARY_OUTPUT_SUBFOLDER}/${OPENCV_FFMPEG_OUTPUT_NAME}.dll)
+    ENDIF()
   ENDIF()
   add_custom_command(TARGET ${the_target}
     POST_BUILD
