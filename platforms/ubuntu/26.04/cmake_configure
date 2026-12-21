@@ -25,7 +25,10 @@ else
 fi
 THIRDPARTY_OPTIONS=( -DBUILD_TIFF:BOOL=$BUILD_3RDPARTY -DBUILD_PNG:BOOL=$BUILD_3RDPARTY -DBUILD_JPEG:BOOL=$BUILD_3RDPARTY -DBUILD_WEBP:BOOL=$BUILD_3RDPARTY -DBUILD_OPENJPEG:BOOL=$BUILD_3RDPARTY -DBUILD_JASPER:BOOL=$BUILD_3RDPARTY -DBUILD_OPENEXR:BOOL=$BUILD_3RDPARTY -DEMGU_CV_USE_SYSTEM_GEOTIFF:BOOL=$USE_SYSTEM_LIBS )
 
-INSTALL_FOLDER=$PWD/build/install
+# Set EMGU_BUILD_DIR to configure into another folder, e.g. to keep a CUDA build
+# apart from a regular one (CMake cannot switch compilers in an existing cache).
+BUILD_DIR=${EMGU_BUILD_DIR:-build}
+INSTALL_FOLDER=$PWD/$BUILD_DIR/install
 SCRIPT_FOLDER=$PWD
 
 BUILD_TYPE=full
@@ -52,14 +55,27 @@ if [ "$BUILD_CUDA" = true ]; then
         # WSL2: apt_install_dependency installs NVIDIA's toolkit from its WSL-Ubuntu
         # repository instead of Ubuntu's packages (which bring a native driver that
         # finds no GPU under WSL2), so there is no cuda-gcc/cuda-g++ wrapper here.
-        # Set EMGU_CUDA_TOOLKIT_ROOT to use another toolkit. With glibc 2.41+
-        # (Ubuntu 26.04), CUDA 12.9's crt/math_functions.h fails to compile
-        # (rsqrt/sinpi/cospi need noexcept to match glibc's declarations), so point
-        # it at a copy of the toolkit with that header patched.
+        # Set EMGU_CUDA_TOOLKIT_ROOT to use another toolkit.
         CUDA_ROOT=${EMGU_CUDA_TOOLKIT_ROOT:-/usr/local/cuda-12.9}
         if [ ! -x "$CUDA_ROOT/bin/nvcc" ]; then
             echo "nvcc not found in $CUDA_ROOT; run ./apt_install_dependency cuda or set EMGU_CUDA_TOOLKIT_ROOT." >&2
             exit 1
+        fi
+        # With glibc 2.41+ (Ubuntu 26.04: 2.43), CUDA 12's crt/math_functions.h
+        # declares rsqrt/sinpi/cospi (and their float versions) without the noexcept
+        # glibc gives them, and nvcc fails on every .cu file that includes <cmath>.
+        # Build against an overlay of the toolkit with that header fixed, kept in the
+        # build folder; the installed toolkit is left untouched. Skipped for a header
+        # that is already fixed (CUDA 13, or an overlay passed in).
+        GLIBC_VERSION=$(getconf GNU_LIBC_VERSION | awk '{print $2}')
+        CUDA_MATH_HEADER=$CUDA_ROOT/targets/x86_64-linux/include/crt/math_functions.h
+        if [ "$(printf '%s\n' 2.41 "$GLIBC_VERSION" | sort -V | head -1)" == 2.41 ] \
+            && grep -qE '__device_builtin__ double +rsqrt\(double x\);' "$CUDA_MATH_HEADER" 2>/dev/null; then
+            CUDA_OVERLAY=$SCRIPT_FOLDER/$BUILD_DIR/cuda-glibc-overlay
+            echo "glibc $GLIBC_VERSION: building against $CUDA_OVERLAY, $CUDA_ROOT with crt/math_functions.h fixed"
+            mkdir -p "$SCRIPT_FOLDER/$BUILD_DIR"
+            "$SCRIPT_FOLDER/../cuda_glibc_overlay" "$CUDA_ROOT" "$CUDA_OVERLAY"
+            CUDA_ROOT=$CUDA_OVERLAY
         fi
         # CUDA 12.9's nvcc accepts GCC up to 14; Ubuntu 26.04 defaults to GCC 15.
         CUDA_HOST_GCC=
@@ -140,8 +156,8 @@ fi
 
 cd $SCRIPT_FOLDER
 
-mkdir -p build
-cd build
+mkdir -p "$BUILD_DIR"
+cd "$BUILD_DIR"
 cmake \
       ${EMGUCV_CMAKE_SHARED_OPTIONS[@]} \
       $TESSERACT_OPTION \

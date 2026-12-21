@@ -1,0 +1,52 @@
+#!/bin/bash
+# Usage: platforms/ubuntu/cuda_glibc_overlay <CUDA 12.x folder> <overlay folder>
+#
+# CUDA 12.x's crt/math_functions.h declares sinpi, sinpif, cospi, cospif, rsqrt and rsqrtf without the noexcept that
+# glibc 2.41 and later (Ubuntu 26.04: 2.43) give its own declarations of them, so nvcc stops on every .cu file that
+# includes <cmath> ("exception specification is incompatible with that of previous function"). CUDA 13 fixed the header.
+#
+# Rather than editing the installed toolkit, this makes an overlay of it to use as CUDA_TOOLKIT_ROOT_DIR: links to the
+# toolkit's folders, a copy of its include folder (34 MB) with those six declarations fixed, and a real copy of nvcc
+# (with nvcc.profile): nvcc adds the include folder next to its own real location, so a link to the original nvcc would
+# find the original header. Made again when the toolkit's header changes. Prints nothing on success.
+#
+# Called by 26.04/cmake_configure for a CUDA build under WSL2. Same script as emgu_litert's
+# platforms/ubuntu/cuda_glibc_overlay.
+set -e
+CUDA_ROOT=$(readlink -f "$1")
+OVERLAY=$2
+TARGET=targets/x86_64-linux
+HEADER=$CUDA_ROOT/$TARGET/include/crt/math_functions.h
+[ -f "$HEADER" ] || { echo "No $HEADER: not a CUDA toolkit" >&2; exit 1; }
+STATE="$CUDA_ROOT $(sha256sum "$HEADER" | awk '{print $1}') 1"
+if [ "$(cat "$OVERLAY/.overlay-state" 2>/dev/null)" == "$STATE" ]; then
+    exit 0
+fi
+rm -rf "$OVERLAY"
+mkdir -p "$OVERLAY/bin" "$OVERLAY/$TARGET"
+for ENTRY in "$CUDA_ROOT"/*; do
+    case $(basename "$ENTRY") in
+        bin|targets|include|lib64) ;;
+        *) ln -s "$ENTRY" "$OVERLAY/$(basename "$ENTRY")" ;;
+    esac
+done
+for ENTRY in "$CUDA_ROOT"/bin/*; do
+    case $(basename "$ENTRY") in
+        nvcc|nvcc.profile) cp -p "$ENTRY" "$OVERLAY/bin/" ;;
+        *) ln -s "$ENTRY" "$OVERLAY/bin/$(basename "$ENTRY")" ;;
+    esac
+done
+for ENTRY in "$CUDA_ROOT/$TARGET"/*; do
+    [ "$(basename "$ENTRY")" == include ] || ln -s "$ENTRY" "$OVERLAY/$TARGET/$(basename "$ENTRY")"
+done
+cp -a "$CUDA_ROOT/$TARGET/include" "$OVERLAY/$TARGET/include"
+ln -s "$TARGET/include" "$OVERLAY/include"
+ln -s "$TARGET/lib" "$OVERLAY/lib64"
+# noexcept only in C++ (the header is C as well); harmless with an older glibc, which doesn't declare these.
+PATCHED=$OVERLAY/$TARGET/include/crt/math_functions.h
+chmod u+w "$PATCHED"
+sed -i -E 's/^(extern __DEVICE_FUNCTIONS_DECL__ __device_builtin__ (float|double) +(sinpif?|cospif?|rsqrtf?)\((float|double) x\));/\1 __EMGU_GLIBC_NOEXCEPT;/' "$PATCHED"
+[ "$(grep -c '__EMGU_GLIBC_NOEXCEPT;' "$PATCHED")" == 6 ] || { echo "Could not fix the six declarations in $PATCHED" >&2; exit 1; }
+sed -i '0,/^#if !defined(__MATH_FUNCTIONS_H__)/s//#if defined(__cplusplus)\n#define __EMGU_GLIBC_NOEXCEPT noexcept (true)\n#else\n#define __EMGU_GLIBC_NOEXCEPT\n#endif\n&/' "$PATCHED"
+grep -q '^#define __EMGU_GLIBC_NOEXCEPT noexcept' "$PATCHED" || { echo "Could not define __EMGU_GLIBC_NOEXCEPT in $PATCHED" >&2; exit 1; }
+echo "$STATE" > "$OVERLAY/.overlay-state"
