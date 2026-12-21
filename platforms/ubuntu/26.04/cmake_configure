@@ -48,9 +48,47 @@ if [ "$BUILD_CUDA" = true ]; then
     # one gencode pass instead of probing/building for every known architecture
     # from Fermi through Blackwell -- there's no GPU on the runner to build for
     # anyway, this only validates that the CUDA code compiles.
-    CUDA_OPTIONS=( -DWITH_CUDA:BOOL=TRUE -DOPENCV_DNN_CUDA:BOOL=TRUE -DBUILD_SHARED_LIBS:BOOL=TRUE -DOPENCV_CMAKE_CUDA_DEBUG:BOOL=TRUE -DCUDA_ARCH_BIN:STRING="8.6" )
-    export CC=cuda-gcc
-    export CXX=cuda-g++
+    if grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; then
+        # WSL2: apt_install_dependency installs NVIDIA's toolkit from its WSL-Ubuntu
+        # repository instead of Ubuntu's packages (which bring a native driver that
+        # finds no GPU under WSL2), so there is no cuda-gcc/cuda-g++ wrapper here.
+        # Set EMGU_CUDA_TOOLKIT_ROOT to use another toolkit. With glibc 2.41+
+        # (Ubuntu 26.04), CUDA 12.9's crt/math_functions.h fails to compile
+        # (rsqrt/sinpi/cospi need noexcept to match glibc's declarations), so point
+        # it at a copy of the toolkit with that header patched.
+        CUDA_ROOT=${EMGU_CUDA_TOOLKIT_ROOT:-/usr/local/cuda-12.9}
+        if [ ! -x "$CUDA_ROOT/bin/nvcc" ]; then
+            echo "nvcc not found in $CUDA_ROOT; run ./apt_install_dependency cuda or set EMGU_CUDA_TOOLKIT_ROOT." >&2
+            exit 1
+        fi
+        # CUDA 12.9's nvcc accepts GCC up to 14; Ubuntu 26.04 defaults to GCC 15.
+        CUDA_HOST_GCC=
+        for v in 14 13; do
+            if [ -x /usr/bin/g++-$v ] && [ -x /usr/bin/gcc-$v ]; then
+                CUDA_HOST_GCC=$v
+                break
+            fi
+        done
+        if [ -z "$CUDA_HOST_GCC" ]; then
+            echo "No g++-14 or g++-13 found for nvcc; run ./apt_install_dependency cuda." >&2
+            exit 1
+        fi
+        export CC=/usr/bin/gcc-$CUDA_HOST_GCC
+        export CXX=/usr/bin/g++-$CUDA_HOST_GCC
+        # NVIDIA's WSL-Ubuntu repository has no cuDNN, and OpenCV's dnn CUDA backend
+        # fails configuration without it, so only enable it when cuDNN is present.
+        if [ -f "$CUDA_ROOT/include/cudnn_version.h" ] || [ -f /usr/include/cudnn_version.h ] || ls /usr/include/*/cudnn_version.h >/dev/null 2>&1; then
+            DNN_CUDA=TRUE
+        else
+            echo "cuDNN not found: building without the OpenCV dnn CUDA backend."
+            DNN_CUDA=FALSE
+        fi
+        CUDA_OPTIONS=( -DWITH_CUDA:BOOL=TRUE -DOPENCV_DNN_CUDA:BOOL=$DNN_CUDA -DBUILD_SHARED_LIBS:BOOL=TRUE -DOPENCV_CMAKE_CUDA_DEBUG:BOOL=TRUE -DCUDA_ARCH_BIN:STRING="8.6" -DCUDA_TOOLKIT_ROOT_DIR:PATH="$CUDA_ROOT" -DCUDA_HOST_COMPILER:FILEPATH=$CXX -DCMAKE_CUDA_HOST_COMPILER:FILEPATH=$CXX )
+    else
+        CUDA_OPTIONS=( -DWITH_CUDA:BOOL=TRUE -DOPENCV_DNN_CUDA:BOOL=TRUE -DBUILD_SHARED_LIBS:BOOL=TRUE -DOPENCV_CMAKE_CUDA_DEBUG:BOOL=TRUE -DCUDA_ARCH_BIN:STRING="8.6" )
+        export CC=cuda-gcc
+        export CXX=cuda-g++
+    fi
 else
     CUDA_OPTIONS=( -DWITH_CUDA:BOOL=FALSE -DOPENCV_DNN_CUDA:BOOL=FALSE -DBUILD_SHARED_LIBS:BOOL=FALSE )
     CUDA_ENV_VAR=( )
