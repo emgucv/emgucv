@@ -471,5 +471,40 @@ namespace Emgu.CV.Test
             //a failed call must not affect the next one
             EmguAssert.IsTrue(System.Linq.Enumerable.SequenceEqual(data, ZlibCompression.Uncompress(compressed, data.Length)));
         }
+
+        [Test]
+        public void TestBgr565Color()
+        {
+            double[][] colors = { new double[] { 255, 0, 0 }, new double[] { 0, 255, 0 }, new double[] { 0, 0, 255 }, new double[] { 200, 100, 50 } };
+            foreach (double[] c in colors)
+            {
+                Bgr565 color = new Bgr565(c[0], c[1], c[2]);
+                using (Mat bgr = new Mat(1, 1, DepthType.Cv8U, 3))
+                using (Mat bgr565 = new Mat())
+                using (Mat roundTrip = new Mat())
+                {
+                    bgr.SetTo(new MCvScalar(c[2], c[1], c[0]));
+                    CvInvoke.CvtColor(bgr, bgr565, ColorConversion.Bgr2Bgr565);
+                    CvInvoke.CvtColor(bgr565, roundTrip, ColorConversion.Bgr5652Bgr);
+
+                    byte[] packed = new byte[2];
+                    bgr565.CopyTo(packed);
+                    EmguAssert.AreEqual((double)packed[0], color.MCvScalar.V0);
+                    EmguAssert.AreEqual((double)packed[1], color.MCvScalar.V1);
+
+                    byte[] expected = new byte[3];
+                    roundTrip.CopyTo(expected);
+                    EmguAssert.AreEqual((double)expected[0], color.Blue);
+                    EmguAssert.AreEqual((double)expected[1], color.Green);
+                    EmguAssert.AreEqual((double)expected[2], color.Red);
+                }
+            }
+
+            Bgr565 changed = new Bgr565();
+            changed.Red = 200;
+            changed.Green = 100;
+            changed.Blue = 50;
+            EmguAssert.IsTrue(changed.Equals(new Bgr565(200, 100, 50)));
+        }
     }
 }

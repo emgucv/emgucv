@@ -10,24 +10,42 @@ namespace Emgu.CV.Structure
     /// <summary> 
     /// Defines a Bgr565 (Blue Green Red) color
     /// </summary>
+    /// <remarks>
+    /// The color is stored as the two bytes of the packed 16-bit pixel that OpenCV uses, low byte first: 5 bits of
+    /// blue, 6 bits of green and 5 bits of red. Channel values range from 0 to 255 and are rounded down to a
+    /// multiple of 8 (red and blue) or 4 (green).
+    /// </remarks>
     [ColorInfo(ConversionCodename = "Bgr565")]
     public struct Bgr565 : IColor, IEquatable<Bgr565>
     {
         /// <summary>
-        /// The MCvScalar representation of the color intensity
+        /// The two bytes of the packed pixel, low byte first
         /// </summary>
         private MCvScalar _scalar;
 
         /// <summary> Create a Bgr565 color using the specific values</summary>
-        /// <param name="blue"> The blue value for this color </param>
-        /// <param name="green"> The green value for this color </param>
-        /// <param name="red"> The red value for this color </param>
+        /// <param name="red"> The red value for this color, 0-255 </param>
+        /// <param name="green"> The green value for this color, 0-255 </param>
+        /// <param name="blue"> The blue value for this color, 0-255 </param>
         public Bgr565(double red, double green, double blue)
         {
-            //_scalar = new MCvScalar(red, green, blue);
-            throw new NotImplementedException("Not implemented");
+            _scalar = Pack(red, green, blue);
+        }
 
-            //TODO: implement this
+        private static int ToByte(double value)
+        {
+            return (int)Math.Max(0, Math.Min(255, Math.Round(value)));
+        }
+
+        private static MCvScalar Pack(double red, double green, double blue)
+        {
+            int packed = (ToByte(blue) >> 3) | ((ToByte(green) >> 2) << 5) | ((ToByte(red) >> 3) << 11);
+            return new MCvScalar(packed & 0xFF, packed >> 8);
+        }
+
+        private int Packed
+        {
+            get { return ToByte(_scalar.V0) | (ToByte(_scalar.V1) << 8); }
         }
 
 #if UNITY_ANDROID || UNITY_IOS || UNITY_STANDALONE || UNITY_WSA || UNITY_EDITOR
@@ -52,15 +70,15 @@ namespace Emgu.CV.Structure
 
         /// <summary> Get or set the intensity of the red color channel </summary>
         [DisplayColor(0, 0, 255)]
-        public double Red { get { return _scalar.V0; } set { _scalar.V0 = value; } }
+        public double Red { get { return (Packed >> 11) << 3; } set { _scalar = Pack(value, Green, Blue); } }
 
         /// <summary> Get or set the intensity of the green color channel </summary>
         [DisplayColor(0, 255, 0)]
-        public double Green { get { return _scalar.V1; } set { _scalar.V1 = value; } }
+        public double Green { get { return ((Packed >> 5) & 0x3F) << 2; } set { _scalar = Pack(Red, value, Blue); } }
 
         /// <summary> Get or set the intensity of the blue color channel </summary>
         [DisplayColor(255, 0, 0)]
-        public double Blue { get { return _scalar.V2; } set { _scalar.V2 = value; } }
+        public double Blue { get { return (Packed & 0x1F) << 3; } set { _scalar = Pack(Red, Green, value); } }
 
         #region IEquatable<Bgr565> Members
         /// <summary>
