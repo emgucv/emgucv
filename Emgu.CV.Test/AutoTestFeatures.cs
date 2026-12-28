@@ -84,14 +84,9 @@ namespace Emgu.CV.Test
             }
         }
 
-        // Crashes the test host process with a native access violation (0xC0000005) inside
-        // cv::SimpleBlobDetector::detect on Windows CI (observed on a Visual Studio 18 2026 /
-        // MSVC 1951 runner image). The crash is a hardware-level fault, not a thrown
-        // cv::Exception, so it can't be caught by the CVAPI_CATCH_CV_ERRORS wrapping (which
-        // only catches C++ exceptions, not hardware-level faults). A crashed test host aborts
-        // the entire dotnet test run, so this is disabled until the native crash itself is
-        // debugged separately. See PR #1057.
-        [Ignore("Crashes the test host process (native access violation) -- needs separate investigation.")]
+        // With contours and a mask, cv::SimpleBlobDetector::detect reads past the end of the keypoints and
+        // crashes the test host. The fix belongs in the opencv submodule; see TODO.md.
+        [Ignore("Crashes the test host process until the opencv submodule has the blobdetector.cpp fix.")]
         [Test]
         public void TestSimpleBlobDetector()
         {
@@ -106,7 +101,7 @@ namespace Emgu.CV.Test
                     MKeyPoint[] keypoints = detector.Detect(box, mask);
                     using (VectorOfVectorOfPoint contour = detector.GetBlobContours())
                     {
-                        int count = contour.Size;
+                        EmguAssert.AreEqual(keypoints.Length, contour.Size);
                     }
                 }
             }
