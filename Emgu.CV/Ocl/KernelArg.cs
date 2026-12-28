@@ -64,6 +64,7 @@ namespace Emgu.CV.Ocl
       public KernelArg(Flags flags, UMat m, int wscale = 1, int iwscale = 1, IntPtr obj = new IntPtr(), IntPtr sz = new IntPtr())
       {
          _ptr = OclInvoke.oclKernelArgCreate(flags, m, wscale, iwscale, obj, sz);
+         CvInvoke.CheckError();
       }
 
       /// <summary>

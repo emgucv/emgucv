@@ -16,7 +16,7 @@ namespace Emgu.CV.Ocl
     /// </summary>
     public partial class Device : UnmanagedObject
     {
-        private static Device _defaultDevice = new Device(OclInvoke.oclDeviceGetDefault(), false);
+        private static Device _defaultDevice;
 
         private bool _needDispose;
 
@@ -24,7 +24,7 @@ namespace Emgu.CV.Ocl
         /// Create a empty OclDevice object
         /// </summary>
         public Device()
-           : this(OclInvoke.oclDeviceCreate(), true)
+           : this(CvInvoke.CheckError(OclInvoke.oclDeviceCreate()), true)
         {
         }
 
@@ -35,6 +35,8 @@ namespace Emgu.CV.Ocl
         {
             get
             {
+                if (_defaultDevice == null)
+                    _defaultDevice = new Device(CvInvoke.CheckError(OclInvoke.oclDeviceGetDefault()), false);
                 return _defaultDevice;
             }
         }

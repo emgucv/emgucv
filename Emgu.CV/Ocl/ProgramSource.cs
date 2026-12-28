@@ -26,6 +26,7 @@ namespace Emgu.CV.Ocl
       {
          _programSource = new CvString(source);
          _ptr = OclInvoke.oclProgramSourceCreate(_programSource);
+         CvInvoke.CheckError();
          
       }
 
@@ -36,7 +37,7 @@ namespace Emgu.CV.Ocl
       {
          get
          {
-            using (CvString s = new CvString(OclInvoke.oclProgramSourceGetSource(_ptr), false))
+            using (CvString s = new CvString(CvInvoke.CheckError(OclInvoke.oclProgramSourceGetSource(_ptr)), false))
                return s.ToString();
          }
       }

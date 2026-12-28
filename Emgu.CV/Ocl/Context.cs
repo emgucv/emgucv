@@ -16,7 +16,7 @@ namespace Emgu.CV.Ocl
     /// </summary>
     public partial class Context : UnmanagedObject
     {
-        private static Context _defaultContext = new Context(OclInvoke.oclContextGetDefault(), false);
+        private static Context _defaultContext;
 
         private bool _needDispose;
 
@@ -24,7 +24,7 @@ namespace Emgu.CV.Ocl
         /// Create a empty OclContext object
         /// </summary>
         public Context()
-           : this(OclInvoke.oclContextCreate(), true)
+           : this(CvInvoke.CheckError(OclInvoke.oclContextCreate()), true)
         {
         }
 
@@ -35,6 +35,8 @@ namespace Emgu.CV.Ocl
         {
             get
             {
+                if (_defaultContext == null)
+                    _defaultContext = new Context(CvInvoke.CheckError(OclInvoke.oclContextGetDefault()), false);
                 return _defaultContext;
             }
         }
@@ -70,7 +72,7 @@ namespace Emgu.CV.Ocl
         {
             using (CvString csBuildOpt = new CvString(buildOpt))
             {
-                return new Program(OclInvoke.oclContextGetProg(_ptr, prog, csBuildOpt, errMsg));
+                return new Program(CvInvoke.CheckError(OclInvoke.oclContextGetProg(_ptr, prog, csBuildOpt, errMsg)));
             }
         }
 

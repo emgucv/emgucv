@@ -25,6 +25,7 @@ namespace Emgu.CV.Ocl
       public Image2D(UMat src, bool norm = false, bool alias = false)
       {
          _ptr = OclInvoke.oclImage2DFromUMat(src, norm, alias);
+         CvInvoke.CheckError();
       }
 
       /// <summary>

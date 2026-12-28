@@ -203,5 +203,20 @@ __kernel void myshift(const image2d_t src, float shift_x, float shift_y, __globa
         }
 
 
+
+        [Test]
+        public void TestOclImage2DError()
+        {
+            //fails with or without an OpenCL device: an empty UMat cannot be converted to an image
+            using (UMat empty = new UMat())
+                Assert.Throws<CvException>(() => new Ocl.Image2D(empty));
+        }
+
+        [Test]
+        public void TestOclDefaults()
+        {
+            Assert.DoesNotThrow(() => { var device = Ocl.Device.Default; });
+            Assert.DoesNotThrow(() => { var context = Ocl.Context.Default; });
+        }
     }
 }

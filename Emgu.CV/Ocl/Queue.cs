@@ -22,6 +22,7 @@ namespace Emgu.CV.Ocl
       public Queue()
       {
          _ptr = OclInvoke.oclQueueCreate();
+         CvInvoke.CheckError();
       }
 
       /// <summary>
@@ -30,6 +31,7 @@ namespace Emgu.CV.Ocl
       public void Finish()
       {
          OclInvoke.oclQueueFinish(_ptr);
+         CvInvoke.CheckError();
       }
 
       /// <summary>
@@ -51,7 +53,7 @@ namespace Emgu.CV.Ocl
       internal static extern IntPtr oclQueueCreate();
 
       [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-      internal static extern IntPtr oclQueueFinish(IntPtr queue);
+      internal static extern void oclQueueFinish(IntPtr queue);
 
       [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
       internal static extern void oclQueueRelease(ref IntPtr queue);

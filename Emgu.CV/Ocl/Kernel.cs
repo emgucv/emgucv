@@ -24,6 +24,7 @@ namespace Emgu.CV.Ocl
       public Kernel()
       {
          _ptr = OclInvoke.oclKernelCreateDefault();
+         CvInvoke.CheckError();
       }
 
       /// <summary>
@@ -39,7 +40,9 @@ namespace Emgu.CV.Ocl
          using (CvString cs = new CvString(kernelName))
          using (CvString buildOptStr = new CvString(buildOps))
          {
-            return OclInvoke.oclKernelCreate(_ptr, cs, programSource, buildOptStr, errMsg);
+            var result = OclInvoke.oclKernelCreate(_ptr, cs, programSource, buildOptStr, errMsg);
+            CvInvoke.CheckError();
+            return result;
          }
       }
 
@@ -60,7 +63,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, Image2D image2d)
       {
-         return OclInvoke.oclKernelSetImage2D(_ptr, i, image2d);
+         var result = OclInvoke.oclKernelSetImage2D(_ptr, i, image2d);
+         CvInvoke.CheckError();
+         return result;
       }
 
       /// <summary>
@@ -71,7 +76,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, UMat umat)
       {
-         return OclInvoke.oclKernelSetUMat(_ptr, i, umat);
+         var result = OclInvoke.oclKernelSetUMat(_ptr, i, umat);
+         CvInvoke.CheckError();
+         return result;
       }
 
       /// <summary>
@@ -82,7 +89,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, ref int value)
       {
-         return OclInvoke.oclKernelSetInt(_ptr, i, ref value, _sizeOfInt);
+         var result = OclInvoke.oclKernelSetInt(_ptr, i, ref value, _sizeOfInt);
+         CvInvoke.CheckError();
+         return result;
       }
       private static int _sizeOfInt = Toolbox.SizeOf<int>();
 
@@ -94,7 +103,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, ref float value)
       {
-         return OclInvoke.oclKernelSetFloat(_ptr, i, ref value, _sizeOfFloat);
+         var result = OclInvoke.oclKernelSetFloat(_ptr, i, ref value, _sizeOfFloat);
+         CvInvoke.CheckError();
+         return result;
       }
       private static int _sizeOfFloat = Toolbox.SizeOf<float>();
 
@@ -106,7 +117,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, ref double value)
       {
-         return OclInvoke.oclKernelSetDouble(_ptr, i, ref value, _sizeOfDouble);
+         var result = OclInvoke.oclKernelSetDouble(_ptr, i, ref value, _sizeOfDouble);
+         CvInvoke.CheckError();
+         return result;
       }
       private static int _sizeOfDouble = Toolbox.SizeOf<double>();
 
@@ -119,7 +132,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, KernelArg kernelArg)
       {
-         return OclInvoke.oclKernelSetKernelArg(_ptr, i, kernelArg);
+         var result = OclInvoke.oclKernelSetKernelArg(_ptr, i, kernelArg);
+         CvInvoke.CheckError();
+         return result;
       }
 
       /// <summary>
@@ -131,7 +146,9 @@ namespace Emgu.CV.Ocl
       /// <returns>The next index value to be set</returns>
       public int Set(int i, IntPtr data, int size)
       {
-         return OclInvoke.oclKernelSet(_ptr, i, data, size);
+         var result = OclInvoke.oclKernelSet(_ptr, i, data, size);
+         CvInvoke.CheckError();
+         return result;
       }
 
       /// <summary>
@@ -156,9 +173,11 @@ namespace Emgu.CV.Ocl
          }
          try
          {
-            return OclInvoke.oclKernelRun(
+            var result = OclInvoke.oclKernelRun(
                _ptr, globalsize.Length, gHandle.AddrOfPinnedObject(),     
                localsize == null ? IntPtr.Zero : lHandle.AddrOfPinnedObject(), sync, q);
+            CvInvoke.CheckError();
+            return result;
          }
          finally
          {
@@ -222,6 +241,7 @@ namespace Emgu.CV.Ocl
          using (CvString str = new CvString())
          {
             oclTypeToString(CvInvoke.MakeType(depthType, channels), str);
+            CvInvoke.CheckError();
             return str.ToString();
          }
       }

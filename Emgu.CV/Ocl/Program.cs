@@ -21,7 +21,7 @@ namespace Emgu.CV.Ocl
         /// Create a empty OclProgram object
         /// </summary>
         public Program()
-           : this(OclInvoke.oclProgramCreate())
+           : this(CvInvoke.CheckError(OclInvoke.oclProgramCreate()))
         {
         }
 
@@ -44,6 +44,7 @@ namespace Emgu.CV.Ocl
                 using (VectorOfByte vb = new VectorOfByte())
                 {
                     OclInvoke.oclProgramGetBinary(_ptr, vb);
+                    CvInvoke.CheckError();
                     return vb.ToArray();
                 }
             }

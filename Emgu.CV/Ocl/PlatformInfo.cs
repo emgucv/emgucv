@@ -42,6 +42,7 @@ namespace Emgu.CV.Ocl
       {
          Device device = new Device();
          OclInvoke.oclPlatformInfoGetDevice(Ptr, device, d);
+         CvInvoke.CheckError();
          return device;
       }
 
@@ -77,6 +78,7 @@ namespace Emgu.CV.Ocl
       {
          Util.VectorOfOclPlatformInfo result = new Util.VectorOfOclPlatformInfo();
          OclInvoke.oclGetPlatformsInfo(result);
+         CvInvoke.CheckError();
          return result;
       }
 
