@@ -47,6 +47,15 @@ turn followed by a longer second turn could hit this in the MAUI chat demo. Not 
   `setInput` copies the data into its own tensor (`setGraphInput`: `fit` + `convertTo`), so this is safe.
 - **`ReserveKVCache`.** The crash occurs without it.
 
+### Linux check (2026-12-28): not reproduced
+A C++ program using only OpenCV loaded the same `model.onnx` and repeated `enableKVCache()`, `resetKVCache()`,
+prefill and greedy decoding with made-up token ids. Build: Linux x64, GCC, CPU only, no dispatch list.
+- Prefill lengths 11 -> 13, 11 -> 9 -> 11 -> 13 -> 11 -> 24 and 11 -> 13 -> 24 -> 60 all ran, also with a 256 KB stack.
+  Repeating the 11-token prompt gave the same output each time.
+- Valgrind found no invalid reads or writes for 4 -> 6 with one decode step (undefined-value checks were off).
+
+This points away from the shared CPU code and towards something specific to Windows/MSVC or the CUDA build.
+
 ### Not yet known
 - Whether it also crashes on the **Commercial** build (`CPU_DISPATCH=ALL`) or a non-CUDA build. Only the CUDA
   build described below was tested.

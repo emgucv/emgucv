@@ -12,7 +12,8 @@ tracked on GitHub and are not repeated here.
       contours. It belongs in the `opencv` fork; then update the submodule and enable
       `TestSimpleBlobDetector` in `Emgu.CV.Test/AutoTestFeatures.cs`.
 - [ ] **`Qwen25` crashes natively** when a later prompt is longer than any earlier one. `Qwen3` and
-      `SmolVlm2` probably share the problem. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
+      `SmolVlm2` probably share the problem. Seen on a Windows CUDA build; it did not reproduce on Linux, so
+      debug it on Windows. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
 
 ## CI and tests
 
