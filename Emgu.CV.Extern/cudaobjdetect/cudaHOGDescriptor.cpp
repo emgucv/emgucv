@@ -60,12 +60,16 @@ void cudaHOGSetSVMDetector(cv::cuda::HOG* descriptor, cv::_InputArray* detector)
 
 void cudaHOGRelease(cv::Ptr<cv::cuda::HOG>** descriptor)
 {
+	try
+	{
 #ifdef HAVE_OPENCV_CUDAOBJDETECT
-	delete *descriptor;
-	*descriptor = 0;
+		delete *descriptor;
+		*descriptor = 0;
 #else
-	throw_no_cudaobjdetect();
+		throw_no_cudaobjdetect();
 #endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 void cudaHOGDetectMultiScale(

@@ -26,8 +26,12 @@ cv::cuda::Stream* streamCreateWithFlag(int flag)
 
 void streamRelease(cv::cuda::Stream** stream)
 {
-   delete *stream;
-   *stream = 0;
+	try
+	{
+		delete *stream;
+		*stream = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 void streamWaitForCompletion(cv::cuda::Stream* stream)

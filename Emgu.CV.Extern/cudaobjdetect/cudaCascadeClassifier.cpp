@@ -38,12 +38,16 @@ cv::cuda::CascadeClassifier* cudaCascadeClassifierCreateFromFileStorage(cv::File
 
 void cudaCascadeClassifierRelease(cv::Ptr<cv::cuda::CascadeClassifier>** classifier)
 {
+	try
+	{
 #ifdef HAVE_OPENCV_CUDAOBJDETECT
-   delete *classifier;
-   *classifier = 0;
+		delete *classifier;
+		*classifier = 0;
 #else
-	throw_no_cudaobjdetect();
+		throw_no_cudaobjdetect();
 #endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 void cudaCascadeClassifierDetectMultiScale(cv::cuda::CascadeClassifier* classifier, cv::_InputArray* image, cv::_OutputArray* objects, cv::cuda::Stream* stream)
