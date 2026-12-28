@@ -6,28 +6,13 @@ tracked on GitHub and are not repeated here.
 
 ## Bugs
 
-- [ ] **Zlib errors can crash the process.** `zlib_compress2` and `zlib_uncompress`
-      (`Emgu.CV.Extern/zlibCompression.cpp`) call `CV_Error` without `CVAPI_CATCH_CV_ERRORS_VOID`, so a
-      buffer that is too small ends the process instead of raising `CvException`. `Z_DATA_ERROR` (corrupt
-      input) falls into `default` and is treated as success. Wrap both, handle every error code, call
-      `CvInvoke.CheckError()` in `Emgu.CV/Util/ZlibCompression.cs`, and add tests (there are none).
-- [ ] **`CvInvoke.CalcGlobalOrientation` returns garbage.** `cveCalcGlobalOrientation`
-      (`Emgu.CV.Extern/optflow/optflow_c.cpp`) is `void` and drops the result, but
-      `Emgu.CV/Video/VideoInvoke.cs` declares it as returning `double`. `Emgu.CV/Optflow/MotionHistory.cs`
-      uses the value.
-- [ ] **OpenCL wrappers are not exception-safe.** 28 functions in `Emgu.CV.Extern/core/ocl_c.cpp` have no
-      `CVAPI_CATCH_CV_ERRORS`, and many calls in `Emgu.CV/Ocl/` have no `CheckError()`.
-- [ ] **Three CUDA release functions are not wrapped:** `streamRelease` (`core/cudaStream.cpp`),
-      `cudaCascadeClassifierRelease` and `cudaHOGRelease` (`cudaobjdetect/`).
-- [ ] **Missing `CheckError()` calls.** A scan flagged about 115 call sites; some are harmless. Start with
-      `Emgu.CV/Core/UMat.cs`, `Emgu.CV/Util/VectorOfKeyPointExtra.cs`, `Emgu.CV/Ocl/` and
-      `Emgu.CV.Contrib/DepthAI/`. Release calls are meant to have none (see CLAUDE.md).
-- [ ] **`SimpleBlobDetector` crashes on Windows** with an access violation in `detect`.
-      `TestSimpleBlobDetector` in `Emgu.CV.Test/AutoTestFeatures.cs` is disabled because of it.
+- [ ] **`SimpleBlobDetector` crashes** when `CollectContours` is on and a mask is used. The bug is in OpenCV:
+      `detect` (`opencv/modules/features/src/blobdetector.cpp`) keeps a contour for candidates that never
+      become keypoints, so the mask filter reads past the end of the keypoints. The fix is to drop those
+      contours. It belongs in the `opencv` fork; then update the submodule and enable
+      `TestSimpleBlobDetector` in `Emgu.CV.Test/AutoTestFeatures.cs`.
 - [ ] **`Qwen25` crashes natively** when a later prompt is longer than any earlier one. `Qwen3` and
       `SmolVlm2` probably share the problem. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
-- [ ] **`new Bgr565(red, green, blue)` always throws** `NotImplementedException`
-      (`Emgu.CV/Color/Rgb565.cs`).
 
 ## CI and tests
 
@@ -80,7 +65,7 @@ Found by comparing names, so check each one before starting.
       `tbb::task_scheduler_init`, which oneTBB removed.
 - [ ] Stop tracking the generated files `Emgu.CV/Features/MSER.g.cs` and
       `Emgu.CV/Photo/IntelligentScissorsMB.g.cs`.
-- [ ] Fix C# signatures whose return type differs from native: `cveImread`, `oclQueueFinish`,
+- [ ] Fix C# signatures whose return type differs from native: `cveImread`,
       `cveColorCorrectionModelRelease`, `cveFastLineDetectorDetect`, `cveFastLineDetectorDrawSegments`,
       `cveEigen`.
 - [ ] Update `SECURITY.md`, which still names `EMGUCV_5_0` and 5.0.x.
