@@ -442,5 +442,34 @@ namespace Emgu.CV.Test
         }
 
 #endif
+
+        [Test]
+        public void TestZlibCompressionErrors()
+        {
+            byte[] data = new byte[1000];
+            for (int i = 0; i < data.Length; i++)
+                data[i] = (byte)(i * 7);
+            byte[] compressed = ZlibCompression.Compress(data, 9);
+            EmguAssert.IsTrue(System.Linq.Enumerable.SequenceEqual(data, ZlibCompression.Uncompress(compressed, data.Length)));
+
+            //output buffer too small
+            Assert.Throws<CvException>(() => ZlibCompression.Uncompress(compressed, data.Length / 2));
+
+            //incomplete data
+            byte[] truncated = new byte[compressed.Length / 2];
+            Array.Copy(compressed, truncated, truncated.Length);
+            Assert.Throws<CvException>(() => ZlibCompression.Uncompress(truncated, data.Length));
+
+            //corrupted data
+            byte[] corrupted = (byte[])compressed.Clone();
+            corrupted[corrupted.Length - 1] ^= 0xFF;
+            Assert.Throws<CvException>(() => ZlibCompression.Uncompress(corrupted, data.Length));
+
+            //invalid compression level
+            Assert.Throws<CvException>(() => ZlibCompression.Compress(data, 100));
+
+            //a failed call must not affect the next one
+            EmguAssert.IsTrue(System.Linq.Enumerable.SequenceEqual(data, ZlibCompression.Uncompress(compressed, data.Length)));
+        }
     }
 }

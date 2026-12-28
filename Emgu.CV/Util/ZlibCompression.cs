@@ -67,6 +67,7 @@ namespace Emgu.CV.Util
         public static int Compress(IntPtr original, int originalSize, IntPtr compressed, int compressedSize, int compressionLevel)
         {
             CvInvoke.zlib_compress2(compressed, ref compressedSize, original, originalSize, compressionLevel);
+            CvInvoke.CheckError();
             return compressedSize;
         }
 
@@ -113,6 +114,7 @@ namespace Emgu.CV.Util
         public static int Uncompress(IntPtr compressed, int compressedSize, IntPtr uncompressed, int uncompressedSize)
         {
             CvInvoke.zlib_uncompress(uncompressed, ref uncompressedSize, compressed, compressedSize);
+            CvInvoke.CheckError();
             return uncompressedSize;
         }
     }

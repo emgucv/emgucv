@@ -12,6 +12,7 @@
 #include "opencv2/core/core.hpp"
 #include "opencv2/core.hpp"
 #include "cvapi_compat.h"
+#include "emgu_error.h"
 
 CVAPI(int) zlib_compress_bound(int length);
 CVAPI(void) zlib_compress2(Byte* dataCompressed, int* sizeDataCompressed, Byte* dataOriginal, int sizeDataOriginal, int compressionLevel);
