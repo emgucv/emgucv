@@ -79,7 +79,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeOutput GetOutput()
         {
-            return new NodeOutput(DaiInvoke.daiMonoCameraGetOutput(_ptr), false);
+            return new NodeOutput(CvInvoke.CheckError(DaiInvoke.daiMonoCameraGetOutput(_ptr)), false);
         }
 
         /// <summary>
@@ -87,8 +87,17 @@ namespace Emgu.CV.Dai
         /// </summary>
         public CameraImageOrientation Orientation
         {
-            get { return DaiInvoke.daiMonoCameraGetImageOrientation(_ptr); }
-            set { DaiInvoke.daiMonoCameraSetImageOrientation(_ptr, value); }
+            get
+            {
+                var result = DaiInvoke.daiMonoCameraGetImageOrientation(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+            set
+            {
+                DaiInvoke.daiMonoCameraSetImageOrientation(_ptr, value);
+                CvInvoke.CheckError();
+            }
         }
 
         /// <summary>
@@ -104,11 +113,14 @@ namespace Emgu.CV.Dai
         {
             get
             {
-                return DaiInvoke.daiMonoCameraGetBoardSocket(_ptr);
+                var result = DaiInvoke.daiMonoCameraGetBoardSocket(_ptr);
+                CvInvoke.CheckError();
+                return result;
             }
             set
             {
                 DaiInvoke.daiMonoCameraSetBoardSocket(_ptr, value);
+                CvInvoke.CheckError();
             }
         }
 
@@ -125,11 +137,14 @@ namespace Emgu.CV.Dai
         {
             get
             {
-                return DaiInvoke.daiMonoCameraGetResolution(_ptr);
+                var result = DaiInvoke.daiMonoCameraGetResolution(_ptr);
+                CvInvoke.CheckError();
+                return result;
             }
             set
             {
                 DaiInvoke.daiMonoCameraSetResolution(_ptr, value);
+                CvInvoke.CheckError();
             }
         }
 

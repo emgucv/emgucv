@@ -36,7 +36,9 @@ namespace Emgu.CV.Dai
         /// </returns>
         public IntPtr GetDataPtr()
         {
-            return DaiInvoke.daiImgFrameGetData(_ptr);
+            var result = DaiInvoke.daiImgFrameGetData(_ptr);
+            CvInvoke.CheckError();
+            return result;
         }
 
         /// <summary>

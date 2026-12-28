@@ -36,7 +36,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeInput GetInput()
         {
-            return new NodeInput(DaiInvoke.daiXLinkOutGetInput(_ptr), false);
+            return new NodeInput(CvInvoke.CheckError(DaiInvoke.daiXLinkOutGetInput(_ptr)), false);
         }
 
         /// <summary>

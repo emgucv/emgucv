@@ -252,5 +252,12 @@ namespace Emgu.CV.Test
                 }
             }
         }
+
+        [Test]
+        public void TestKeyPointFilterError()
+        {
+            using (VectorOfKeyPoint keypoints = new VectorOfKeyPoint(new MKeyPoint[] { new MKeyPoint() }))
+                Assert.Throws<CvException>(() => keypoints.FilterByKeypointSize(-1, 10));
+        }
     }
 }

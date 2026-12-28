@@ -30,6 +30,7 @@ namespace Emgu.CV.Dai
         public Device(Pipeline pipeline)
         {
             _ptr = DaiInvoke.daiDeviceCreate(pipeline);
+            CvInvoke.CheckError();
         }
 
         /// <summary>
@@ -40,6 +41,7 @@ namespace Emgu.CV.Dai
         public Device(Pipeline pipeline, bool usb2Mode)
         {
             _ptr = DaiInvoke.daiDeviceCreate2(pipeline, usb2Mode);
+            CvInvoke.CheckError();
         }
 
         /*
@@ -85,6 +87,7 @@ namespace Emgu.CV.Dai
             {
                 IntPtr sharedPtr = IntPtr.Zero;
                 IntPtr ptr = DaiInvoke.daiDeviceGetOutputQueue(_ptr, csName, ref sharedPtr);
+                CvInvoke.CheckError();
                 return new DataOutputQueue(ptr, sharedPtr);
             }
         }
@@ -102,6 +105,7 @@ namespace Emgu.CV.Dai
                 using (VectorOfCvString inputQueueNames = new VectorOfCvString())
                 {
                     DaiInvoke.daiDeviceGetInputQueueNames(_ptr, inputQueueNames);
+                    CvInvoke.CheckError();
                     return inputQueueNames.ToArray();
                 }
             }
@@ -120,6 +124,7 @@ namespace Emgu.CV.Dai
                 using (VectorOfCvString outputQueueNames = new VectorOfCvString())
                 {
                     DaiInvoke.daiDeviceGetOutputQueueNames(_ptr, outputQueueNames);
+                    CvInvoke.CheckError();
                     return outputQueueNames.ToArray();
                 }
             }

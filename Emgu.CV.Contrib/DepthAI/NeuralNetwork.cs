@@ -52,7 +52,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeInput GetInput()
         {
-            return new NodeInput(DaiInvoke.daiNeuralNetworkGetInput(_ptr), false);
+            return new NodeInput(CvInvoke.CheckError(DaiInvoke.daiNeuralNetworkGetInput(_ptr)), false);
         }
 
         /// <summary>
@@ -64,6 +64,7 @@ namespace Emgu.CV.Dai
             using (CvString csPath = new CvString(path))
             {
                 DaiInvoke.daiNeuralNetworkSetBlobPath(_ptr, csPath);
+                CvInvoke.CheckError();
             }
         }
 

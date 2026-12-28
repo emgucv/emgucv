@@ -36,6 +36,7 @@ namespace Emgu.CV.Dai
         public void Link(NodeInput input)
         {
             DaiInvoke.daiNodeOutputLink(_ptr, input);
+            CvInvoke.CheckError();
         }
 
         /// <summary>
@@ -51,6 +52,7 @@ namespace Emgu.CV.Dai
                 using (CvString csName = new CvString())
                 {
                     DaiInvoke.daiNodeOutputGetName(_ptr, csName);
+                    CvInvoke.CheckError();
                     return csName.ToString();
                 }
             }

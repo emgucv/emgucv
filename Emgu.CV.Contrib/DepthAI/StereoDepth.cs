@@ -52,7 +52,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeInput GetLeft()
         {
-            return new NodeInput(DaiInvoke.daiStereoDepthGetLeft(_ptr), false);
+            return new NodeInput(CvInvoke.CheckError(DaiInvoke.daiStereoDepthGetLeft(_ptr)), false);
         }
 
         /// <summary>
@@ -63,7 +63,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeInput GetRight()
         {
-            return new NodeInput(DaiInvoke.daiStereoDepthGetRight(_ptr), false);
+            return new NodeInput(CvInvoke.CheckError(DaiInvoke.daiStereoDepthGetRight(_ptr)), false);
         }
 
         /// <summary>

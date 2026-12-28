@@ -52,7 +52,7 @@ namespace Emgu.CV.Dai
         /// </returns>
         public NodeOutput GetPreview()
         {
-            return new NodeOutput(DaiInvoke.daiColorCameraGetPreview(_ptr), false);
+            return new NodeOutput(CvInvoke.CheckError(DaiInvoke.daiColorCameraGetPreview(_ptr)), false);
         }
 
         /// <summary>
@@ -60,8 +60,17 @@ namespace Emgu.CV.Dai
         /// </summary>
         public CameraImageOrientation Orientation
         {
-            get { return DaiInvoke.daiColorCameraGetImageOrientation(_ptr); }
-            set { DaiInvoke.daiColorCameraSetImageOrientation(_ptr, value); }
+            get
+            {
+                var result = DaiInvoke.daiColorCameraGetImageOrientation(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+            set
+            {
+                DaiInvoke.daiColorCameraSetImageOrientation(_ptr, value);
+                CvInvoke.CheckError();
+            }
         }
 
         /// <summary>

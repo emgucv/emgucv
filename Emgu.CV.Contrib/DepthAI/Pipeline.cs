@@ -27,6 +27,7 @@ namespace Emgu.CV.Dai
         public Pipeline()
         {
             _ptr = DaiInvoke.daiPipelineCreate();
+            CvInvoke.CheckError();
         }
 
 
@@ -54,7 +55,9 @@ namespace Emgu.CV.Dai
         {
             get
             {
-                return DaiInvoke.daiPipelineGetOpenVINOVersion(_ptr);
+                var result = DaiInvoke.daiPipelineGetOpenVINOVersion(_ptr);
+                CvInvoke.CheckError();
+                return result;
             }
         }
 
@@ -69,6 +72,7 @@ namespace Emgu.CV.Dai
             IntPtr colorCameraSharedPtr = IntPtr.Zero;
             IntPtr nodePtr = IntPtr.Zero;
             IntPtr colorCameraPtr = DaiInvoke.daiPipelineCreateColorCamera(_ptr, ref colorCameraSharedPtr, ref nodePtr);
+            CvInvoke.CheckError();
             return new ColorCamera(colorCameraPtr, colorCameraSharedPtr, nodePtr);
         }
 
@@ -82,7 +86,8 @@ namespace Emgu.CV.Dai
         {
             IntPtr monoCameraSharedPtr = IntPtr.Zero;
             IntPtr nodePtr = IntPtr.Zero;
-            IntPtr monoCameraPtr = DaiInvoke.daiPipelineCreateColorCamera(_ptr, ref monoCameraSharedPtr, ref nodePtr);
+            IntPtr monoCameraPtr = DaiInvoke.daiPipelineCreateMonoCamera(_ptr, ref monoCameraSharedPtr, ref nodePtr);
+            CvInvoke.CheckError();
             return new MonoCamera(monoCameraPtr, monoCameraSharedPtr, nodePtr);
         }
 
@@ -96,7 +101,8 @@ namespace Emgu.CV.Dai
         {
             IntPtr neuralNetworkSharedPtr = IntPtr.Zero;
             IntPtr nodePtr = IntPtr.Zero;
-            IntPtr neuralNetworkPtr = DaiInvoke.daiPipelineCreateColorCamera(_ptr, ref neuralNetworkSharedPtr, ref nodePtr);
+            IntPtr neuralNetworkPtr = DaiInvoke.daiPipelineCreateNeuralNetwork(_ptr, ref neuralNetworkSharedPtr, ref nodePtr);
+            CvInvoke.CheckError();
             return new NeuralNetwork(neuralNetworkPtr, neuralNetworkSharedPtr, nodePtr);
         }
 
@@ -111,6 +117,7 @@ namespace Emgu.CV.Dai
             IntPtr stereoDepthSharedPtr = IntPtr.Zero;
             IntPtr nodePtr = IntPtr.Zero;
             IntPtr stereoDepthPtr = DaiInvoke.daiPipelineCreateStereoDepth(_ptr, ref stereoDepthSharedPtr, ref nodePtr);
+            CvInvoke.CheckError();
             return new StereoDepth(stereoDepthPtr, stereoDepthSharedPtr, nodePtr);
         }
 
@@ -124,6 +131,7 @@ namespace Emgu.CV.Dai
         {
             IntPtr xLinkOutSharedPtr = IntPtr.Zero;
             IntPtr xLinkOutPtr = DaiInvoke.daiPipelineCreateXLinkOut(_ptr, ref xLinkOutSharedPtr);
+            CvInvoke.CheckError();
             return new XLinkOut(xLinkOutPtr, xLinkOutSharedPtr);
         }
 

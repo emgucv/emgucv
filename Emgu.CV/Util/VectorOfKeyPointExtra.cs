@@ -22,6 +22,7 @@ namespace Emgu.CV.Util
       public void FilterByImageBorder(Size imageSize, int borderSize)
       {
          VectorOfKeyPointFilterByImageBorder(Ptr, imageSize, borderSize);
+         CvInvoke.CheckError();
       }
 
       /// <summary>
@@ -32,6 +33,7 @@ namespace Emgu.CV.Util
       public void FilterByKeypointSize(float minSize, float maxSize)
       {
          VectorOfKeyPointFilterByKeypointSize(Ptr, minSize, maxSize);
+         CvInvoke.CheckError();
       }
 
       /// <summary>
@@ -41,6 +43,7 @@ namespace Emgu.CV.Util
       public void FilterByPixelsMask(Mat mask)
       {
          VectorOfKeyPointFilterByPixelsMask(Ptr, mask);
+         CvInvoke.CheckError();
       }
 
       [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]

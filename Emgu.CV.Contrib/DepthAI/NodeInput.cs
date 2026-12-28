@@ -42,6 +42,7 @@ namespace Emgu.CV.Dai
                 using (CvString csName = new CvString())
                 {
                     DaiInvoke.daiNodeInputGetName(_ptr, csName);
+                    CvInvoke.CheckError();
                     return csName.ToString();
                 }
             }

@@ -39,6 +39,7 @@ namespace Emgu.CV.Dai
             IntPtr imgFrameSharedPtr = IntPtr.Zero;
             
             IntPtr imgFramePtr = DaiInvoke.daiDataOutputQueueGetImgFrame(_ptr, ref imgFrameSharedPtr);
+            CvInvoke.CheckError();
             return new ImgFrame(imgFramePtr, imgFrameSharedPtr);
         }
 
