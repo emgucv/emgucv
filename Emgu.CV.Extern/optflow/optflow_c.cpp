@@ -31,17 +31,17 @@ void cveCalcMotionGradient(cv::_InputArray* mhi, cv::_OutputArray* mask, cv::_Ou
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
-void cveCalcGlobalOrientation(cv::_InputArray* orientation, cv::_InputArray* mask, cv::_InputArray* mhi, double timestamp, double duration)
+double cveCalcGlobalOrientation(cv::_InputArray* orientation, cv::_InputArray* mask, cv::_InputArray* mhi, double timestamp, double duration)
 {
 	try
 	{
 	#ifdef HAVE_OPENCV_OPTFLOW
-	   cv::motempl::calcGlobalOrientation(*orientation, *mask, *mhi, timestamp, duration);
+	   return cv::motempl::calcGlobalOrientation(*orientation, *mask, *mhi, timestamp, duration);
 	#else
 		throw_no_optflow();
 	#endif
 	}
-	CVAPI_CATCH_CV_ERRORS_VOID
+	CVAPI_CATCH_CV_ERRORS(0)
 }
 void cveSegmentMotion(cv::_InputArray* mhi, cv::_OutputArray* segmask, std::vector< cv::Rect >* boundingRects, double timestamp, double segThresh)
 {

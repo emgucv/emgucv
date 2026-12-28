@@ -139,5 +139,38 @@ namespace Emgu.CV.Test
                "Time: {0} milliseconds",
                watch.ElapsedMilliseconds));
         }
+
+        [Test]
+        public void TestCalcGlobalOrientation()
+        {
+            double right = GlobalOrientationOfMovingSquare(new Size(8, 0));
+            double down = GlobalOrientationOfMovingSquare(new Size(0, 8));
+            EmguAssert.IsTrue(Math.Min(right, 360 - right) < 30, String.Format("Expected about 0 degree, got {0}", right));
+            EmguAssert.IsTrue(Math.Abs(down - 90) < 30, String.Format("Expected about 90 degree, got {0}", down));
+        }
+
+        private static double GlobalOrientationOfMovingSquare(Size step)
+        {
+            const double duration = 1.0;
+            using (Mat mhi = new Mat(200, 200, DepthType.Cv32F, 1))
+            using (Mat silhouette = new Mat(200, 200, DepthType.Cv8U, 1))
+            using (Mat mask = new Mat())
+            using (Mat orientation = new Mat())
+            {
+                mhi.SetTo(new MCvScalar());
+                Rectangle square = new Rectangle(40, 40, 50, 50);
+                double timestamp = 0;
+                for (int i = 0; i < 8; i++)
+                {
+                    timestamp += 0.1;
+                    silhouette.SetTo(new MCvScalar());
+                    CvInvoke.Rectangle(silhouette, square, new MCvScalar(255), -1);
+                    CvInvoke.UpdateMotionHistory(silhouette, mhi, timestamp, duration);
+                    square.Offset(step.Width, step.Height);
+                }
+                CvInvoke.CalcMotionGradient(mhi, mask, orientation, 0.05, 0.5, 3);
+                return CvInvoke.CalcGlobalOrientation(orientation, mask, mhi, timestamp, duration);
+            }
+        }
     }
 }
