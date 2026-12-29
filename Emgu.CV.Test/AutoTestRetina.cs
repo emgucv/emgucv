@@ -85,31 +85,34 @@ namespace Emgu.CV.Test
         }
 
 #if !NETFX_CORE
-        // Crashes the test host process on Windows (access violation somewhere in
-        // cv::bioinspired::RetinaFastToneMapping::applyFastToneMapping, not a
-        // managed/CV_Error exception -- CVAPI_CATCH_CV_ERRORS in bioinspired_c.cpp
-        // only catches C++ exceptions, not hardware-level faults). A crashed test
-        // host aborts the entire dotnet test run, so this is disabled until the
-        // native crash itself is debugged separately. See PR #1057.
-        [Ignore("Crashes the test host process (native access violation) -- needs separate investigation.")]
         [Test]
-        public void TestRetinaFastToneMapping()
+        public void TestRetinaFastToneMapping([Values(1, 3)] int channels)
         {
-            if (Emgu.Util.Platform.OperationSystem == Emgu.Util.Platform.OS.Windows)
+            //The left half is very dark, the right half is bright.
+            using (Mat image = new Mat(120, 160, DepthType.Cv8U, channels))
+            using (Mat dark = new Mat(image, new Rectangle(0, 0, 80, 120)))
+            using (Mat bright = new Mat(image, new Rectangle(80, 0, 80, 120)))
+            using (Mat result = new Mat())
+            using (Bioinspired.RetinaFastToneMapping tm = new Bioinspired.RetinaFastToneMapping(image.Size))
             {
-                //TODO: Find out why this fails on Ubuntu
-                Mat m = EmguAssert.LoadMat("pedestrian.png");
-                Mat result = new Mat();
-                using (Bioinspired.RetinaFastToneMapping tm = new Bioinspired.RetinaFastToneMapping(m.Size))
-                using (Mat gray = new Mat())
-                {
-                    CvInvoke.CvtColor(m, gray, ColorConversion.Bgr2Gray);
-                    tm.Setup(3.0f, 1.0f, 1.0f);
-                    tm.ApplyFastToneMapping(gray, result);
-                }
+                dark.SetTo(new MCvScalar(10, 10, 10));
+                bright.SetTo(new MCvScalar(220, 220, 220));
 
-                //CvInvoke.Imshow("Tone Mapping", result);
-                //CvInvoke.WaitKey();
+                tm.Setup(3.0f, 1.0f, 1.0f);
+                tm.ApplyFastToneMapping(image, result);
+
+                EmguAssert.IsTrue(result.Size == image.Size);
+                EmguAssert.IsTrue(result.NumberOfChannels == channels);
+
+                using (Mat resultDark = new Mat(result, new Rectangle(0, 0, 80, 120)))
+                using (Mat resultBright = new Mat(result, new Rectangle(80, 0, 80, 120)))
+                {
+                    //The output used to be black when it did not crash.
+                    double darkMean = CvInvoke.Mean(resultDark).V0;
+                    double brightMean = CvInvoke.Mean(resultBright).V0;
+                    EmguAssert.IsTrue(darkMean > 5);
+                    EmguAssert.IsTrue(brightMean > darkMean);
+                }
             }
         }
 #endif

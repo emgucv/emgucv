@@ -10,6 +10,11 @@ tracked on GitHub and are not repeated here.
       `SmolVlm2` probably share the problem. Seen on a Windows CUDA build; it did not reproduce on Linux, so
       debug it on Windows. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
 
+- [ ] **`RetinaFastToneMapping` barely changes the image.** OpenCV's `updateCompressionParameter()`
+      (`opencv_contrib/modules/bioinspired/src/basicretinafilter.hpp`) multiplies the mean luminance by
+      `_v0`, which already includes the maximum input value, so the adaptation is about 250 times too weak.
+      `Retina` uses the same function, so check both before changing it.
+
 ## CI and tests
 
 - [ ] **Fix the macOS build**, which failed on the last three pushes. Two runs never got an `xcode-27`
@@ -17,8 +22,6 @@ tracked on GitHub and are not repeated here.
       selects Xcode 27.2.
 - [ ] **Run the unit tests on macOS and in a static Linux build.** Windows and Ubuntu run them, but the
       Ubuntu job uses the CUDA build, which links OpenCV dynamically. Debian runs only the BuildInfo demo.
-- [ ] **Recheck disabled tests and assertions:** `AutoTestML.cs`, `TestStereoBMCorrespondence`
-      (`AutoTestStereo.cs`) and `TestGetBox2DPoints` (`AutoTestImgproc.cs`).
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
       `-p:TestModels=true` is set.
 - [ ] **Test CUDA on a real GPU.** CI only compiles it, on Ubuntu.

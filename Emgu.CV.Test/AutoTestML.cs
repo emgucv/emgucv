@@ -432,8 +432,31 @@ namespace Emgu.CV.Test
         }
 
         #endregion
-        //TODO: Find out why this fails
-        [Ignore("Failed test, skipping for now")]
+        [Test]
+        public void TestNormalBayesClassifierFloatLabelsThrow()
+        {
+            using (Mat samples = new Mat(10, 2, DepthType.Cv32F, 1))
+            using (Mat labels = new Mat(10, 1, DepthType.Cv32F, 1))
+            using (NormalBayesClassifier classifier = new NormalBayesClassifier())
+            {
+                CvInvoke.Randu(samples, new MCvScalar(0), new MCvScalar(100));
+                labels.SetTo(new MCvScalar(1));
+                bool thrown = false;
+                using (TrainData td = new TrainData(samples, MlEnum.DataLayoutType.RowSample, labels))
+                {
+                    try
+                    {
+                        classifier.Train(td);
+                    }
+                    catch (CvException)
+                    {
+                        thrown = true;
+                    }
+                }
+                EmguAssert.IsTrue(thrown);
+            }
+        }
+
         [Test]
         public void TestNormalBayesClassifier()
         {
@@ -448,7 +471,8 @@ namespace Emgu.CV.Test
             #region Generate the training data and classes
 
             Mat trainData = new Mat(trainSampleCount, 2, DepthType.Cv32F, 1);
-            Mat trainClasses = new Mat(trainSampleCount, 1, DepthType.Cv32F, 1);
+            //The labels must be integers. Floating-point ones would make this a regression problem.
+            Mat trainClasses = new Mat(trainSampleCount, 1, DepthType.Cv32S, 1);
 
             Mat img = new Mat(500, 500, DepthType.Cv8U, 3);
 
@@ -492,6 +516,14 @@ namespace Emgu.CV.Test
                     File.Delete(fileName);
 #endif
 
+                //The centers of the three clusters must get the right labels.
+                sample.SetTo(new float[] { 100, 300 });
+                EmguAssert.IsTrue((int)classifier.Predict(sample, null) == 1);
+                sample.SetTo(new float[] { 400, 400 });
+                EmguAssert.IsTrue((int)classifier.Predict(sample, null) == 2);
+                sample.SetTo(new float[] { 300, 100 });
+                EmguAssert.IsTrue((int)classifier.Predict(sample, null) == 3);
+
                 #region Classify every image pixel
                 byte[] imageData = img.GetData(false) as byte[];
                 Size size = new Size(img.Height, img.Width);
@@ -502,6 +534,7 @@ namespace Emgu.CV.Test
                         //sample.Data[0, 0] = i;
                         //sample.Data[0, 1] = j;
                         int response = (int)classifier.Predict(sample, null);
+                        EmguAssert.IsTrue(response >= 1 && response <= 3);
 
                         MCvScalar color = colors[response - 1];
                         imageData[(i * size.Width + j) * 3 + 0] = (Byte)color.V0;
