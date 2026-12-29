@@ -29,7 +29,7 @@ namespace Emgu.CV.Cuda
         /// Create an empty GpuMat
         /// </summary>
         public GpuMat()
-           : this(CudaInvoke.gpuMatCreateDefault(), true)
+           : this(CvInvoke.CheckError(CudaInvoke.gpuMatCreateDefault()), true)
         {
         }
 
@@ -43,7 +43,7 @@ namespace Emgu.CV.Cuda
         /// <param name="data">User allocated data</param>
         /// <param name="step">Use 0 for auto matically calculated step. Or specify the data step here.</param>
         public GpuMat(int rows, int cols, DepthType depthType, int channels, IntPtr data, int step=0)
-            : this(CudaInvoke.gpuMatCreateFromData(rows, cols, CvInvoke.MakeType(depthType, channels), data, step), true)
+            : this(CvInvoke.CheckError(CudaInvoke.gpuMatCreateFromData(rows, cols, CvInvoke.MakeType(depthType, channels), data, step)), true)
         {
         }
 
@@ -58,8 +58,8 @@ namespace Emgu.CV.Cuda
         public GpuMat(int rows, int cols, DepthType depthType, int channels, bool continuous = false)
            : this(
               continuous ?
-              CudaInvoke.gpuMatCreateContinuous(rows, cols, CvInvoke.MakeType(depthType, channels))
-              : CudaInvoke.gpuMatCreateDefault(),
+              CvInvoke.CheckError(CudaInvoke.gpuMatCreateContinuous(rows, cols, CvInvoke.MakeType(depthType, channels)))
+              : CvInvoke.CheckError(CudaInvoke.gpuMatCreateDefault()),
            true)
         {
             if (!continuous)

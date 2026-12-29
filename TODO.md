@@ -22,8 +22,6 @@ tracked on GitHub and are not repeated here.
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
       `-p:TestModels=true` is set.
 - [ ] **Test CUDA on a real GPU.** CI only compiles it, on Ubuntu.
-- [ ] **Add an interop check to CI** that compares native `CVAPI` declarations with C# `DllImport`
-      signatures, and reports missing exception wrapping and `CheckError()` calls.
 
 ## Missing OpenCV features
 

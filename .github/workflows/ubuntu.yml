@@ -7,6 +7,13 @@ on:
     branches: [ EMGUCV_5_x ]
 
 jobs:
+  interop:
+    name: Check C# / native signatures
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - run: python3 tests/interop/check_interop.py
+
   build:
 
     runs-on: ubuntu-26.04

@@ -41,6 +41,7 @@ namespace Emgu.CV.XFeatures2D
         {
             _ptr = XFeatures2DInvoke.cudaSURFDetectorCreate(hessianThreshold, nOctaves, nOctaveLayers, extended, featuresRatio,
                upright);
+            CvInvoke.CheckError();
         }
 
         /// <summary>
@@ -57,6 +58,7 @@ namespace Emgu.CV.XFeatures2D
         {
             GpuMat result = new GpuMat();
             XFeatures2DInvoke.cudaSURFDetectorDetectKeyPoints(_ptr, img, mask, result);
+            CvInvoke.CheckError();
             return result;
         }
 
@@ -84,6 +86,7 @@ namespace Emgu.CV.XFeatures2D
         public void DownloadKeypoints(GpuMat src, VectorOfKeyPoint dst)
         {
             XFeatures2DInvoke.cudaSURFDownloadKeypoints(_ptr, src, dst);
+            CvInvoke.CheckError();
         }
 
         /// <summary>
@@ -94,6 +97,7 @@ namespace Emgu.CV.XFeatures2D
         public void UploadKeypoints(VectorOfKeyPoint src, GpuMat dst)
         {
             XFeatures2DInvoke.cudaSURFUploadKeypoints(_ptr, src, dst);
+            CvInvoke.CheckError();
         }
 
         /// <summary>
@@ -107,6 +111,7 @@ namespace Emgu.CV.XFeatures2D
         {
             GpuMat descriptors = new GpuMat();
             XFeatures2DInvoke.cudaSURFDetectorCompute(_ptr, image, mask, keyPoints, descriptors, true);
+            CvInvoke.CheckError();
             return descriptors;
         }
 
@@ -115,7 +120,12 @@ namespace Emgu.CV.XFeatures2D
         /// </summary>
         public int DescriptorSize
         {
-            get { return XFeatures2DInvoke.cudaSURFDetectorGetDescriptorSize(_ptr); }
+            get
+            {
+                int size = XFeatures2DInvoke.cudaSURFDetectorGetDescriptorSize(_ptr);
+                CvInvoke.CheckError();
+                return size;
+            }
         }
 
         /// <summary>

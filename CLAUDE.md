@@ -826,6 +826,15 @@ dotnet test Emgu.CV.Test/Emgu.CV.Test.Net/Emgu.CV.Test.Net.csproj --filter "Test
 
 Test files (NUnit) are in `Emgu.CV.Test/` as `AutoTest*.cs`.
 
+After changing a native function or its C# declaration, run the interop check. It reads the source only,
+so it needs no build:
+```bash
+python3 tests/interop/check_interop.py
+```
+It reports P/Invoke signatures that don't match the native ones, native functions missing
+`CVAPI_CATCH_CV_ERRORS`, and C# calls missing `CvInvoke.CheckError()`. CI fails if it reports anything.
+Deliberate exceptions are listed at the top of the script.
+
 ### Cleaning the Repository
 
 To remove all build outputs and generated files from the repository and every

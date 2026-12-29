@@ -38,7 +38,10 @@ namespace Emgu.CV.Cuda
         {
             using (InputArray iaSrc = src.GetInputArray())
             using (OutputArray oaDst = dst.GetOutputArray())
+            {
                 cudaNonLocalMeans(iaSrc, oaDst, h, searchWindow, blockSize, borderMode, stream);
+                CvInvoke.CheckError();
+            }
         }
 
 
@@ -73,6 +76,7 @@ namespace Emgu.CV.Cuda
             using (OutputArray oaDst = dst.GetOutputArray())
             {
                 cudaFastNlMeansDenoising(iaSrc, oaDst, h, searchWindow, blockSize, stream);
+                CvInvoke.CheckError();
             }
         }
 
@@ -108,6 +112,7 @@ namespace Emgu.CV.Cuda
             using (OutputArray oaDst = dst.GetOutputArray())
             {
                 cudaFastNlMeansDenoisingColored(iaSrc, oaDst, hLuminance, photoRender, searchWindow, blockSize, stream);
+                CvInvoke.CheckError();
             }
         }
 

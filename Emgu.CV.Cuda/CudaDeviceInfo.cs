@@ -21,8 +21,15 @@ namespace Emgu.CV.Cuda
         /// Query the information of the gpu device that is currently in use.
         /// </summary>
         public CudaDeviceInfo()
-           : this(CudaInvoke.GetDevice())
+           : this(GetCurrentDevice())
         {
+        }
+
+        private static int GetCurrentDevice()
+        {
+            int deviceId = CudaInvoke.GetDevice();
+            CvInvoke.CheckError();
+            return deviceId;
         }
 
         /// <summary>
