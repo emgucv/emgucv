@@ -46,3 +46,6 @@ jobs:
         path: ${{ github.workspace }}/platforms/nuget/*.nupkg
     - name: Run BuildInfo.Console demo
       run: dotnet run --project Emgu.CV.Example/BuildInfo.Console/BuildInfo.Console.csproj
+    - name: Run Unit Test
+      run: dotnet test --blame-crash
+      working-directory: ${{ github.workspace }}/Emgu.CV.Test/Emgu.CV.Test.Net/

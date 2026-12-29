@@ -9,6 +9,7 @@ build_x86_64/
 android_*/
 platforms/*/build/
 platforms/*/*/build/
+platforms/*/*/build_*/
 platforms/emscripten/wasm-cache/
 platforms/emscripten/build_dotnet/
 platforms/emscripten/build_dotnet_mini/
