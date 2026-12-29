@@ -85,39 +85,36 @@ namespace Emgu.CV.Test
            //ImageViewer.Show(leftDisparity*(-16));
         }*/
 
-        /*
-        //TODO: This test is failing, check when this will be fixed.
         [Test]
         public void TestStereoBMCorrespondence()
         {
-           Image<Gray, Byte> left = EmguAssert.LoadImage<Gray, byte>("scene_l.bmp");
-           Image<Gray, Byte> right = EmguAssert.LoadImage<Gray, byte>("scene_r.bmp");
-           Image<Gray, Int16> leftDisparity = new Image<Gray, Int16>(left.Size);
-           Image<Gray, Int16> rightDisparity = new Image<Gray, Int16>(left.Size);
+            //The right image is the left one shifted by a known disparity.
+            const int disparity = 16;
+            using (Mat left = new Mat(200, 320, DepthType.Cv8U, 1))
+            using (Mat right = new Mat(left.Size, DepthType.Cv8U, 1))
+            using (Mat result = new Mat())
+            using (StereoBM bm = new StereoBM(64, 21))
+            {
+                CvInvoke.Randu(left, new MCvScalar(0), new MCvScalar(255));
+                right.SetTo(new MCvScalar(0));
+                using (Mat source = new Mat(left, new Rectangle(disparity, 0, left.Width - disparity, left.Height)))
+                using (Mat target = new Mat(right, new Rectangle(0, 0, left.Width - disparity, left.Height)))
+                    source.CopyTo(target);
 
-           StereoBM bm = new StereoBM(Emgu.CV.CvEnum.STEREO_BM_TYPE.BASIC, 0);
-           Stopwatch watch = Stopwatch.StartNew();
-           bm.FindStereoCorrespondence(left, right, leftDisparity);
-           watch.Stop();
+                bm.Compute(left, right, result);
 
-           EmguAssert.WriteLine(String.Format("Time used: {0} milliseconds", watch.ElapsedMilliseconds));
-
-           Matrix<double> q = new Matrix<double>(4, 4);
-           q.SetIdentity();
-           MCvPoint3D32f[] points = PointCollection.ReprojectImageTo3D(leftDisparity * (-16), q);
-
-           float min = (float) 1.0e10, max = 0;
-           foreach (MCvPoint3D32f p in points)
-           {
-              if (p.z < min)
-                 min = p.z;
-              else if (p.z > max)
-                 max = p.z;
-           }
-           EmguAssert.WriteLine(String.Format("Min : {0}\r\nMax : {1}", min, max));
-
+                EmguAssert.IsTrue(result.Depth == DepthType.Cv16S);
+                //Disparities are fixed-point values with 4 fractional bits. Skip the border, which has no match.
+                using (Mat center = new Mat(result, new Rectangle(120, 50, 100, 100)))
+                {
+                    MCvScalar mean = new MCvScalar();
+                    MCvScalar stdDev = new MCvScalar();
+                    CvInvoke.MeanStdDev(center, ref mean, ref stdDev);
+                    EmguAssert.IsTrue(Math.Abs(mean.V0 / 16.0 - disparity) < 0.1);
+                    EmguAssert.IsTrue(stdDev.V0 / 16.0 < 0.5);
+                }
+            }
         }
-  */
 
         [Test]
         public void TestStereoSGBMCorrespondence()
@@ -256,7 +253,6 @@ namespace Emgu.CV.Test
 
             MCvPoint3D32f[] searchPoints = GetRandom(10, 0, 100, r);
 
-            int indexOfClosest1 = 0;
             double shortestDistance1 = double.MaxValue;
             for (int i = 0; i < points.Length; i++)
             {
@@ -264,7 +260,6 @@ namespace Emgu.CV.Test
                 if (dist < shortestDistance1)
                 {
                     shortestDistance1 = dist;
-                    indexOfClosest1 = i;
                 }
             }
             using (Flann.KdTreeIndexParams p = new KdTreeIndexParams())
@@ -275,8 +270,11 @@ namespace Emgu.CV.Test
                 Index3D.Neighbor n = index3D.NearestNeighbor(searchPoints[0]);
                 shortestDistance2 = Math.Sqrt(n.SquareDist);
 
-                //EmguAssert.IsTrue(indexOfClosest1 == n.Index);
-                //EmguAssert.IsTrue((shortestDistance1 - shortestDistance2) <= 1.0e-3 * shortestDistance1);
+                //The k-d tree search is approximate, so it may miss the closest point. The distance it returns
+                //must still be the distance to the point it returns.
+                double actualDistance = (searchPoints[0] - points[n.Index]).Norm;
+                EmguAssert.IsTrue(Math.Abs(shortestDistance2 - actualDistance) <= 1.0e-3 * actualDistance);
+                EmguAssert.IsTrue(shortestDistance1 <= actualDistance);
 
                 var neighbors = index3D.RadiusSearch(searchPoints[0], 100, 10);
             }

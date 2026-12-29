@@ -49,15 +49,17 @@ namespace Emgu.CV.Test
                EmguAssert.IsTrue(m1.GetData() != null);
             }
             CvInvoke.UseOpenCL = false;
-            using(UMat m2 = new UMat())
+            using (UMat m2 = new UMat())
+            {
                m2.Create(10, 12, CvEnum.DepthType.Cv8U, 1);
-               //EmguAssert.IsTrue(m2.Data != null);
+               EmguAssert.IsTrue(m2.GetData() != null);
+            }
             
          } else
          {
             UMat m2 = new UMat();
             m2.Create(10, 12, CvEnum.DepthType.Cv8U, 1);
-            //EmguAssert.IsTrue(m2.Data != null);
+            EmguAssert.IsTrue(m2.GetData() != null);
          }
       }
 

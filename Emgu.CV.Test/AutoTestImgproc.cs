@@ -238,9 +238,11 @@ namespace Emgu.CV.Test
                new SizeF(4.0f, 6.0f),
                0.0f);
             PointF[] vertices = box.GetVertices();
-            //TODO: Find out why the following test fails. (x, y) convention changed.
-            //EmguAssert.IsTrue(vertices[0].Equals(new PointF(0.0f, 0.0f)));
-            //EmguAssert.IsTrue(vertices[1].Equals(new PointF(6.0f, 0.0f)));
+            //The order is bottom left, top left, top right, bottom right.
+            EmguAssert.IsTrue(vertices[0].Equals(new PointF(1.0f, 5.0f)));
+            EmguAssert.IsTrue(vertices[1].Equals(new PointF(1.0f, -1.0f)));
+            EmguAssert.IsTrue(vertices[2].Equals(new PointF(5.0f, -1.0f)));
+            EmguAssert.IsTrue(vertices[3].Equals(new PointF(5.0f, 5.0f)));
         }
 
         [Test]
