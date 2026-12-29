@@ -17,9 +17,6 @@ tracked on GitHub and are not repeated here.
 
 ## CI and tests
 
-- [ ] **Fix the macOS build**, which failed on the last three pushes. Two runs never got an `xcode-27`
-      runner. The third failed with MT4162: the .NET bindings need MacCatalyst 27.3, but `macos.yml`
-      selects Xcode 27.2.
 - [ ] **Run the unit tests on macOS and in a static Linux build.** Windows and Ubuntu run them, but the
       Ubuntu job uses the CUDA build, which links OpenCV dynamically. Debian runs only the BuildInfo demo.
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
