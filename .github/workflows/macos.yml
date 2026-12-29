@@ -20,7 +20,8 @@ jobs:
       with:
         submodules: true
     - name: Select Xcode 27.2
-      # The image defaults to an older Xcode 27; .NET 11's iOS pack is built for 27.2.
+      # The image defaults to an older Xcode 27; 27.2 is the baseline of .NET 11's iOS and
+      # MacCatalyst bindings (see platforms/macos/apple_tfm_version.sh).
       run: sudo xcode-select -s /Applications/Xcode_27.2.app
     - uses: actions/setup-dotnet@v6
       with:

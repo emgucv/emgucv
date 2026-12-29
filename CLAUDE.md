@@ -388,13 +388,17 @@ must use an explicit platform version that the workload still ships.
 
 | Xcode | TFM |
 |---|---|
-| 27+ | `net11.0-ios` / `net11.0-maccatalyst` |
+| 27.2+ | `net11.0-ios27.2` / `net11.0-maccatalyst27.2` |
 | 26.x | `net10.0-ios26.0` / `net10.0-maccatalyst26.0` (.NET 10 SDK only) |
 
 Every 26.x Xcode uses 26.0, not its own minor version. Each SDK pack accepts only its
 own version plus 26.0 (its `*.SupportedTargetPlatforms.props`), so a version like 26.5
 stops being valid once a newer workload is installed. CI failed this way with
 `NETSDK1140: 26.5 is not a valid TargetPlatformVersion`.
+
+For .NET 11 the version is likewise always 27.2, even with a newer Xcode or workload. 27.2 is
+.NET 11's baseline, which newer workloads keep shipping. The bare TFM follows the newest bindings
+instead, so CI broke with `MT4162` when the workload moved to 27.3 while Xcode was still 27.2.
 
 Override with `EMGU_IOS_TFM_VERSION=<ver>` (script) or `-DIOS_TFM_VERSION=<ver>` (CMake).
 Manual `dotnet build -f` commands below must use the same TFM, for example
@@ -411,11 +415,11 @@ update it by hand.
 ### MAUI Demo App (MacCatalyst)
 
 After the MacCatalyst C++ binary is built, build then launch the MAUI demo app directly on
-macOS. Use the TFM for your Xcode (see above); with Xcode 27+ it is `net11.0-maccatalyst`:
+macOS. Use the TFM for your Xcode (see above); with Xcode 27.2+ it is `net11.0-maccatalyst27.2`:
 
 ```bash
-dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-maccatalyst
-open "Emgu.CV.Example/MAUI/MauiDemoApp/bin/Debug/net11.0-maccatalyst/maccatalyst-arm64/Emgu.app"
+dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-maccatalyst27.2
+open "Emgu.CV.Example/MAUI/MauiDemoApp/bin/Debug/net11.0-maccatalyst27.2/maccatalyst-arm64/Emgu.app"
 ```
 
 Note: `-t:Run` does not work reliably for MacCatalyst — build and `open` separately instead.
@@ -432,10 +436,10 @@ does not require changing workloads or Xcode.
 After the C++ iOS binaries are built, you can build and run the MAUI demo app on an iOS simulator.
 
 Build then run on the default iOS simulator. Use the TFM for your Xcode, as in the MacCatalyst
-section; with Xcode 27+ it is `net11.0-ios`:
+section; with Xcode 27.2+ it is `net11.0-ios27.2`:
 ```bash
-dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-ios
-dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-ios -t:Run
+dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-ios27.2
+dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-ios27.2 -t:Run
 ```
 
 The project is defined in `Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj`. The solution file for iOS is at `Solution/iOS/Emgu.CV.iOS.Maui.sln`.
