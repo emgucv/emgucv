@@ -84,9 +84,6 @@ namespace Emgu.CV.Test
             }
         }
 
-        // With contours and a mask, cv::SimpleBlobDetector::detect reads past the end of the keypoints and
-        // crashes the test host. The fix belongs in the opencv submodule; see TODO.md.
-        [Ignore("Crashes the test host process until the opencv submodule has the blobdetector.cpp fix.")]
         [Test]
         public void TestSimpleBlobDetector()
         {

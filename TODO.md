@@ -6,11 +6,6 @@ tracked on GitHub and are not repeated here.
 
 ## Bugs
 
-- [ ] **`SimpleBlobDetector` crashes** when `CollectContours` is on and a mask is used. The bug is in OpenCV:
-      `detect` (`opencv/modules/features/src/blobdetector.cpp`) keeps a contour for candidates that never
-      become keypoints, so the mask filter reads past the end of the keypoints. The fix is to drop those
-      contours. It belongs in the `opencv` fork; then update the submodule and enable
-      `TestSimpleBlobDetector` in `Emgu.CV.Test/AutoTestFeatures.cs`.
 - [ ] **`Qwen25` crashes natively** when a later prompt is longer than any earlier one. `Qwen3` and
       `SmolVlm2` probably share the problem. Seen on a Windows CUDA build; it did not reproduce on Linux, so
       debug it on Windows. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
