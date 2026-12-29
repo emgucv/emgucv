@@ -72,7 +72,7 @@ namespace Emgu.CV.Test
                 {
                     AlphamatInvoke.InfoFlow(image, badTrimap, result);
                 });
-                EmguAssert.IsTrue(ex.ErrorMessage.Contains("size"));
+                EmguAssert.IsTrue(ex.ErrorMessage.Contains("size"), ex.ErrorMessage);
             }
         }
     }

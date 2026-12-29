@@ -826,6 +826,9 @@ dotnet test Emgu.CV.Test/Emgu.CV.Test.Net/Emgu.CV.Test.Net.csproj --filter "Test
 
 Test files (NUnit) are in `Emgu.CV.Test/` as `AutoTest*.cs`.
 
+When testing a `mini` or `core` native build, set `EMGU_CV_TEST_SKIP_MISSING_MODULES=1` to skip the tests that need
+OpenCV modules the build leaves out. Leave it unset for a full build, where a missing module is a real failure.
+
 After changing a native function or its C# declaration, run the interop check. It reads the source only,
 so it needs no build:
 ```bash

@@ -48,6 +48,12 @@ jobs:
         path: platforms/nuget/*.nupkg
     - name: Run BuildInfo.Console demo
       run: dotnet run --project Emgu.CV.Example/BuildInfo.Console/BuildInfo.Console.csproj
+    - name: Run Unit Test
+      run: dotnet test --blame-crash
+      working-directory: Emgu.CV.Test/Emgu.CV.Test.Net/
+      env:
+        # This job builds the mini variant. Skip the tests for the modules it leaves out.
+        EMGU_CV_TEST_SKIP_MISSING_MODULES: 1
 
   build-arm64:
     name: Debian Trixie arm64
@@ -89,3 +95,6 @@ jobs:
         path: platforms/nuget/*.nupkg
     - name: Run BuildInfo.Console demo
       run: dotnet run --project Emgu.CV.Example/BuildInfo.Console/BuildInfo.Console.csproj
+    - name: Run Unit Test
+      run: dotnet test --blame-crash
+      working-directory: Emgu.CV.Test/Emgu.CV.Test.Net/

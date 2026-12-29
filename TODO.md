@@ -17,8 +17,8 @@ tracked on GitHub and are not repeated here.
 
 ## CI and tests
 
-- [ ] **Run the unit tests on macOS and in a static Linux build.** Windows and Ubuntu run them, but the
-      Ubuntu job uses the CUDA build, which links OpenCV dynamically. Debian runs only the BuildInfo demo.
+- [ ] **Run the unit tests on macOS.** Windows, Ubuntu (CUDA, dynamic OpenCV), Debian x64 (mini, static) and
+      Debian ARM64 (full, static) run them.
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
       `-p:TestModels=true` is set.
 - [ ] **Test CUDA on a real GPU.** CI only compiles it, on Ubuntu.
