@@ -163,8 +163,12 @@ namespace Emgu.CV.Test
          double norm = CvInvoke.Norm(diff, Emgu.CV.CvEnum.NormType.C);
          EmguAssert.IsTrue(norm < epsilon);
 
+         //The product can differ from q1 by a rounding error, so don't compare for exact equality.
          Quaternions q4 = q1 * Quaternions.Empty;
-         EmguAssert.IsTrue(q4.Equals(q1));
+         EmguAssert.IsTrue(Math.Abs(q1.W - q4.W) < epsilon);
+         EmguAssert.IsTrue(Math.Abs(q1.X - q4.X) < epsilon);
+         EmguAssert.IsTrue(Math.Abs(q1.Y - q4.Y) < epsilon);
+         EmguAssert.IsTrue(Math.Abs(q1.Z - q4.Z) < epsilon);
       }
 
       [Test]
