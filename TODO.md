@@ -54,8 +54,7 @@ Found by comparing names, so check each one before starting.
 
 ## Cleanup
 
-- [ ] Decide whether to keep UWP support.
-- [ ] Decide whether to delete or port the last `.bat` scripts, which look obsolete:
+- [ ] Update the last `.bat` scripts. They are kept for now, but look out of date:
       - `platforms/windows/docker/`: pass arguments `Build_Binary.ps1` no longer accepts, and use a Visual
         Studio 2019 / OpenVINO 2021.2 image.
       - `platforms/android/docker/`: use the same Visual Studio 2019 image.
