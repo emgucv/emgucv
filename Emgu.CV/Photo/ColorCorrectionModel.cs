@@ -411,7 +411,7 @@ namespace Emgu.CV.Ccm
         internal static extern IntPtr cveColorCorrectionModelCreate3(IntPtr src, IntPtr colors, ColorCorrectionModel.ColorSpace refCs, IntPtr colored);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveColorCorrectionModelRelease(ref IntPtr ccm);
+        internal static extern void cveColorCorrectionModelRelease(ref IntPtr ccm);
 
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]

@@ -431,17 +431,6 @@ void cveWarpPerspective(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputA
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
-/*
-void cveLogPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Point2f* center, double M, int flags)
-{
-	cv::logPolar(*src, *dst, *center, M, flags);
-}
-void cveLinearPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Point2f* center, double maxRadius, int flags)
-{
-	cv::linearPolar(*src, *dst, *center, maxRadius, flags);
-}
-*/
-
 void cveRemap(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* map1, cv::_InputArray* map2, int interpolation, int borderMode, cv::Scalar* borderValue)
 {
 	try

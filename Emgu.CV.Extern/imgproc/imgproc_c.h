@@ -93,8 +93,6 @@ CVAPI(void) cveResize(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dsi
 CVAPI(void) cveWarpAffine(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* m, cv::Size* dsize, int flags, int borderMode, cv::Scalar* borderValue);
 CVAPI(void) cveWarpPerspective(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* m, cv::Size* dsize, int flags, int borderMode, cv::Scalar* borderValue);
 
-CVAPI(void) cveLogPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Point2f* center, double M, int flags);
-CVAPI(void) cveLinearPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Point2f* center, double maxRadius, int flags);
 CVAPI(void) cveRemap(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* map1, cv::_InputArray* map2, int interpolation, int borderMode, cv::Scalar* borderValue);
 CVAPI(void) cveRepeat(cv::_InputArray* src, int ny, int nx, cv::_OutputArray* dst);
 CVAPI(void) cveHoughCircles(cv::_InputArray* image, cv::_OutputArray* circles, int method, double dp, double minDist, double param1, double param2, int minRadius, int maxRadius);

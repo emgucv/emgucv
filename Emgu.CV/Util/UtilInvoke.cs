@@ -38,12 +38,6 @@ namespace Emgu.CV
         internal static extern void cveMemcpy(IntPtr dst, IntPtr src, int length);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr tbbTaskSchedulerInit();
-
-        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern void tbbTaskSchedulerRelease(ref IntPtr scheduler);
-
-        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern int zlib_compress_bound(int length);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]

@@ -37,7 +37,7 @@ namespace Emgu.CV
         }
 
         [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveImread(
+        internal static extern void cveImread(
            IntPtr filename,
            CvEnum.ImreadModes loadType,
            IntPtr result);

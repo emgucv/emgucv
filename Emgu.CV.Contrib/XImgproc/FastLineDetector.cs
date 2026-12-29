@@ -131,10 +131,10 @@ namespace Emgu.CV.XImgproc
             ref IntPtr sharedPtr);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveFastLineDetectorDetect(IntPtr fld, IntPtr image, IntPtr lines);
+        internal static extern void cveFastLineDetectorDetect(IntPtr fld, IntPtr image, IntPtr lines);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveFastLineDetectorDrawSegments(
+        internal static extern void cveFastLineDetectorDrawSegments(
             IntPtr fld,
             IntPtr image,
             IntPtr lines,

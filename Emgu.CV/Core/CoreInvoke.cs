@@ -2264,11 +2264,12 @@ namespace Emgu.CV
             using (OutputArray oaEigenVectors =
                 eigenVectors == null ? OutputArray.GetEmpty() : eigenVectors.GetOutputArray())
                 cveEigen(iaSrc, oaEigenValues, oaEigenVectors);
-                CvInvoke.CheckError();
+            CvInvoke.CheckError();
         }
 
         [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        private static extern void cveEigen(IntPtr src, IntPtr eigenValues, IntPtr eigenVectors);
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        private static extern bool cveEigen(IntPtr src, IntPtr eigenValues, IntPtr eigenVectors);
 
         /// <summary>
         /// Normalizes the input array so that it's norm or value range takes the certain value(s).

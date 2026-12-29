@@ -27,13 +27,6 @@ CVAPI(void) cveOclFinish();
 //  OclPlatformInfo
 //
 //----------------------------------------------------------------------------
-CVAPI(void) oclPlatformInfoGetProperties(
-   cv::ocl::PlatformInfo* oclPlatformInfo,
-   const char** platformVersion,
-   const char** platformName,
-   const char** platformVendor
-   );
-
 CVAPI(void) oclPlatformInfoGetVersion(cv::ocl::PlatformInfo* oclPlatformInfo, cv::String* platformVersion);
 
 CVAPI(void) oclPlatformInfoGetName(cv::ocl::PlatformInfo* oclPlatformInfo, cv::String* platformName);
