@@ -415,6 +415,16 @@ target_link_libraries(${the_target}
   ${OPENCV_LINKER_LIBS}
   ${ZLIB_LIBRARY})
 
+# On Linux, highgui links GTK, which links the system libharfbuzz.so. When the system HarfBuzz is too old
+# for OpenCV, imgproc uses OpenCV's bundled static copy instead. The linker then took some hb_* functions
+# from each, and the mismatched versions crashed putText() and getTextSize(). Link all of the bundled copy
+# before any other library, so that none of its functions come from the system one.
+if(UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN AND NOT BUILD_SHARED_LIBS AND TARGET libharfbuzz)
+  add_dependencies(${the_target} libharfbuzz)
+  target_link_options(${the_target} PRIVATE
+    "LINKER:--whole-archive,$<TARGET_FILE:libharfbuzz>,--no-whole-archive")
+endif()
+
 IF(HAVE_ONNXRUNTIME AND ONNX_LIBRARIES)
   target_link_libraries(${the_target} ${ONNX_LIBRARIES})
 ENDIF()
