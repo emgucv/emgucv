@@ -5,6 +5,7 @@ using System;
 using Emgu.CV;
 using Emgu.CV.CvEnum;
 using Emgu.CV.Hfs;
+using Emgu.CV.Util;
 
 #if VS_TEST
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -23,11 +24,27 @@ namespace Emgu.CV.Test
     [TestFixture]
     public class AutoTestHfs
     {
+        /// <summary>
+        /// When OpenCV is built with CUDA, HfsSegment needs a GPU even for the CPU functions. Skip the test without one.
+        /// </summary>
+        private static HfsSegment CreateHfsSegment(Mat image)
+        {
+            try
+            {
+                return new HfsSegment(image.Height, image.Width);
+            }
+            catch (CvException e) when (e.Message.Contains("no CUDA-capable device"))
+            {
+                Assert.Inconclusive("HfsSegment needs a GPU in a CUDA build.");
+                throw;
+            }
+        }
+
         [Test]
         public void TestHfsSegmentCpu()
         {
             using (Mat image = EmguAssert.LoadMat("lena.jpg", ImreadModes.ColorBgr))
-            using (HfsSegment hfs = new HfsSegment(image.Height, image.Width))
+            using (HfsSegment hfs = CreateHfsSegment(image))
             using (Mat segmented = hfs.PerformSegmentCpu(image, true))
             {
                 EmguAssert.IsTrue(!segmented.IsEmpty, "HfsSegment.PerformSegmentCpu output should not be empty");
@@ -39,7 +56,7 @@ namespace Emgu.CV.Test
         public void TestHfsSegmentCpuIndexMap()
         {
             using (Mat image = EmguAssert.LoadMat("lena.jpg", ImreadModes.ColorBgr))
-            using (HfsSegment hfs = new HfsSegment(image.Height, image.Width))
+            using (HfsSegment hfs = CreateHfsSegment(image))
             using (Mat indexMap = hfs.PerformSegmentCpu(image, false))
             {
                 EmguAssert.IsTrue(!indexMap.IsEmpty, "HfsSegment.PerformSegmentCpu index-map output should not be empty");
