@@ -2,13 +2,13 @@
 
 ## Supported Versions
 
-Emgu CV is actively developed on the `EMGUCV_5_0` branch. Security fixes are
-provided for the latest 5.0.x release. Older major versions (4.x and earlier)
+Emgu CV is actively developed on the `EMGUCV_5_x` branch. Security fixes are
+provided for the latest 5.x release. Older major versions (4.x and earlier)
 are no longer actively maintained and do not receive security updates.
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 5.0.x   | :white_check_mark: |
+| 5.x     | :white_check_mark: |
 | < 5.0   | :x:                |
 
 ## Reporting a Vulnerability

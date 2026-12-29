@@ -54,21 +54,12 @@ Found by comparing names, so check each one before starting.
 
 ## Cleanup
 
-- [ ] Delete `Emgu.CV.Extern/nonfree/`. It is never compiled; the live code is in `xfeatures2d/`.
-- [ ] Remove header declarations with no implementation: `cveLogPolar`, `cveLinearPolar`,
-      `oclPlatformInfoGetProperties`.
-- [ ] Remove or rewrite `TbbTaskScheduler` (`Emgu.CV/Util/`, `Emgu.CV.Extern/tbb.cpp`). It relies on
-      `tbb::task_scheduler_init`, which oneTBB removed.
-- [ ] Stop tracking the generated files `Emgu.CV/Features/MSER.g.cs` and
-      `Emgu.CV/Photo/IntelligentScissorsMB.g.cs`.
-- [ ] Fix C# signatures whose return type differs from native: `cveImread`,
-      `cveColorCorrectionModelRelease`, `cveFastLineDetectorDetect`, `cveFastLineDetectorDrawSegments`,
-      `cveEigen`.
-- [ ] Update `SECURITY.md`, which still names `EMGUCV_5_0` and 5.0.x.
-- [ ] Update `CLAUDE.md`, which still says `reg`, `bgsegm` and `xphoto` have unwrapped `*Release` functions.
 - [ ] Decide whether to keep UWP support.
-- [ ] Replace the remaining `.bat` scripts in `miscellaneous/`, `Emgu.CV.Unity/` and `platforms/` with
-      PowerShell, as was done for the Windows native builds.
+- [ ] Decide whether to delete or port the last `.bat` scripts, which look obsolete:
+      - `platforms/windows/docker/`: pass arguments `Build_Binary.ps1` no longer accepts, and use a Visual
+        Studio 2019 / OpenVINO 2021.2 image.
+      - `platforms/android/docker/`: use the same Visual Studio 2019 image.
+      - `miscellaneous/run_test_x64.bat`, `run_test_x86.bat` and `perf_compare/`: need Python 2.7.
 
 ## Planned work
 

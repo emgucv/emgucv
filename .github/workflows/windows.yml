@@ -39,7 +39,7 @@ jobs:
       run: .\Build_Binary.ps1 -Arch x86 -Build
       working-directory: ${{ github.workspace }}\platforms\windows\
     #- name: Clean up the 32-bit build
-    #  run: .\git-clean.bat --keep_binary
+    #  run: .\git-clean.ps1 -KeepBinary
     #  working-directory: ${{ github.workspace }}\miscellaneous
     - name: Build Emgu CV 64-bit native binary
       run: .\Build_Binary.ps1 -Arch x86_64 -Package -Build -Nuget
@@ -71,7 +71,7 @@ jobs:
       run: dotnet test --blame-crash
       working-directory: ${{ github.workspace }}\Emgu.CV.Test\Emgu.CV.Test.Net\
     #- name: Clean up the non-gpu build
-    #  run: .\git-clean.bat 
+    #  run: .\git-clean.ps1
     #  working-directory: ${{ github.workspace }}\miscellaneous
     #- name: Build Emgu CV 64-bit native binary with GPU
     #  run: .\Build_Binary.ps1 -Arch x86_64 -Cuda -Package -Build -Nuget

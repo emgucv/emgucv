@@ -686,8 +686,8 @@ ships **no** Emgu.CV managed source at all -- only native-plugin placeholders
 scene fails immediately with `CS0234` errors (`The type or namespace name
 'CvEnum' does not exist in the namespace 'Emgu.CV'`, etc.) until the source
 is copied in. Two shell scripts at the project root do this (run from
-`Emgu.CV.Unity/` on macOS/Linux; `copy_unity_assets.bat`/
-`copy_demo_assets.bat` are the legacy Windows equivalents):
+`Emgu.CV.Unity/` on macOS/Linux; on Windows, `copy_unity_assets.ps1`/
+`copy_demo_assets.ps1` run them through WSL):
 ```bash
 cd Emgu.CV.Unity
 ./copy_unity_assets   # Emgu.CV / Emgu.CV.Contrib / Emgu.Util / Emgu.CV.OCR / Emgu.CV.Models source
@@ -834,6 +834,7 @@ submodule in one go:
 ```bash
 ./miscellaneous/git-clean
 ```
+On Windows, run `.\miscellaneous\git-clean.ps1`; add `-KeepBinary` to keep `libs/`.
 
 The script runs `git clean -d -f -x` in each submodule (opencv, opencv_contrib,
 opencv_extra, eigen, vtk, tesseract, leptonica, depthai-core, hdf5) and finally in the repository root. It deletes
@@ -907,5 +908,5 @@ After building, native binaries land in `libs/runtimes/<rid>/native/` and are re
 - When adding a new OpenCV module wrapper: create `Emgu.CV.Extern/<module>/<module>_c.h` and `<module>_c.cpp` for the C++ side (guard all implementations with `#ifdef HAVE_OPENCV_<MODULE>` / `throw_no_<module>()` fallback); create a matching `Emgu.CV/<Module>/` folder for the C# wrappers; add `<Compile Include="$(MSBuildThisFileDirectory)<Module>\*.cs" />` to `Emgu.CV/Emgu.CV.Shared.projitems`.
 - Native functions reachable from C# that can hit `CV_Error(...)` (directly or via any OpenCV call) must wrap their body in `try { ... } CVAPI_CATCH_CV_ERRORS(returnValueOnError)` (or `CVAPI_CATCH_CV_ERRORS_VOID` for `void` functions) from `Emgu.CV.Extern/emgu_error.h`. A managed exception thrown from inside the `redirectError` callback would need to unwind across the native call frame that invoked it, which the .NET runtime treats as fatal — so the native exception must be caught locally instead, and the corresponding C# wrapper must call `CvInvoke.CheckError()` right after the P/Invoke call to raise the equivalent `CvException` safely, from managed code. This pattern has been rolled out across essentially every module (core, imgproc, video, objdetect, dnn, calib, features, face, photo, stitching, ximgproc, videoio, imgcodecs, ml, xfeatures2d, tracking, tesseract, flann, xphoto, quality, cuda, and more) — new native entry points should follow the same pattern rather than being treated as an exception. Set `EMGU_CV_DISABLE_ERROR_HANDLER=1` to exercise the fallback path used on platforms (iOS, MacCatalyst, Blazor/WASM, Unity WebGL) that never register a `redirectError` callback.
   - This applies to `*Release` functions too, not just functions that do real work — wrap them the same way (e.g. `cveMatRelease` in `Emgu.CV.Extern/core/mat_c.cpp`: `try { delete* mat; *mat = 0; } CVAPI_CATCH_CV_ERRORS_VOID`). It costs nothing (`delete` essentially never throws) and removes a crash vector if it ever did.
-  - But the managed `Dispose()`/`DisposeObject()` caller should *not* call `CvInvoke.CheckError()` after the release P/Invoke (see `Mat.DisposeObject()` in `Emgu.CV/Core/Mat.cs`, which calls `MatInvoke.cveMatRelease(ref _ptr)` with no following `CheckError()`). Throwing from `Dispose()`/a finalizer is discouraged in .NET — it can mask the real exception in a `using`/`finally` block and is especially dangerous off a finalizer thread — so any error the native side did record is deliberately left unsurfaced on the disposal path. Wrap natively for crash-safety; stay silent managed-side for correct disposal semantics. Several modules (`reg`, `bgsegm`, `xphoto`, and others) still have `*Release` functions missing the native wrapping — this is an oversight to fix, not a precedent to follow.
+  - But the managed `Dispose()`/`DisposeObject()` caller should *not* call `CvInvoke.CheckError()` after the release P/Invoke (see `Mat.DisposeObject()` in `Emgu.CV/Core/Mat.cs`, which calls `MatInvoke.cveMatRelease(ref _ptr)` with no following `CheckError()`). Throwing from `Dispose()`/a finalizer is discouraged in .NET — it can mask the real exception in a `using`/`finally` block and is especially dangerous off a finalizer thread — so any error the native side did record is deliberately left unsurfaced on the disposal path. Wrap natively for crash-safety; stay silent managed-side for correct disposal semantics.
 - Root `CMakeLists.txt` and `Emgu.CV.Extern/CMakeLists.txt` are thin entry points: most of their logic lives in included `cmake/*.cmake` files (e.g. `cmake/PlatformDetection.cmake`, `cmake/NugetIds.cmake` at the root; `Emgu.CV.Extern/cmake/PropertyInvocations.cmake`, `Emgu.CV.Extern/cmake/BuildCvExternTarget.cmake` under Extern). `include()` doesn't create a new variable scope or change `CMAKE_CURRENT_SOURCE_DIR`, so these behave identically to inline code — look there first before assuming logic is missing.
