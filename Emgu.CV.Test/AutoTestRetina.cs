@@ -107,11 +107,27 @@ namespace Emgu.CV.Test
                 using (Mat resultDark = new Mat(result, new Rectangle(0, 0, 80, 120)))
                 using (Mat resultBright = new Mat(result, new Rectangle(80, 0, 80, 120)))
                 {
-                    //The output used to be black when it did not crash.
+                    //Tone mapping must brighten the dark half and keep it darker than the bright one.
                     double darkMean = CvInvoke.Mean(resultDark).V0;
                     double brightMean = CvInvoke.Mean(resultBright).V0;
-                    EmguAssert.IsTrue(darkMean > 5);
+                    EmguAssert.IsTrue(darkMean > 20);
                     EmguAssert.IsTrue(brightMean > darkMean);
+
+                    //Using the same object again must give the same result.
+                    using (Mat again = new Mat())
+                    {
+                        tm.ApplyFastToneMapping(image, again);
+                        EmguAssert.IsTrue(CvInvoke.Norm(result, again, NormType.C) == 0);
+                    }
+
+                    //A smaller mean luminance factor makes the effect stronger.
+                    using (Mat stronger = new Mat())
+                    {
+                        tm.Setup(3.0f, 1.0f, 0.2f);
+                        tm.ApplyFastToneMapping(image, stronger);
+                        using (Mat roi = new Mat(stronger, new Rectangle(0, 0, 80, 120)))
+                            EmguAssert.IsTrue(CvInvoke.Mean(roi).V0 > darkMean + 20);
+                    }
                 }
             }
         }
