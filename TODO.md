@@ -10,15 +10,12 @@ tracked on GitHub and are not repeated here.
       `SmolVlm2` probably share the problem. Seen on a Windows CUDA build; it did not reproduce on Linux, so
       debug it on Windows. See `Emgu.CV.Models/Dnn/Qwen25_KnownIssues.md`.
 
-- [ ] **`RetinaFastToneMapping` barely changes the image.** OpenCV's `updateCompressionParameter()`
-      (`opencv_contrib/modules/bioinspired/src/basicretinafilter.hpp`) multiplies the mean luminance by
-      `_v0`, which already includes the maximum input value, so the adaptation is about 250 times too weak.
-      `Retina` uses the same function, so check both before changing it.
+- [ ] **OpenCV's `Retina::applyFastToneMapping()` ignores its own compression parameters**, the bug that is
+      fixed in `RetinaFastToneMapping`. The same fix made its gray output almost flat, so it needs more work.
+      Emgu CV doesn't expose this function.
 
 ## CI and tests
 
-- [ ] **Run the unit tests on macOS.** Windows, Ubuntu (CUDA, dynamic OpenCV), Debian x64 (mini, static) and
-      Debian ARM64 (full, static) run them.
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
       `-p:TestModels=true` is set.
 - [ ] **Test CUDA on a real GPU.** CI only compiles it, on Ubuntu.

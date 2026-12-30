@@ -40,6 +40,16 @@ namespace Emgu.CV.Test
       }
 #endif
 
+        /// <summary>
+        /// Skip the test if it runs on macOS and the video can't be opened. OpenCV uses AVFoundation there instead of
+        /// FFmpeg, which may not support the test video. On the other platforms this is a real failure.
+        /// </summary>
+        public static void SkipIfVideoNotSupported(VideoCapture capture)
+        {
+            if (Emgu.Util.Platform.OperationSystem == Emgu.Util.Platform.OS.MacOS && !capture.IsOpened)
+                Assert.Inconclusive("The test video can't be opened on macOS.");
+        }
+
         public static string[] ReadAllLines(String fileName)
         {
             string f = GetFile(fileName);

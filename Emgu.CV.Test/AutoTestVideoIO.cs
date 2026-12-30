@@ -346,16 +346,19 @@ namespace Emgu.CV.Test
         public void TestCaptureFromFile()
         {
             using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("tree.avi")))
-            using (VideoWriter writer = new VideoWriter("tree_invert.avi", 10, new Size(capture.Width, capture.Height), true))
             {
-                int maxCount = 10;
-                Mat img = new Mat();
-                while (capture.Grab() && maxCount > 0)
+                EmguAssert.SkipIfVideoNotSupported(capture);
+                using (VideoWriter writer = new VideoWriter("tree_invert.avi", 10, new Size(capture.Width, capture.Height), true))
                 {
-                    capture.Retrieve(img);
-                    CvInvoke.BitwiseNot(img, img);
-                    writer.Write(img);
-                    maxCount--;
+                    int maxCount = 10;
+                    Mat img = new Mat();
+                    while (capture.Grab() && maxCount > 0)
+                    {
+                        capture.Retrieve(img);
+                        CvInvoke.BitwiseNot(img, img);
+                        writer.Write(img);
+                        maxCount--;
+                    }
                 }
             }
         }
@@ -552,6 +555,7 @@ namespace Emgu.CV.Test
             using (Emgu.CV.VideoStab.OnePassStabilizer stabilizer = new Emgu.CV.VideoStab.OnePassStabilizer(framesource))
             using (Mat frame = new Mat())
             {
+                EmguAssert.SkipIfVideoNotSupported(capture);
                 stabilizer.SetMotionFilter(motionFilter);
                 int frameCount = 0;
                 while (stabilizer.NextFrame(frame))
@@ -601,6 +605,7 @@ namespace Emgu.CV.Test
             using (var stabilizer = new OnePassStabilizer(framesource))
             using (Mat frame = new Mat())
             {
+                EmguAssert.SkipIfVideoNotSupported(capture);
                 stabilizer.SetMotionEstimator(estimator);
                 int frameCount = 0;
                 while (stabilizer.NextFrame(frame))

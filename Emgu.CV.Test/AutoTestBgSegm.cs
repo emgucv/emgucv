@@ -28,6 +28,7 @@ namespace Emgu.CV.Test
             using (Mat frame = new Mat())
             using (Mat fgMask = new Mat())
             {
+                EmguAssert.SkipIfVideoNotSupported(capture);
                 int frameCount = 0;
                 while (capture.Grab())
                 {

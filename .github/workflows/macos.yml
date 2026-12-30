@@ -54,6 +54,14 @@ jobs:
         path: ${{ github.workspace }}/platforms/macos/build_arm64/*.zip
     - name: Run BuildInfo.Console demo
       run: dotnet run --project Emgu.CV.Example/BuildInfo.Console/BuildInfo.Console.csproj -p:EmguCVSkipMobileTargets=true
+    - name: Run Unit Test
+      # A failure is reported by the last step, so that the mobile builds still run. Run the tests here
+      # because those builds regenerate source files that the tests are compiled from.
+      id: unit_test
+      continue-on-error: true
+      timeout-minutes: 30
+      run: dotnet test --blame-crash -p:EmguCVSkipMobileTargets=true
+      working-directory: ./Emgu.CV.Test/Emgu.CV.Test.Net/
     - name: Build Emgu CV MacCatalyst native binary and package
       run: ./build_catalyst.sh arm64
       working-directory: ./platforms/ios/
@@ -86,3 +94,8 @@ jobs:
         path: ${{ github.workspace }}/platforms/nuget/*.nupkg
     - name: Build Android MAUI demo app
       run: dotnet build Emgu.CV.Example/MAUI/MauiDemoApp/MauiDemoApp.csproj -f net11.0-android
+    - name: Check the unit test result
+      if: ${{ !cancelled() && steps.unit_test.outcome == 'failure' }}
+      run: |
+        echo "::error::The unit tests failed. See the 'Run Unit Test' step."
+        exit 1
