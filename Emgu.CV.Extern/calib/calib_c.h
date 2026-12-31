@@ -174,6 +174,13 @@ CVAPI(void) cveCalibrateHandEye(cv::_InputArray* R_gripper2base, cv::_InputArray
 	cv::_OutputArray* R_cam2gripper, cv::_OutputArray* t_cam2gripper,
 	int method);
 
+CVAPI(void) cveCalibrateRobotWorldHandEye(
+	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
+	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,
+	cv::_OutputArray* R_base2world, cv::_OutputArray* t_base2world,
+	cv::_OutputArray* R_gripper2cam, cv::_OutputArray* t_gripper2cam,
+	int method);
+
 CVAPI(void) cveRodrigues(cv::_InputArray* src, cv::_OutputArray* dst, cv::_OutputArray* jacobian);
 
 CVAPI(void) cveFindHomography(cv::_InputArray* srcPoints, cv::_InputArray* dstPoints, cv::_OutputArray* dst, int method, double ransacReprojThreshold, cv::_OutputArray* mask);

@@ -564,6 +564,29 @@ void cveCalibrateHandEye(
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveCalibrateRobotWorldHandEye(
+	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
+	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,
+	cv::_OutputArray* R_base2world, cv::_OutputArray* t_base2world,
+	cv::_OutputArray* R_gripper2cam, cv::_OutputArray* t_gripper2cam,
+	int method)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		cv::calibrateRobotWorldHandEye(
+			*R_world2cam, *t_world2cam,
+			*R_base2gripper, *t_base2gripper,
+			*R_base2world, *t_base2world,
+			*R_gripper2cam, *t_gripper2cam,
+			static_cast<cv::RobotWorldHandEyeCalibrationMethod>(method));
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
 void cveRodrigues(cv::_InputArray* src, cv::_OutputArray* dst, cv::_OutputArray* jacobian)
 {
 	try

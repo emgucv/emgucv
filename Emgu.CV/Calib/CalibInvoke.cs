@@ -80,6 +80,80 @@ namespace Emgu.CV
             IntPtr tCam2gripper,
             CvEnum.HandEyeCalibrationMethod method);
 
+        /// <summary>
+        /// Computes Robot-World/Hand-Eye calibration. It finds the transformation from the robot base to the world (calibration target) frame,
+        /// and the one from the gripper to the camera frame. At least 3 poses are required.
+        /// </summary>
+        /// <param name="rWorld2cam">
+        /// Rotation part of the transformations from the world frame to the camera frame, one for each pose.
+        /// This is a vector (vector&lt;Mat&gt;) of 3x3 rotation matrices or 3x1 rotation vectors.
+        /// </param>
+        /// <param name="tWorld2cam">
+        /// Translation part of the transformations from the world frame to the camera frame, one for each pose.
+        /// This is a vector (vector&lt;Mat&gt;) of 3x1 translation vectors.
+        /// </param>
+        /// <param name="rBase2gripper">
+        /// Rotation part of the transformations from the robot base frame to the gripper frame, one for each pose.
+        /// This is a vector (vector&lt;Mat&gt;) of 3x3 rotation matrices or 3x1 rotation vectors.
+        /// </param>
+        /// <param name="tBase2gripper">
+        /// Translation part of the transformations from the robot base frame to the gripper frame, one for each pose.
+        /// This is a vector (vector&lt;Mat&gt;) of 3x1 translation vectors.
+        /// </param>
+        /// <param name="rBase2world">Estimated 3x3 rotation part of the transformation from the robot base frame to the world frame.</param>
+        /// <param name="tBase2world">Estimated 3x1 translation part of the transformation from the robot base frame to the world frame.</param>
+        /// <param name="rGripper2cam">Estimated 3x3 rotation part of the transformation from the gripper frame to the camera frame.</param>
+        /// <param name="tGripper2cam">Estimated 3x1 translation part of the transformation from the gripper frame to the camera frame.</param>
+        /// <param name="method">One of the implemented Robot-World/Hand-Eye calibration methods</param>
+        /// <remarks>
+        /// <see cref="CalibrateHandEye"/> takes the opposite direction for the robot poses (gripper to base) and returns the camera to gripper transformation.
+        /// </remarks>
+        public static void CalibrateRobotWorldHandEye(
+            IInputArrayOfArrays rWorld2cam,
+            IInputArrayOfArrays tWorld2cam,
+            IInputArrayOfArrays rBase2gripper,
+            IInputArrayOfArrays tBase2gripper,
+            IOutputArray rBase2world,
+            IOutputArray tBase2world,
+            IOutputArray rGripper2cam,
+            IOutputArray tGripper2cam,
+            CvEnum.RobotWorldHandEyeCalibrationMethod method = CvEnum.RobotWorldHandEyeCalibrationMethod.Shah)
+        {
+            using (InputArray iaRWorld2cam = rWorld2cam.GetInputArray())
+            using (InputArray iaTWorld2cam = tWorld2cam.GetInputArray())
+            using (InputArray iaRBase2gripper = rBase2gripper.GetInputArray())
+            using (InputArray iaTBase2gripper = tBase2gripper.GetInputArray())
+            using (OutputArray oaRBase2world = rBase2world.GetOutputArray())
+            using (OutputArray oaTBase2world = tBase2world.GetOutputArray())
+            using (OutputArray oaRGripper2cam = rGripper2cam.GetOutputArray())
+            using (OutputArray oaTGripper2cam = tGripper2cam.GetOutputArray())
+            {
+                cveCalibrateRobotWorldHandEye(
+                    iaRWorld2cam,
+                    iaTWorld2cam,
+                    iaRBase2gripper,
+                    iaTBase2gripper,
+                    oaRBase2world,
+                    oaTBase2world,
+                    oaRGripper2cam,
+                    oaTGripper2cam,
+                    method);
+            }
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveCalibrateRobotWorldHandEye(
+            IntPtr rWorld2cam,
+            IntPtr tWorld2cam,
+            IntPtr rBase2gripper,
+            IntPtr tBase2gripper,
+            IntPtr rBase2world,
+            IntPtr tBase2world,
+            IntPtr rGripper2cam,
+            IntPtr tGripper2cam,
+            CvEnum.RobotWorldHandEyeCalibrationMethod method);
+
         #region Epipolar Geometry, Stereo Correspondence
 
         /// <summary>

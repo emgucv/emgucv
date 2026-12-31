@@ -80,7 +80,7 @@ namespace Emgu.CV.Test
             using (VectorOfMat translations = new VectorOfMat())
             {
                 Mat calMat = CvInvoke.InitCameraMatrix2D(ptsVec, imgPtsVec, chessboardImage.Size, 0);
-                //Matrix<double> calMatF = new Matrix<double>(calMat.Rows, calMat.Cols, calMat.NumberOfChannels);
+                //Mat calMatF = new Mat(calMat.Rows, calMat.Cols, calMat.NumberOfChannels);
                 //calMat.CopyTo(calMatF);
                 double error = CvInvoke.CalibrateCamera(ptsVec, imgPtsVec, chessboardImage.Size, cameraMatrix,
                     distortionCoeff,
@@ -136,7 +136,7 @@ namespace Emgu.CV.Test
             using (VectorOfMat translations = new VectorOfMat())
             {
                 Mat calMat = CvInvoke.InitCameraMatrix2D(ptsVec, imgPtsVec, chessboardImage.Size, 0);
-                //Matrix<double> calMatF = new Matrix<double>(calMat.Rows, calMat.Cols, calMat.NumberOfChannels);
+                //Mat calMatF = new Mat(calMat.Rows, calMat.Cols, calMat.NumberOfChannels);
                 //calMat.CopyTo(calMatF);
                 double error = CvInvoke.CalibrateCamera(ptsVec, imgPtsVec, chessboardImage.Size, cameraMatrix,
                     distortionCoeff,
@@ -325,6 +325,167 @@ namespace Emgu.CV.Test
                     EmguAssert.IsTrue(Math.Abs(rv[0] - 0.1) < 1e-3 && Math.Abs(rv[1] + 0.2) < 1e-3 && Math.Abs(rv[2] - 0.05) < 1e-3, "rvec mismatch");
                     EmguAssert.IsTrue(Math.Abs(tv[0] - 0.05) < 1e-3 && Math.Abs(tv[1] + 0.1) < 1e-3 && Math.Abs(tv[2] - 1.5) < 1e-3, "tvec mismatch");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Create a 4x4 transformation from a rotation vector and a translation.
+        /// </summary>
+        private static Mat CreateTransform(double rx, double ry, double rz, double tx, double ty, double tz)
+        {
+            Mat result = new Mat(4, 4, DepthType.Cv64F, 1);
+            CvInvoke.SetIdentity(result, new MCvScalar(1));
+            using (Mat rvec = new Mat(3, 1, DepthType.Cv64F, 1))
+            using (Mat tvec = new Mat(3, 1, DepthType.Cv64F, 1))
+            using (Mat r = new Mat(result, new Rectangle(0, 0, 3, 3)))
+            using (Mat t = new Mat(result, new Rectangle(3, 0, 1, 3)))
+            {
+                rvec.SetTo(new double[] { rx, ry, rz });
+                tvec.SetTo(new double[] { tx, ty, tz });
+                CvInvoke.Rodrigues(rvec, r);
+                tvec.CopyTo(t);
+            }
+            return result;
+        }
+
+        private static Mat InvertTransform(Mat transform)
+        {
+            Mat result = new Mat();
+            CvInvoke.Invert(transform, result, DecompMethod.LU);
+            return result;
+        }
+
+        private static Mat MultiplyTransform(Mat a, Mat b)
+        {
+            Mat result = new Mat();
+            CvInvoke.Gemm(a, b, 1, null, 0, result);
+            return result;
+        }
+
+        private static void PushTransform(Mat transform, bool rotationVector, VectorOfMat rotations, VectorOfMat translations)
+        {
+            using (Mat r = new Mat(transform, new Rectangle(0, 0, 3, 3)))
+            using (Mat t = new Mat(transform, new Rectangle(3, 0, 1, 3)))
+            using (Mat rotation = new Mat())
+            using (Mat translation = t.Clone())
+            {
+                if (rotationVector)
+                    CvInvoke.Rodrigues(r, rotation);
+                else
+                    r.CopyTo(rotation);
+                rotations.Push(rotation);
+                translations.Push(translation);
+            }
+        }
+
+        private static void CheckTransform(Mat expected, Mat rotation, Mat translation, String name)
+        {
+            using (Mat r = new Mat(expected, new Rectangle(0, 0, 3, 3)))
+            using (Mat t = new Mat(expected, new Rectangle(3, 0, 1, 3)))
+            {
+                EmguAssert.AreEqual(new Size(3, 3), rotation.Size, name + " rotation has the wrong size");
+                EmguAssert.AreEqual(new Size(1, 3), translation.Size, name + " translation has the wrong size");
+                EmguAssert.IsTrue(CvInvoke.Norm(r, rotation, NormType.C) < 1e-6, name + " rotation mismatch");
+                EmguAssert.IsTrue(CvInvoke.Norm(t, translation, NormType.C) < 1e-6, name + " translation mismatch");
+            }
+        }
+
+        /// <summary>
+        /// Create noise free poses of a robot with a camera on its gripper, from known base to world and gripper to camera transformations.
+        /// </summary>
+        private static void CreateRobotPoses(
+            Mat base2world, Mat gripper2cam, int count,
+            List<Mat> world2cam, List<Mat> base2gripper)
+        {
+            Random random = new Random(12345);
+            Func<double, double> next = range => (random.NextDouble() * 2 - 1) * range;
+            using (Mat world2base = InvertTransform(base2world))
+                for (int i = 0; i < count; i++)
+                {
+                    Mat pose = CreateTransform(next(1.2), next(1.2), next(1.2), next(0.5), next(0.5), next(0.5));
+                    base2gripper.Add(pose);
+                    using (Mat world2gripper = MultiplyTransform(pose, world2base))
+                        world2cam.Add(MultiplyTransform(gripper2cam, world2gripper));
+                }
+        }
+
+        [Test]
+        public void TestCalibrateRobotWorldHandEye(
+            [Values] RobotWorldHandEyeCalibrationMethod method,
+            [Values(false, true)] bool rotationVector)
+        {
+            using (Mat base2world = CreateTransform(0.3, -0.5, 0.8, 0.6, -0.4, 0.2))
+            using (Mat gripper2cam = CreateTransform(-0.2, 0.1, 1.4, 0.05, -0.03, 0.12))
+            using (VectorOfMat rWorld2cam = new VectorOfMat())
+            using (VectorOfMat tWorld2cam = new VectorOfMat())
+            using (VectorOfMat rBase2gripper = new VectorOfMat())
+            using (VectorOfMat tBase2gripper = new VectorOfMat())
+            using (Mat rBase2world = new Mat())
+            using (Mat tBase2world = new Mat())
+            using (Mat rGripper2cam = new Mat())
+            using (Mat tGripper2cam = new Mat())
+            {
+                List<Mat> world2cam = new List<Mat>();
+                List<Mat> base2gripper = new List<Mat>();
+                CreateRobotPoses(base2world, gripper2cam, 12, world2cam, base2gripper);
+                for (int i = 0; i < world2cam.Count; i++)
+                {
+                    PushTransform(world2cam[i], rotationVector, rWorld2cam, tWorld2cam);
+                    PushTransform(base2gripper[i], rotationVector, rBase2gripper, tBase2gripper);
+                }
+
+                CvInvoke.CalibrateRobotWorldHandEye(
+                    rWorld2cam, tWorld2cam, rBase2gripper, tBase2gripper,
+                    rBase2world, tBase2world, rGripper2cam, tGripper2cam, method);
+
+                CheckTransform(base2world, rBase2world, tBase2world, "Base to world");
+                CheckTransform(gripper2cam, rGripper2cam, tGripper2cam, "Gripper to camera");
+            }
+        }
+
+        [Test]
+        public void TestCalibrateRobotWorldHandEyeTooFewPoses()
+        {
+            using (Mat identity = CreateTransform(0, 0, 0, 0, 0, 0))
+            using (VectorOfMat r = new VectorOfMat())
+            using (VectorOfMat t = new VectorOfMat())
+            using (Mat result = new Mat())
+            {
+                PushTransform(identity, false, r, t);
+                PushTransform(identity, false, r, t);
+                CvException e = Assert.Throws<CvException>(
+                    () => CvInvoke.CalibrateRobotWorldHandEye(r, t, r, t, result, result, result, result));
+                EmguAssert.IsTrue(e.Message.Contains("At least 3 measurements"), e.Message);
+            }
+        }
+
+        [Test]
+        public void TestCalibrateHandEye([Values] HandEyeCalibrationMethod method)
+        {
+            using (Mat base2world = CreateTransform(0.3, -0.5, 0.8, 0.6, -0.4, 0.2))
+            using (Mat gripper2cam = CreateTransform(-0.2, 0.1, 1.4, 0.05, -0.03, 0.12))
+            using (Mat cam2gripper = InvertTransform(gripper2cam))
+            using (VectorOfMat rGripper2base = new VectorOfMat())
+            using (VectorOfMat tGripper2base = new VectorOfMat())
+            using (VectorOfMat rTarget2cam = new VectorOfMat())
+            using (VectorOfMat tTarget2cam = new VectorOfMat())
+            using (Mat rCam2gripper = new Mat())
+            using (Mat tCam2gripper = new Mat())
+            {
+                List<Mat> world2cam = new List<Mat>();
+                List<Mat> base2gripper = new List<Mat>();
+                CreateRobotPoses(base2world, gripper2cam, 12, world2cam, base2gripper);
+                for (int i = 0; i < world2cam.Count; i++)
+                {
+                    PushTransform(world2cam[i], false, rTarget2cam, tTarget2cam);
+                    using (Mat gripper2base = InvertTransform(base2gripper[i]))
+                        PushTransform(gripper2base, false, rGripper2base, tGripper2base);
+                }
+
+                CvInvoke.CalibrateHandEye(
+                    rGripper2base, tGripper2base, rTarget2cam, tTarget2cam, rCam2gripper, tCam2gripper, method);
+
+                CheckTransform(cam2gripper, rCam2gripper, tCam2gripper, "Camera to gripper");
             }
         }
     }
