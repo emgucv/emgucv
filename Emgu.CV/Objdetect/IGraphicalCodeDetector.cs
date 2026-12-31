@@ -159,8 +159,7 @@ namespace Emgu.CV
             using (VectorOfPointF points = new VectorOfPointF())
             using (VectorOfCvString decodedInfo = new VectorOfCvString())
             using (InputArray iaImg = img.GetInputArray())
-            using (OutputArray oaPoints = 
-                   (points == null? OutputArray.GetEmpty() : points.GetOutputArray()))
+            using (OutputArray oaPoints = points.GetOutputArray())
             using (OutputArray oaStraightCode =
                    (straightCode == null ? OutputArray.GetEmpty() : straightCode.GetOutputArray()))
             {

@@ -547,7 +547,7 @@ namespace Emgu.CV
         /// <param name="objectPoints">The array of object points, 3xN or Nx3, where N is the number of points in the view</param>
         /// <param name="imagePoints">The array of corresponding image points, 2xN or Nx2, where N is the number of points in the view</param>
         /// <param name="intrinsicMatrix">The camera matrix (A) [fx 0 cx; 0 fy cy; 0 0 1]. </param>
-        /// <param name="distortionCoeffs">The vector of distortion coefficients, 4x1 or 1x4 [k1, k2, p1, p2]. If it is IntPtr.Zero, all distortion coefficients are considered 0's.</param>
+        /// <param name="distortionCoeffs">The vector of distortion coefficients, 4x1 or 1x4 [k1, k2, k3, k4]. If it is null, all distortion coefficients are considered 0's.</param>
         /// <param name="rotationVector">The output 3x1 or 1x3 rotation vector (compact representation of a rotation matrix, see cvRodrigues2). </param>
         /// <param name="translationVector">The output 3x1 or 1x3 translation vector</param>
         /// <param name="useExtrinsicGuess">Use the input rotation and translation parameters as a guess</param>
@@ -569,7 +569,7 @@ namespace Emgu.CV
             using (InputArray iaObjectPoints = objectPoints.GetInputArray())
             using (InputArray iaImagePoints = imagePoints.GetInputArray())
             using (InputArray iaIntrisicMatrix = intrinsicMatrix.GetInputArray())
-            using (InputArray iaDistortionCoeffs = distortionCoeffs.GetInputArray())
+            using (InputArray iaDistortionCoeffs = distortionCoeffs == null ? InputArray.GetEmpty() : distortionCoeffs.GetInputArray())
             using (OutputArray oaRotationVector = rotationVector.GetOutputArray())
             using (OutputArray oaTranslationVector = translationVector.GetOutputArray())
             {
@@ -594,7 +594,7 @@ namespace Emgu.CV
         /// <param name="objectPoints">Array of object points in the object coordinate space, 3xN/Nx3 1-channel or 1xN/Nx1 3-channel, where N is the number of points. VectorOfPoint3D32f can be also passed here.</param>
         /// <param name="imagePoints">Array of corresponding image points, 2xN/Nx2 1-channel or 1xN/Nx1 2-channel, where N is the number of points. VectorOfPointF can be also passed here.</param>
         /// <param name="cameraMatrix">Input camera matrix</param>
-        /// <param name="distCoeffs">Input vector of distortion coefficients of 4, 5, 8 or 12 elements. If the vector is null/empty, the zero distortion coefficients are assumed.</param>
+        /// <param name="distCoeffs">Input vector of distortion coefficients of 4 elements. If the vector is null/empty, the zero distortion coefficients are assumed.</param>
         /// <param name="rvec">Output rotation vector </param>
         /// <param name="tvec">Output translation vector.</param>
         /// <param name="useExtrinsicGuess">If true, the function uses the provided rvec and tvec values as initial approximations of the rotation and translation vectors, respectively, and further optimizes them.</param>
@@ -641,7 +641,7 @@ namespace Emgu.CV
         /// <param name="objectPoints">Array of object points in the object coordinate space, 3xN/Nx3 1-channel or 1xN/Nx1 3-channel, where N is the number of points. VectorOfPoint3D32f can be also passed here.</param>
         /// <param name="imagePoints">Array of corresponding image points, 2xN/Nx2 1-channel or 1xN/Nx1 2-channel, where N is the number of points. VectorOfPointF can be also passed here.</param>
         /// <param name="cameraMatrix">Input camera matrix</param>
-        /// <param name="distCoeffs">Input vector of distortion coefficients of 4, 5, 8 or 12 elements. If the vector is null/empty, the zero distortion coefficients are assumed.</param>
+        /// <param name="distCoeffs">Input vector of distortion coefficients of 4 elements. If the vector is null/empty, the zero distortion coefficients are assumed.</param>
         /// <param name="rvec">Output rotation vector </param>
         /// <param name="tvec">Output translation vector.</param>
         /// <param name="useExtrinsicGuess">If true, the function uses the provided rvec and tvec values as initial approximations of the rotation and translation vectors, respectively, and further optimizes them.</param>

@@ -98,5 +98,25 @@ namespace Emgu.CV.Test
             board.GenerateImage(imageSize, boardImage, margins, borderBits);
             CvInvoke.Imwrite("board.png", boardImage);
         }
+
+        [Test]
+        public void TestDrawDetectedDiamondsWithoutIds()
+        {
+            using (Mat image = new Mat(200, 200, DepthType.Cv8U, 3))
+            using (VectorOfPointF corners = new VectorOfPointF(new PointF[] {
+                new PointF(50, 50), new PointF(150, 50), new PointF(150, 150), new PointF(50, 150) }))
+            using (VectorOfVectorOfPointF diamonds = new VectorOfVectorOfPointF())
+            {
+                image.SetTo(new MCvScalar());
+                diamonds.Push(corners);
+                //The native code used to crash if the ids were left out.
+                ArucoInvoke.DrawDetectedDiamonds(image, diamonds, null, new MCvScalar(0, 0, 255));
+                using (Mat gray = new Mat())
+                {
+                    CvInvoke.CvtColor(image, gray, ColorConversion.Bgr2Gray);
+                    EmguAssert.IsTrue(CvInvoke.CountNonZero(gray) >= 390, "The outline of the diamond should be drawn");
+                }
+            }
+        }
     }
 }

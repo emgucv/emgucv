@@ -486,11 +486,13 @@ bool cveFisheyeSolvePnP(
 	try
 	{
 	#ifdef HAVE_OPENCV_CALIB
+		//OpenCV requires 4 coefficients for a fisheye camera
+		cv::Mat noDistortion = cv::Mat::zeros(4, 1, CV_64F);
 		return cv::fisheye::solvePnP(
 			*objectPoints, 
 			*imagePoints, 
 			*cameraMatrix, 
-			*distCoeffs, 
+			distCoeffs ? *distCoeffs : static_cast<cv::InputArray>(noDistortion),
 			*rvec, 
 			*tvec, 
 			useExtrinsicGuess, 
@@ -521,18 +523,20 @@ bool cveFisheyeSolvePnPRansac(
 	try
 	{
 	#ifdef HAVE_OPENCV_CALIB
+		//OpenCV requires 4 coefficients for a fisheye camera
+		cv::Mat noDistortion = cv::Mat::zeros(4, 1, CV_64F);
 		return cv::fisheye::solvePnPRansac(
 			*opoints,
 			*ipoints,
 			*cameraMatrix,
-			*distCoeffs,
+			distCoeffs ? *distCoeffs : static_cast<cv::InputArray>(noDistortion),
 			*rvec,
 			*tvec,
 			useExtrinsicGuess,
 			iterationsCount,
 			reprojectionError,
 			confidence,
-			*inliers,
+			inliers ? *inliers : static_cast<cv::OutputArray>(cv::noArray()),
 			flags,
 			*criteria
 			);
@@ -780,7 +784,7 @@ int cveSolveP3P(cv::_InputArray* objectPoints, cv::_InputArray* imagePoints, cv:
 	try
 	{
 	#ifdef HAVE_OPENCV_CALIB
-		return cv::solveP3P(*objectPoints, *imagePoints, *cameraMatrix, *distCoeffs, *rvecs, *tvecs, flags);
+		return cv::solveP3P(*objectPoints, *imagePoints, *cameraMatrix, distCoeffs ? *distCoeffs : static_cast<cv::InputArray>(cv::noArray()), *rvecs, *tvecs, flags);
 	#else
 		throw_no_calib();
 	#endif

@@ -1310,7 +1310,7 @@ void cveTriangleRasterize(
 		cv::triangleRasterize(
 			*vertices,
 			*indices,
-			*colors,
+			colors ? *colors : static_cast<cv::InputArray>(cv::noArray()),
 			*colorBuf,
 			*depthBuf,
 			*world2cam,
@@ -1373,7 +1373,7 @@ void cveTriangleRasterizeColor(
 		cv::triangleRasterizeColor(
 			*vertices,
 			*indices,
-			*colors,
+			colors ? *colors : static_cast<cv::InputArray>(cv::noArray()),
 			*colorBuf,
 			*world2cam,
 			fovY,

@@ -645,5 +645,67 @@ namespace Emgu.CV.Test
                 CheckTransform(camera1ToCamera2, r, t, "Camera 1 to camera 2", 1e-3);
             }
         }
+
+        //Leaving out the distortion or the inliers used to crash.
+        [Test]
+        public void TestFisheyeSolvePnPOptionalArguments([Values(false, true)] bool distortion)
+        {
+            MCvPoint3D32f[] points = CalcChessboardCorners(new Size(9, 6), 0.1f);
+            using (Mat k = CreateMat(3, 3, 600, 0, 320, 0, 600, 240, 0, 0, 1))
+            using (Mat noDistortion = CreateMat(4, 1, 0, 0, 0, 0))
+            using (Mat d = distortion ? CreateMat(4, 1, 0.02, -0.01, 0.003, -0.001) : null)
+            using (Mat pose = CreateTransform(0.2, -0.3, 0.1, -0.4, -0.2, 2))
+            using (VectorOfVectorOfPoint3D32F objectPoints = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints = new VectorOfVectorOfPointF())
+            using (Mat rvec = new Mat())
+            using (Mat tvec = new Mat())
+            using (Mat rotation = new Mat())
+            {
+                ProjectView(points, pose, k, d ?? noDistortion, CameraModel.Fisheye, objectPoints, imagePoints);
+                using (VectorOfPoint3D32F op = objectPoints[0])
+                using (VectorOfPointF ip = imagePoints[0])
+                {
+                    EmguAssert.IsTrue(Fisheye.SolvePnPRansac(op, ip, k, d, rvec, tvec), "SolvePnPRansac failed");
+                    CvInvoke.Rodrigues(rvec, rotation);
+                    CheckTransform(pose, rotation, tvec, "SolvePnPRansac", 1e-3);
+
+                    EmguAssert.IsTrue(
+                        Fisheye.SolvePnP(op, ip, k, d, rvec, tvec, false, SolvePnpMethod.Iterative, new MCvTermCriteria(10, 1e-8)),
+                        "SolvePnP failed");
+                    CvInvoke.Rodrigues(rvec, rotation);
+                    CheckTransform(pose, rotation, tvec, "SolvePnP", 1e-3);
+                }
+            }
+        }
+
+        [Test]
+        public void TestSolveP3PNoDistortion([Values(SolvePnpMethod.P3P, SolvePnpMethod.AP3P)] SolvePnpMethod method)
+        {
+            MCvPoint3D32f[] points =
+            {
+                new MCvPoint3D32f(0, 0, 0), new MCvPoint3D32f(0.5f, 0.1f, 0), new MCvPoint3D32f(0.1f, 0.4f, 0.1f)
+            };
+            using (Mat k = CreateMat(3, 3, 600, 0, 320, 0, 600, 240, 0, 0, 1))
+            using (Mat pose = CreateTransform(0.2, -0.3, 0.1, -0.2, -0.1, 2))
+            using (Mat expectedTvec = new Mat(pose, new Rectangle(3, 0, 1, 3)))
+            using (VectorOfVectorOfPoint3D32F objectPoints = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints = new VectorOfVectorOfPointF())
+            using (VectorOfMat rvecs = new VectorOfMat())
+            using (VectorOfMat tvecs = new VectorOfMat())
+            {
+                ProjectView(points, pose, k, null, CameraModel.Pinhole, objectPoints, imagePoints);
+                int solutions;
+                using (VectorOfPoint3D32F op = objectPoints[0])
+                using (VectorOfPointF ip = imagePoints[0])
+                    solutions = CvInvoke.SolveP3P(op, ip, k, null, rvecs, tvecs, method);
+
+                //There can be up to 4 solutions, one of them is the real pose.
+                double best = double.MaxValue;
+                for (int i = 0; i < solutions; i++)
+                    using (Mat tvec = tvecs[i])
+                        best = Math.Min(best, CvInvoke.Norm(expectedTvec, tvec, NormType.C));
+                EmguAssert.IsTrue(best < 1e-3, String.Format("{0} solutions, smallest error: {1}", solutions, best));
+            }
+        }
     }
 }

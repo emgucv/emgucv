@@ -10,6 +10,7 @@ It reports:
   * bool values without MarshalAs (C# would marshal 4 bytes, C++ uses 1)
   * native functions that let C++ exceptions escape (no CVAPI_CATCH_CV_ERRORS)
   * C# calls that never call CvInvoke.CheckError()
+  * optional C# arguments that native code dereferences without a null check, which crashes the process
 
 Usage: python3 tests/interop/check_interop.py        Exits with 1 if anything is reported.
 """
@@ -104,6 +105,30 @@ def managed_kind(decl, named):
     return MANAGED_KINDS.get(decl.split(' ')[0] if named else decl)
 
 
+def unguarded_arguments(text, call, params, body):
+    """Yields the native names of the arguments that can be null, but are dereferenced without a check."""
+    arguments = split_params(text[call.end():matching(text, call.end() - 1, '(', ')')])
+    # From the start of the calling method. Its parameters are part of that.
+    starts = [m.start() for m in re.finditer(r'\n\s*(?:public|private|internal|protected)\b', text[:call.start()])]
+    method = text[starts[-1] if starts else 0:call.start()]
+    for argument, param in zip(arguments, params):
+        variable = re.sub(r'^\(\w+\)\s*', '', argument)
+        optional = re.search(r'\bnull\s*\?.*\bIntPtr\.Zero\b', argument) or argument == 'IntPtr.Zero'
+        if re.fullmatch(r'\w+', variable):
+            # A parameter that defaults to null. If the method compares it to null, it handles that itself.
+            optional = ((re.search(rf'\b{variable}\s*=\s*null\b', method)
+                         and not re.search(rf'\b{variable}\s*[!=]=\s*null\b', method))
+                        or re.search(rf'\b{variable}\s*=[^;=]*[!=]=\s*null\s*\?[^;={{}}]*(GetEmpty\(\)|IntPtr\.Zero)', method))
+        name = re.search(r'(\w+)\s*(?:\[\])?$', re.sub(r'=.*', '', param))
+        if not optional or not name or '*' not in param:
+            continue
+        name = name.group(1)
+        used = re.search(rf'\*\s*{name}\b|\b{name}\s*->', body)
+        checked = re.search(rf'\b{name}\s*(\?|[!=]=|&&|\|\|)|!\s*{name}\b|(\bif\s*\(|&&|\|\|)\s*{name}\s*(\)|&&|\|\|)', body)
+        if used and not checked:
+            yield name
+
+
 def main():
     files = subprocess.run(['git', 'ls-files', '*.cs', 'Emgu.CV.Extern/*.h', 'Emgu.CV.Extern/*.cpp'],
                            cwd=ROOT, capture_output=True, text=True, check=True).stdout.splitlines()
@@ -115,7 +140,7 @@ def main():
         problems[kind].append(f"{file}:{texts[file].count(chr(10), 0, offset) + 1}: {message}")
 
     # Native declarations. Some functions are declared in place, in a .cpp file.
-    native, defined, declared_at = {}, set(), {}
+    native, defined, declared_at, bodies = {}, set(), {}, {}
     sources = [f for f in texts if f.startswith('Emgu.CV.Extern/') and not NATIVE_SKIP.search(f)]
     for f in sources:
         for m in re.finditer(r'\bCVAPI\s*\(([^;{}]*?)\)\s*(\w+)\s*\(', texts[f]):
@@ -135,6 +160,7 @@ def main():
                 continue
             defined.add(name)
             code = texts[f][body.end() - 1:matching(texts[f], body.end() - 1, '{', '}')]
+            bodies[name] = (split_params(texts[f][m.end():end]), code)
             if 'CVAPI_CATCH_CV_ERRORS' not in code and not NO_CATCH_NEEDED.match(name):
                 report('Exceptions can escape', f, m.start(), f'{name} has no CVAPI_CATCH_CV_ERRORS')
     for name in native.keys() - defined:
@@ -144,7 +170,7 @@ def main():
     managed = [f for f in texts if f.endswith('.cs') and not MANAGED_SKIP.search(f)]
     declaration = re.compile(
         r'\[\s*DllImport\s*\(([^\]]*)\)\s*\]((?:\s*\[[^\]]*\])*)[^;(\[]*?\bextern\s+([\w.<>]+(?:\[\])?\*?)\s+(\w+)\s*\(')
-    functions, spans = set(), defaultdict(list)
+    functions, spans, entry_points = set(), defaultdict(list), {}
     for f in managed:
         for m in declaration.finditer(texts[f]):
             library, attributes, returns, name = m.groups()
@@ -155,6 +181,7 @@ def main():
             functions.add(name)
             entry = re.search(r'EntryPoint\s*=\s*"(\w+)"', library)
             target = entry.group(1) if entry else name
+            entry_points[name] = target
             if target not in native:
                 report('No such native function', f, m.start(), target)
                 continue
@@ -184,6 +211,9 @@ def main():
             qualifier = re.search(r'(\w+)\.$', texts[f][max(0, m.start() - 60):m.start()])
             if qualifier and not qualifier.group(1).endswith('Invoke'):
                 continue
+            if name in functions and not any(a <= m.start() <= b for a, b in spans[f]):
+                for argument in unguarded_arguments(texts[f], m, *bodies.get(entry_points[name], ([], ''))):
+                    report('Optional argument without a native null check', f, m.start(), f'{name}: {argument}')
             if (name not in functions or NO_CHECK_NEEDED.search(name) or NO_CATCH_NEEDED.match(name)
                     or any(a <= m.start() <= b for a, b in spans[f])
                     or re.search(r'\bCheckError\(\s*[\w.]*$', texts[f][max(0, m.start() - 80):m.start()])):

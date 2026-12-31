@@ -643,7 +643,7 @@ void cveArucoDrawDetectedDiamonds(
 	try
 	{
 	#ifdef HAVE_OPENCV_OBJDETECT
-		cv::aruco::drawDetectedDiamonds(*image, *diamondCorners, *diamondIds, *borderColor);
+		cv::aruco::drawDetectedDiamonds(*image, *diamondCorners, diamondIds ? *diamondIds : static_cast<cv::InputArray>(cv::noArray()), *borderColor);
 	#else
 		throw_no_objdetect();
 	#endif

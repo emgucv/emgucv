@@ -191,7 +191,7 @@ double cudaNorm2(cv::_InputArray* src1, cv::_InputArray* src2, int normType)
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
-		return cv::cuda::norm(*src1, *src2, normType);
+		return src2 ? cv::cuda::norm(*src1, *src2, normType) : cv::cuda::norm(*src1, normType);
 	#else
 		throw_no_cudaarithm();
 	#endif
@@ -395,7 +395,7 @@ void cudaGemm(cv::_InputArray* src1, cv::_InputArray* src2, double alpha,
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
-		cv::cuda::gemm(*src1, *src2, alpha, *src3, beta, *dst, flags, stream ? *stream : cv::cuda::Stream::Null());
+		cv::cuda::gemm(*src1, *src2, alpha, src3 ? *src3 : static_cast<cv::InputArray>(cv::noArray()), beta, *dst, flags, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
 	#endif

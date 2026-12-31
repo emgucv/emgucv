@@ -835,7 +835,8 @@ so it needs no build:
 python3 tests/interop/check_interop.py
 ```
 It reports P/Invoke signatures that don't match the native ones, native functions missing
-`CVAPI_CATCH_CV_ERRORS`, and C# calls missing `CvInvoke.CheckError()`. CI fails if it reports anything.
+`CVAPI_CATCH_CV_ERRORS`, C# calls missing `CvInvoke.CheckError()`, and optional C# arguments that the native code
+uses without a null check (a crash that can't be caught). CI fails if it reports anything.
 Deliberate exceptions are listed at the top of the script.
 
 ### Cleaning the Repository

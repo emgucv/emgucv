@@ -470,6 +470,24 @@ namespace Emgu.CV.Test
                     EmguAssert.IsTrue(Math.Abs(depth[i] - depth2[i]) < 1e-4f, "depth mismatch at " + i);
                 for (int i = 0; i < color.Length; i++)
                     EmguAssert.IsTrue(Math.Abs(color[i] - color2[i]) < 1e-4f, "color mismatch at " + i);
+
+                //the colors can be left out if the triangles are filled with white
+                colorBuf.SetTo(new MCvScalar(0, 0, 0));
+                colorOnly.SetTo(new MCvScalar(0, 0, 0));
+                depthBuf.SetTo(new MCvScalar(zFar));
+                CvInvoke.TriangleRasterize(
+                    vertices, indices, null, colorBuf, depthBuf, world2cam, Math.PI / 2, zNear, zFar,
+                    TriangleShadingType.White, TriangleCullingMode.None);
+                CvInvoke.TriangleRasterizeColor(
+                    vertices, indices, null, colorOnly, world2cam, Math.PI / 2, zNear, zFar,
+                    TriangleShadingType.White, TriangleCullingMode.None);
+                color = ReadFloats(colorBuf, width * height * 3);
+                color2 = ReadFloats(colorOnly, width * height * 3);
+                for (int c = 0; c < 3; c++)
+                {
+                    EmguAssert.IsTrue(Math.Abs(color[3 * center + c] - 1f) < 1e-4f, "The triangle should be white");
+                    EmguAssert.IsTrue(Math.Abs(color2[3 * center + c] - 1f) < 1e-4f, "The triangle should be white");
+                }
             }
         }
 
