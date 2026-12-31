@@ -260,6 +260,10 @@
       <Link>stuff.jpg</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\opencv_extra\testdata\highgui\video\big_buck_bunny.mjpg.avi">
+      <Link>big_buck_bunny.mjpg.avi</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\opencv\samples\data\tree.avi">
       <Link>tree.avi</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

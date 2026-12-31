@@ -356,12 +356,19 @@ namespace Emgu.CV.Test
 
 #if !ANDROID
         [Test]
-        public void TestCaptureFromFile()
+        public void TestCaptureFromFile([Values("tree.avi", "big_buck_bunny.mjpg.avi")] String fileName)
         {
-            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("tree.avi")))
+            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile(fileName)))
             {
-                EmguAssert.SkipIfVideoNotSupported(capture);
-                using (VideoWriter writer = new VideoWriter("tree_invert.avi", 10, new Size(capture.Width, capture.Height), true))
+                //OpenCV can read Motion JPEG without FFmpeg, so only tree.avi may be unsupported.
+                if (fileName == "tree.avi")
+                    EmguAssert.SkipIfVideoNotSupported(capture);
+                EmguAssert.IsTrue(capture.IsOpened, "The video can't be opened");
+                Size size = new Size(capture.Width, capture.Height);
+                //The default codec needs FFmpeg, Motion JPEG doesn't.
+                using (VideoWriter writer = fileName == "tree.avi"
+                    ? new VideoWriter("tree_invert.avi", 10, size, true)
+                    : new VideoWriter("mjpg_invert.avi", VideoWriter.Fourcc('M', 'J', 'P', 'G'), 10, size, true))
                 {
                     int maxCount = 10;
                     Mat img = new Mat();
@@ -372,6 +379,7 @@ namespace Emgu.CV.Test
                         writer.Write(img);
                         maxCount--;
                     }
+                    EmguAssert.IsTrue(maxCount == 0, "Expected to read 10 frames");
                 }
             }
         }
@@ -559,7 +567,7 @@ namespace Emgu.CV.Test
         public static void TestOnePassVideoStabilizer()
         {
             //ImageViewer viewer = new ImageViewer();
-            using (VideoCapture capture = new VideoCapture("tree.avi"))
+            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("big_buck_bunny.mjpg.avi")))
             using (Emgu.CV.VideoStab.CaptureFrameSource framesource = new CaptureFrameSource(capture))
             using (Emgu.CV.VideoStab.GaussianMotionFilter motionFilter = new Emgu.CV.VideoStab.GaussianMotionFilter())
             //using (Features2D.FastDetector detector = new Features2D.FastDetector(10, true))
@@ -568,7 +576,6 @@ namespace Emgu.CV.Test
             using (Emgu.CV.VideoStab.OnePassStabilizer stabilizer = new Emgu.CV.VideoStab.OnePassStabilizer(framesource))
             using (Mat frame = new Mat())
             {
-                EmguAssert.SkipIfVideoNotSupported(capture);
                 stabilizer.SetMotionFilter(motionFilter);
                 int frameCount = 0;
                 while (stabilizer.NextFrame(frame))
@@ -611,14 +618,13 @@ namespace Emgu.CV.Test
         [Test]
         public static void TestOnePassVideoStabilizerWithRansacEstimator()
         {
-            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("tree.avi")))
+            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("big_buck_bunny.mjpg.avi")))
             using (var framesource = new CaptureFrameSource(capture))
             using (var ransac = new MotionEstimatorRansacL2(MotionModel.Affine))
             using (var estimator = new KeypointBasedMotionEstimator(ransac))
             using (var stabilizer = new OnePassStabilizer(framesource))
             using (Mat frame = new Mat())
             {
-                EmguAssert.SkipIfVideoNotSupported(capture);
                 stabilizer.SetMotionEstimator(estimator);
                 int frameCount = 0;
                 while (stabilizer.NextFrame(frame))

@@ -24,11 +24,10 @@ namespace Emgu.CV.Test
     {
         private static void RunBackgroundSubtractor(IBackgroundSubtractor subtractor)
         {
-            using (VideoCapture capture = new VideoCapture("tree.avi"))
+            using (VideoCapture capture = new VideoCapture(EmguAssert.GetFile("big_buck_bunny.mjpg.avi")))
             using (Mat frame = new Mat())
             using (Mat fgMask = new Mat())
             {
-                EmguAssert.SkipIfVideoNotSupported(capture);
                 int frameCount = 0;
                 while (capture.Grab())
                 {
