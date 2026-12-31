@@ -1,24 +1,34 @@
 ========================================================================
-Section 1 (Overview):
+Part 1 (Overview):
 
-Emgu Corporation use a Dual License business model for its software 
-development library and offers licenses for two distinct purposes - open 
-source and commercial development
+Emgu Corporation uses a Dual License business model for its software
+development library, Emgu CV, and offers an open source license and a
+commercial license. An educational license is also available for
+non-commercial educational use.
 
-1. If you wish to use the open source license with an EMGU Corporation 
-product, this software is licensed under GPL V3. You agrees that you 
-will contribute all your source code to the open source community 
-and you will give them the right to share it with everyone too. The 
-complete GPL v3 terms are included in Section 2. 
+1. If you wish to use the open source license with an EMGU Corporation
+product, this software is licensed under GPL V3. You agree that you
+will contribute all your source code to the open source community
+and you will give them the right to share it with everyone too. The
+complete GPL v3 terms are included in Part 2.
 
-2. If you want to have a commercial advantage by having a closed source 
-solution, you must purchase an appropriate commercial licenses from 
-EMGU Corporation. By purchasing a commercial license, you are no longer 
-obligated to publish your source code. You can use Emgu CV with the 
-commercial license terms listed in Section 3.
+2. If you want to have a commercial advantage by having a closed source
+solution, you must purchase a commercial license subscription from
+EMGU Corporation for each of your developers. While the subscription
+is active, you are not obligated to publish your source code. You can
+use Emgu CV under the commercial license terms listed in Part 3. The
+commercial license is valid only during the subscription period.
+
+3. If you are a student, a teacher or an academic researcher at an
+accredited educational institution, you may apply for an educational
+license. An accredited educational institution may also apply for
+educational licenses for use in a class or a laboratory. The
+educational license allows closed source use for non-commercial
+educational purposes only, under the terms listed in Part 4. The
+educational license cannot be used for commercial purposes.
 
 ========================================================================
-Section 2 (Open Source License):
+Part 2 (Open Source License):
 
                       GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007
@@ -696,51 +706,95 @@ Public License instead of this License.  But first, please read
 <http://www.gnu.org/philosophy/why-not-lgpl.html>.
 
 ========================================================================
-Section 3 (Commercial license):
+Part 3 (Commercial license):
 
-Version 4 rev.2 
+Version 6
 
-THIS DOCUMENT IS A LEGAL AGREEMENT (the "License Agreement") BETWEEN EMGU Corporation ("We," "Us") AND YOU OR THE ORGANIZATION ON WHOSE BEHALF YOU ARE UNDERTAKING THE LICENSE DESCRIBED BELOW ("You") IN RELATION TO THE EMGU CV SOFTWARE (THE "Software"), IN BOTH SOURCE AND OBJECT CODE FORM, AND/OR ALL RELATED MATERIALS. BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING THE SOFTWARE, YOU ACCEPT THE FOLLOWING TERMS AND CONDITIONS. IF YOU DO NOT AGREE WITH ANY OF THE TERMS OR CONDITIONS OF THIS LICENSE AGREEMENT, DO NOT PROCEED WITH THE DOWNLOADING, COPYING, INSTALLATION OR ANY OTHER USE OF THE SOFTWARE OR ANY PORTION THEREOF. THE SOFTWARE IS PROTECTED BY UNITED STATES COPYRIGHT LAWS AND INTERNATIONAL COPYRIGHT LAWS, AS WELL AS OTHER INTELLECTUAL PROPERTY LAWS AND TREATIES. THE SOFTWARE IS LICENSED, NOT SOLD.
+THIS PART IS A LEGAL AGREEMENT (the "License Agreement" or the "Commercial License Agreement") BETWEEN EMGU Corporation ("We," "Us") AND YOU OR THE ORGANIZATION ON WHOSE BEHALF YOU ARE UNDERTAKING THE LICENSE DESCRIBED BELOW ("You") IN RELATION TO THE EMGU CV SOFTWARE (THE "Software"), IN BOTH SOURCE AND OBJECT CODE FORM, AND/OR ALL RELATED MATERIALS. BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING THE SOFTWARE, YOU ACCEPT THE FOLLOWING TERMS AND CONDITIONS. IF YOU DO NOT AGREE WITH ANY OF THE TERMS OR CONDITIONS OF THIS LICENSE AGREEMENT, DO NOT PROCEED WITH THE DOWNLOADING, COPYING, INSTALLATION OR ANY OTHER USE OF THE SOFTWARE OR ANY PORTION THEREOF. THE SOFTWARE IS PROTECTED BY UNITED STATES COPYRIGHT LAWS AND INTERNATIONAL COPYRIGHT LAWS, AS WELL AS OTHER INTELLECTUAL PROPERTY LAWS AND TREATIES. THE SOFTWARE IS LICENSED, NOT SOLD.
+
 
 THIS LICENSE AGREEMENT DESCRIBES YOUR RIGHTS WITH RESPECT TO THE SOFTWARE AND ITS COMPONENTS.
 
-We, EMGU Corporation, grant You a non-exclusive, non-transferable license to the Software solely as set forth in sections 1(a), 1(b) or 1(c), as applicable, and subject to the terms and conditions of this License Agreement.
+
+We, EMGU Corporation, grant You a non-exclusive, non-transferable license to the Software for each paid Subscription Term, solely as set forth in section 1 of this License Agreement and subject to the terms and conditions of this License Agreement.
+
 
 1. OWNERSHIP, LICENSE GRANT
 
-This is a license agreement and not an agreement for sale. We reserve ownership of all intellectual property rights inherent in or relating to the Software, which include, but are not limited to, all copyright, patent rights, all rights in relation to registered and unregistered trademarks (including service marks), confidential information (including trade secrets and know-how) and all rights other than those expressly granted by this Agreement.
+This is a license agreement and not an agreement for sale. We reserve ownership of all intellectual property rights inherent in or relating to the Software, which include, but are not limited to, all copyright, patent rights, all rights in relation to registered and unregistered trademarks (including service marks), confidential information (including trade secrets and know-how) and all rights other than those expressly granted by this License Agreement.
 
-a. Developer License: 
-   
-Subject to the payment of the fee required for a Commercial Developer License and subject to the terms and conditions of this License Agreement, We grant to You a revocable, non-transferable and non-exclusive license 
-(i) for a single developer within Your organization to install and use the Software on any workstations used exclusively by such developer and 
-(ii) for You to install and use the Software in unlimited clients, solely in connection with distribution of the Software in accordance with sections 3 and 4 below. This license is not sub-licensable except as explicitly set forth herein.
 
-b. Workgroup License:
+1.1. Subscription License
 
-Subject to the payment of the fee required for a Commercial Developer License and subject to the terms and conditions of this License Agreement, We grant to You a revocable, non-transferable and non-exclusive license 
-(i) for up to twenty five (25) developers within Your organization to install and use the Software on any workstations used exclusively by such developers and 
-(ii) for You to install and use the Software in unlimited clients, solely in connection with distribution of the Software in accordance with sections 3 and 4 below. This license is not sub-licensable except as explicitly set forth herein.
 
-c. Enterprise License:
+Subject to (a) Your payment of all applicable subscription fees (the "Subscription Fees") for the "Subscription Term" (as defined in section 1.4 of this License Agreement), and (b) Your compliance with the terms and conditions of this License Agreement, EMGU Corporation grants You a revocable, non-transferable, and non-exclusive license, during each paid Subscription Term, to:
+(i) install and use the Software by one (1) designated developer within Your organization on any workstations used exclusively by such developer; and
 
-Subject to the payment of the fee required for a Commercial Developer License and subject to the terms and conditions of this License Agreement, We grant to You a revocable, non-transferable and non-exclusive license 
-(i) for up to one hundred (100) developers within Your organization to install and use the Software on any workstations used exclusively by such developers and 
-(ii) for You to install and use the Software in unlimited clients, solely in connection with distribution of the Software in accordance with sections 3 and 4 below. This license is not sub-licensable except as explicitly set forth herein.
+(ii) distribute unlimited client applications that incorporate the Software, solely in accordance with sections 3 and 4 of this License Agreement. This license is not sub-licensable except as explicitly set forth herein.
 
-License a), b) or c) only cover the usage on the source and binary part implemented by Emgu Corporation, and do not cover any non-Emgu implemented library. Open CV 4.5.0 and newer releases are covered by Apache 2.0 license, Open CV 4.4.0 and prior releases are covered by BSD license, Tesseract OCR is covered by Apache 2.0 license. Some algorithms implemented by OpenCV, such as SURF and haar-cascade are patented in the U.S. It is your responsibility to check whether the algorithms you used are patented in your country and contact the patent owner if you want to use them in your commercial software. Open CV also use FFmpeg, which is under its own license. If you use video encoder and decoder in Open CV, it is likely that you are using FFmpeg components. Legal information regarding FFmpeg can be found at http://www.ffmpeg.org/legal.html. It is your responsibility to obey the license terms of the above 3rd party libraries.
+
+1.2. Developer Seat
+
+
+Every individual who develops with the Software must have their own subscription license. Each subscription license is assigned to one (1) individual developer within Your organization and may not be shared or used concurrently by more than one developer. If the designated developer leaves Your organization or moves to a different role, You may reassign the subscription license to a new developer.
+
+
+1.3. Concurrent IP Address Access Limitations
+
+
+For each subscription license, EMGU Corporation reserves the right to limit the number of concurrent IP addresses that may access our commercial NuGet server during any given period. The maximum number of concurrent IP addresses permitted, as well as the applicable time period for such access, shall be determined solely by EMGU Corporation and may be modified from time to time. The limits will be reasonable for the normal work of one (1) developer, including the build machines used for that developer's work, and EMGU Corporation will tell You the current limits on request. If the number of concurrent IP addresses exceeds the allowed limit, EMGU Corporation reserves the right to restrict or terminate access to the NuGet server without any liability. Any attempt to circumvent or bypass these restrictions will be considered a material breach of this License Agreement.
+
+
+1.4. Subscription Term
+
+
+The initial subscription term shall commence on the date You first pay the Subscription Fee and shall continue for the period specified in Your subscription plan (e.g., monthly or annual). Unless otherwise specified in Your order, the subscription will automatically renew for additional terms of the same length until You cancel it. You may cancel the subscription at any time before the renewal date, by using the cancellation function of the store or account through which You purchased the subscription, or by written notice to EMGU Corporation. A cancellation takes effect at the end of the current term: You keep the license until then, and no further Subscription Fees are charged. Where applicable law gives You additional rights in relation to automatic renewal, those rights are not affected. The initial term and each renewal term for which the Subscription Fees have been paid are together the "Subscription Term".
+
+
+1.5. Effect of Non-Payment
+
+
+If You fail to pay the Subscription Fees on time, EMGU Corporation reserves the right to suspend or terminate Your license effective immediately. During any period of non-payment, You are not permitted to access or use the Software until the applicable Subscription Fees have been paid in full.
+
+
+1.6. No Refunds
+
+
+Except as otherwise required by applicable law, all Subscription Fees are non-refundable. If this License Agreement is terminated or if You cancel Your subscription prior to the end of the Subscription Term, You are not entitled to any refund for the unused Subscription Term.
+
+
+1.7. Versions
+
+
+This license covers every version of the Software that We make available during the Subscription Term.
+
+
+1.8. No Perpetual License
+
+
+This license is not perpetual. It is valid only during the Subscription Term, and no rights to the Software continue after the Subscription Term ends, except as set forth in section 6 of this License Agreement.
+
+
+1.9. Third-Party Libraries
+
+
+This license only covers the source and binary parts implemented by Emgu Corporation, and does not cover any library not implemented by Emgu Corporation. Open CV 4.5.0 and newer releases are covered by the Apache 2.0 license, Open CV 4.4.0 and prior releases are covered by the BSD license; Tesseract OCR is covered by the Apache 2.0 license. Some algorithms implemented by Open CV, such as SURF and Haar-cascade, are patented in the U.S. It is Your responsibility to check whether the algorithms You use are patented in Your country, and to contact the patent owner if You want to use them in Your commercial software. Open CV also uses FFmpeg, which is under its own license. If You use the video encoder and decoder in Open CV, it is likely that You are using FFmpeg components. Legal information regarding FFmpeg can be found at http://www.ffmpeg.org/legal.html. It is Your responsibility to comply with the license terms of the above third-party libraries.
 
 2. PERMITTED USES, SOURCE CODE, MODIFICATIONS
 
-We provide You with source code so that You can create Modifications of the original Software, where Modification means: a) any addition to or deletion from the contents of a file included in the original Software or previous Modifications created by You, or b) any new file that contains any part of the original Software or previous Modifications.  While You retain all rights to any original work authored by You as part of the Modifications, We continue to own all copyright and other intellectual property rights in the Software.
+We provide You with source code so that You can create Modifications of the original Software, where Modification means: a) any addition to or deletion from the contents of a file included in the original Software or previous Modifications created by You, or b) any new file that contains any part of the original Software or previous Modifications. While You retain all rights to any original work authored by You as part of the Modifications, We continue to own all copyright and other intellectual property rights in the Software.
+
 
 3. DISTRIBUTION
 
-You may distribute the Software in any applications, frameworks, or elements that you develop using the Software in accordance with this License Agreement, provided that such distribution does not violate the restrictions set forth in section 4 of this agreement.  You must not remove, obscure or interfere with any copyright, acknowledgment, attribution, trademark, warning or disclaimer statement affixed to, incorporated in or otherwise applied in connection with the Software.
+During the Subscription Term, and during the grace period set forth in section 6 of this License Agreement, You may distribute the Software in any applications, frameworks, or elements that You develop using the Software in accordance with this License Agreement, provided that such distribution does not violate the restrictions set forth in section 4 of this License Agreement. You must not remove, obscure or interfere with any copyright, acknowledgment, attribution, trademark, warning or disclaimer statement affixed to, incorporated in or otherwise applied in connection with the Software.
 
-You are required to ensure that the Software is not reused by or with any applications other than those with which You distribute it as permitted herein. For example, if You install the Software on a customer's server, that customer is not permitted to use the Software independently of Your application, and must be informed as such. 
+
+You are required to ensure that the Software is not reused by or with any applications other than those with which You distribute it as permitted herein. For example, if You install the Software on a customer's server, that customer is not permitted to use the Software independently of Your application, and must be informed as such.
+
 
 You will not owe EMGU Corporation any royalties for Your distribution of the Software in accordance with this License Agreement.
+
 
 4. PROHIBITED USES
 
@@ -748,36 +802,168 @@ You may not, without prior written consent of EMGU Corporation, redistribute the
 
 You may not: a) use any part of the Software or Modifications or Your knowledge of the Software (or any information that You learn as a result of Your use of the Software) to create a product with the same or substantially the same functionality as the Software; b) transfer, rent, lease, or sublicense the Software or Modifications, or any portions thereof; c) change or remove the copyright notice from any of the files included in the Software or Modifications.
 
+
 UNDER NO CIRCUMSTANCES MAY YOU USE THE SOFTWARE (INCLUDING WITHOUT LIMITATION THE SOURCE CODE THEREOF) AS THE BASIS FOR OR IN CONNECTION WITH A PRODUCT THAT CONTAINS THE SAME, OR SUBSTANTIALLY THE SAME, FUNCTIONALITY AS THE SOFTWARE.
 
-5. TERMINATION
 
-This License Agreement and Your right to use the Software and Modifications will terminate immediately without notice if You fail to comply with the terms and conditions of this License Agreement. Upon termination, You agree to immediately cease using and destroy the Software or Modifications, including all accompanying documents.  The provisions of sections 4, 5, 6, 7, and 8 will survive any termination of this License Agreement.
+5. TERM AND TERMINATION
 
-6. DISCLAIMER OF WARRANTIES
+This License Agreement starts when the Subscription Term starts and expires when the Subscription Term ends without renewal.
+
+
+This License Agreement and Your right to use the Software and Modifications will terminate immediately without notice if You fail to comply with the terms and conditions of this License Agreement.
+
+
+Upon termination, or at the end of the grace period set forth in section 6 of this License Agreement when the Subscription Term ends without renewal, You agree to immediately cease using and destroy all copies of the Software and Modifications in Your possession, in both source and object code form, including all accompanying documents. This does not apply to the copies that were distributed to end-users as set forth in the last paragraph of section 6 of this License Agreement. The provisions of sections 1.6, 4, 5, 6, 7, 8, 11 and 12 of this License Agreement will survive any termination or expiration of this License Agreement.
+
+
+6. POST-TERMINATION DISTRIBUTION
+
+When the Subscription Term ends without renewal, You must immediately stop using the Software and Modifications for development, and You may not create new builds or new releases of any applications, frameworks, or other products that incorporate or rely on the Software (including any Modifications). This includes builds that only fix defects or security issues: to build, patch or update an application that incorporates the Software, You need an active subscription.
+
+
+For ninety (90) days after the Subscription Term ends without renewal (the "grace period"), You may continue to distribute, in accordance with sections 3 and 4 of this License Agreement, the versions of Your applications that You released during the Subscription Term. After the grace period, You must cease all new distribution of any applications, frameworks, or other products that incorporate or rely on the Software (including any Modifications).
+
+
+There is no grace period if this License Agreement is terminated because You failed to comply with its terms and conditions, or because You failed to pay the Subscription Fees as set forth in section 1.5 of this License Agreement: in that case You must immediately cease all new distribution.
+
+
+Termination or expiration of this License Agreement does not automatically require You to recall or disable copies that were lawfully distributed to end-users before the date on which distribution had to cease, provided such copies remain compliant with all other terms of this License Agreement and do not receive updates, patches, or modifications that incorporate the Software after Your license has ended. If You wish to continue distributing or updating any applications that incorporate the Software after that date, You must obtain a new, valid subscription from EMGU Corporation under the then-current terms.
+
+
+7. DISCLAIMER OF WARRANTIES
 
 TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, EMGU CORPORATION AND ITS SUPPLIERS DISCLAIM ALL WARRANTIES AND CONDITIONS, EITHER EXPRESS OR IMPLIED, INCLUDING, BUT NOT LIMITED TO, IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT, WITH REGARD TO THE SOFTWARE. EMGU CORPORATION DOES NOT GUARANTEE THAT THE OPERATION OF THE SOFTWARE WILL BE UNINTERRUPTED OR ERROR-FREE, AND YOU ACKNOWLEDGE THAT IT IS NOT TECHNICALLY PRACTICABLE FOR EMGU CORPORATION TO DO SO.
 
-7. LIMITATION OF LIABILITIES
 
-TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL EMGU CORPORATION OR ITS SUPPLIERS BE LIABLE FOR ANY SPECIAL, INCIDENTAL, INDIRECT OR CONSEQUENTIAL DAMAGES WHATSOEVER (INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF BUSINESS PROFITS, BUSINESS INTERRUPTION, LOSS OF BUSINESS INFORMATION OR ANY OTHER PECUNIARY LAW) ARISING OUT OF THE USE OF OR INABILITY TO USE THE SOFTWARE, EVEN IF EMGU CORPORATION HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. IN ANY CASE, EMGU CORPORATION'S ENTIRE LIABILITY UNDER ANY PROVISION OF THIS LICENSE AGREEMENT SHALL BE LIMITED TO THE GREATER OF THE AMOUNT ACTUALLY PAID BY YOU FOR THE SOFTWARE OR FIVE ($5.00) DOLLARS (USD).
+8. LIMITATION OF LIABILITIES
 
-8. MISCELLANEOUS
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL EMGU CORPORATION OR ITS SUPPLIERS BE LIABLE FOR ANY SPECIAL, INCIDENTAL, INDIRECT OR CONSEQUENTIAL DAMAGES WHATSOEVER (INCLUDING, WITHOUT LIMITATION, DAMAGES FOR LOSS OF BUSINESS PROFITS, BUSINESS INTERRUPTION, LOSS OF BUSINESS INFORMATION OR ANY OTHER PECUNIARY LOSS) ARISING OUT OF THE USE OF OR INABILITY TO USE THE SOFTWARE, EVEN IF EMGU CORPORATION HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH DAMAGES. IN ANY CASE, EMGU CORPORATION'S ENTIRE LIABILITY UNDER ANY PROVISION OF THIS LICENSE AGREEMENT SHALL BE LIMITED TO THE GREATER OF THE SUBSCRIPTION FEES ACTUALLY PAID BY YOU FOR THE SOFTWARE LICENSE IN THE TWELVE (12) MONTHS BEFORE THE EVENT THAT GAVE RISE TO THE CLAIM OR FIVE ($5.00) DOLLARS (USD).
 
-The license granted herein applies only to the version of the Software downloaded or installed in connection with the terms of this Agreement. Any previous or subsequent license granted to You for use of the Software shall be governed by the terms and conditions of the agreement entered in connection with downloading or installation of that version of the Software. 
 
-You agree that you will comply with all applicable laws and regulations with respect to the Software, including without limitation all export and re-export control laws and regulations.  
+9. SUBSCRIPTION FEE CHANGES
 
-While redistributing the Software or Modifications thereof, You may choose to offer acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this Agreement. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on our behalf.  You agree to indemnify, defend, and hold Us harmless from and against any liability incurred by, or claims asserted against, Us by reason of Your accepting any such support, warranty, indemnity or additional liability.
+EMGU Corporation reserves the right to modify the Subscription Fees upon providing You at least thirty (30) days' prior written notice. A fee change does not affect the Subscription Fees of a term that You have already paid for: it takes effect only from the first renewal term that starts at least thirty (30) days after the notice. If You do not agree with the new fees, You may cancel Your subscription as set forth in section 1.4 of this License Agreement at any time before that renewal term starts. The renewal of Your subscription after the notice constitutes Your acceptance of the new fees.
+
+
+10. UPDATES AND MAINTENANCE
+
+During the active Subscription Term, You may receive access to updates, upgrades, and new releases of the Software, if and when made available by EMGU Corporation. EMGU Corporation has no obligation to provide any updates or new releases to You once Your subscription expires or is otherwise terminated.
+
+
+11. GOVERNING LAW & DISPUTE RESOLUTION
+
+This License Agreement shall be governed by and construed in accordance with the laws of the Province of Ontario and the federal laws of Canada applicable therein, excluding their conflict of law provisions. The United Nations Convention on Contracts for the International Sale of Goods does not apply to this License Agreement. Any disputes arising out of or relating to this License Agreement shall be resolved exclusively in the courts located in Ontario, Canada, and each party consents to the personal jurisdiction of such courts.
+
+
+12. MISCELLANEOUS
+
+This Version 6 of the License Agreement governs subscription licenses. Any license for the Software that was purchased under an earlier version of this License Agreement continues to be governed by the terms and conditions of that earlier version, for the versions of the Software that it covered.
+
+
+EMGU Corporation may publish a new version of this License Agreement on www.emgu.com, and each release of the Software includes the version of this License Agreement that is current when that release is made. EMGU Corporation is not required to give You individual notice of a new version: it is Your responsibility to review the current version before each renewal and before You download a release of the Software. A new version governs Your subscription from the earlier of: a) the moment You download, install or use a release of the Software that includes the new version, which constitutes Your acceptance of the new version; and b) the start of the first renewal term that starts at least thirty (30) days after the new version was published on www.emgu.com. The renewal of Your subscription at that time constitutes Your acceptance of the new version. Until then, the version that You last accepted continues to govern Your subscription and the releases of the Software that You downloaded under it. If You do not agree with the new version, You must not download, install or use a release of the Software that includes it, and You may cancel Your subscription as set forth in section 1.4 of this License Agreement at any time before that renewal term starts.
+
+
+A written notice under this License Agreement may be given by email. EMGU Corporation gives notice to the email address of the account through which You purchased the subscription or obtained the license, and it is Your responsibility to keep that address current. You give notice to EMGU Corporation at the contact address published on www.emgu.com. A notice by email is deemed received on the business day after it was sent.
+
+
+You agree that You will comply with all applicable laws and regulations with respect to the Software, including without limitation all export and re-export control laws and regulations.
+
+
+While redistributing the Software or Modifications thereof, You may choose to offer acceptance of support, warranty, indemnity, or other liability obligations and/or rights consistent with this License Agreement. However, in accepting such obligations, You may act only on Your own behalf and on Your sole responsibility, not on our behalf.  You agree to indemnify, defend, and hold Us harmless from and against any liability incurred by, or claims asserted against, Us by reason of Your accepting any such support, warranty, indemnity or additional liability.
+
 
 You agree to be identified as a customer of ours and You agree that We may refer to You by name, trade name and trademark, if applicable, and may briefly describe Your business in our marketing materials and web site.
 
-You may not assign this License Agreement without the prior written consent of EMGU CORPORATION.  This License Agreement will inure to the benefit of the successors and assigns of EMGU CORPORATION.
 
-You acknowledge that this License Agreement is complete and is the exclusive representation of our agreement. No oral or written information given by Us or on our behalf shall create a warranty or collateral contract, or in any way increase the scope of this License Agreement in any way, and You may not rely on any such oral or written information. 
+You may not assign this License Agreement without the prior written consent of EMGU CORPORATION. This License Agreement will inure to the benefit of the successors and assigns of EMGU CORPORATION.
+
+
+You acknowledge that this License Agreement is complete and is the exclusive representation of our agreement. No oral or written information given by Us or on our behalf shall create a warranty or collateral contract, or in any way increase the scope of this License Agreement in any way, and You may not rely on any such oral or written information.
+
 
 If any provision in this License Agreement shall be determined to be invalid, such provision shall be deemed omitted; the remainder of this License Agreement shall continue in full force and effect.
 
-This License Agreement may be modified only by a written instrument signed by an authorized representative of each party. 
+Except for the changes that EMGU Corporation may make as set forth in sections 1.3, 9 and 12 of this License Agreement, this License Agreement may be modified only by a written instrument signed by an authorized representative of each party.
 
-If the Software or any related documentation is licensed to the U.S. government or any agency thereof, it will be deemed to be "commercial computer software" or "commercial computer software documentation," pursuant to SFAR Section 227.7202 and FAR Section 12.212.  Any use of the Software or related documentation by the U.S. government will be governed solely by the terms of this License Agreement.
+
+If the Software or any related documentation is licensed to the U.S. government or any agency thereof, it will be deemed to be "commercial computer software" or "commercial computer software documentation," pursuant to DFARS Section 227.7202 and FAR Section 12.212. Any use of the Software or related documentation by the U.S. government will be governed solely by the terms of this License Agreement.
+
+========================================================================
+Part 4 (Educational license):
+
+Version 1
+
+THIS PART IS A LEGAL AGREEMENT (the "Educational License Agreement") BETWEEN EMGU Corporation ("We," "Us") AND YOU, THE INDIVIDUAL OR THE EDUCATIONAL INSTITUTION TO WHICH AN EDUCATIONAL LICENSE HAS BEEN GRANTED ("You"), IN RELATION TO THE SOFTWARE AS DEFINED IN PART 3. BY DOWNLOADING, INSTALLING, COPYING OR OTHERWISE USING THE SOFTWARE UNDER AN EDUCATIONAL LICENSE, YOU ACCEPT THE FOLLOWING TERMS AND CONDITIONS. AN EDUCATIONAL LICENSE IS NOT A COMMERCIAL LICENSE: THE SOFTWARE MAY NOT BE USED FOR ANY COMMERCIAL PURPOSE UNDER IT.
+
+
+1. ELIGIBILITY AND GRANT
+
+An educational license is granted on application and at the sole discretion of EMGU Corporation. It is available only to (a) an individual who is an enrolled student, a teacher or an academic researcher at an accredited educational institution, and (b) an accredited educational institution, for use in a class or a laboratory.
+
+
+Subject to the terms and conditions of this Educational License Agreement, We grant You a revocable, non-exclusive, non-transferable and non-sublicensable license to install and use the Software during the Educational Term (as defined in section 6 of this Educational License Agreement), solely for the purposes permitted in section 2 of this Educational License Agreement.
+
+
+Each educational license is assigned to one (1) named individual and may not be shared or used by any other individual. Every individual who uses the Software under an educational license must have their own educational license, including when the license was requested by an institution. We may ask You for proof of eligibility at any time, and You agree to provide it.
+
+
+2. EDUCATIONAL USE ONLY
+
+You may use the Software only for teaching, learning, coursework, theses and non-commercial academic research.
+
+
+You may not use the Software under an educational license for any commercial purpose. Commercial purposes include, without limitation: a) developing, testing, supporting or operating a product or service that is sold, licensed, or otherwise used to generate revenue; b) paid consulting, freelance or contract work; c) the internal business operations of a company or other for-profit organization; d) research that is paid for by a commercial entity which receives rights in the results.
+
+
+If You wish to use the Software, or any work that You created with the Software under an educational license, for a commercial purpose, You must first purchase a commercial license subscription under the terms of Part 3.
+
+
+3. PACKAGES AND REPOSITORY CREDENTIALS
+
+The NuGet packages and other binaries of the Software that You download from the educational NuGet repository of EMGU Corporation (the "Educational Packages"), and the credentials and feed address that give access to that repository, are for the use of the licensed individual only.
+
+
+You may not: a) share, copy, lend, resell or otherwise redistribute the Educational Packages to any other person, including classmates, colleagues and members of the same institution who do not have their own educational license; b) upload or commit the Educational Packages, or any binaries they contain, to GitHub or to any other source code hosting service, whether the repository is public or private, including as a checked-in packages folder, as build output, as a release asset, in a fork or through Git LFS; c) publish the Educational Packages to any package feed, mirror, file sharing service or container image, or to any cache or artifact of a build service that other persons can access; d) share or publish the credentials or the feed address of the educational NuGet repository, including in source code, in NuGet configuration files or in build logs.
+
+
+You must keep the Educational Packages out of version control (for example with a .gitignore file). Every licensed individual who works on a project restores the Educational Packages from the educational NuGet repository with their own credentials.
+
+
+4. SHARING YOUR APPLICATIONS
+
+You may share applications that You develop with the Software, free of charge and for non-commercial purposes only, for example as coursework, as part of a thesis or as a research demonstration. You are not obligated to publish the source code of such applications.
+
+
+You must inform the recipients that they may not use such applications for any commercial purpose, and that they may not use the Software independently of Your application. This section does not permit You to distribute the Educational Packages themselves, or to distribute the Software as, or as part of, a development toolkit or library; section 3 of this Educational License Agreement and section 4 of the Commercial License Agreement (Part 3) continue to apply.
+
+
+5. ACCESS LIMITATIONS
+
+EMGU Corporation reserves the right to limit, for each educational license, the number of concurrent IP addresses that may access the educational NuGet repository and the volume of downloads during any given period. These limits are determined solely by EMGU Corporation and may be modified from time to time. The limits will be reasonable for the normal coursework or research of one (1) individual, and EMGU Corporation will tell You the current limits on request. EMGU Corporation may restrict, suspend or terminate access to the educational NuGet repository without any liability if the limits are exceeded, or if it suspects that the Educational Packages or the credentials have been shared. Any attempt to circumvent or bypass these limits is a material breach of this Educational License Agreement.
+
+
+6. TERM AND TERMINATION
+
+An educational license is valid for the term that EMGU Corporation grants when it approves Your application, and for each renewal term that EMGU Corporation grants (together the "Educational Term"). You may apply for a renewal for as long as You remain eligible. An educational license is not perpetual.
+
+
+This Educational License Agreement and Your right to use the Software will terminate immediately, without notice: a) when the Educational Term ends without renewal; b) when You are no longer eligible, for example because You have graduated from or left the educational institution; or c) if You fail to comply with the terms and conditions of this Educational License Agreement.
+
+
+Upon termination, You agree to immediately cease using the Software, to delete all copies of the Educational Packages, and to cease distributing any application that contains the Software. There is no grace period. The provisions of sections 2, 3, 6 and 9 of this Educational License Agreement will survive any termination of this Educational License Agreement.
+
+
+7. NO SUPPORT
+
+EMGU Corporation has no obligation to provide support, updates, upgrades or new releases under an educational license, or to keep the educational NuGet repository available.
+
+
+8. ACKNOWLEDGMENT
+
+You are asked, but not required, to acknowledge the use of the Software in any publication, thesis or presentation of work that was created with it.
+
+
+9. OTHER TERMS
+
+The following provisions of the Commercial License Agreement (Part 3) also apply to an educational license, with "this License Agreement" read as this Educational License Agreement: the first paragraph of section 1 (ownership); section 1.9 (third-party libraries); section 2 (permitted uses, source code, modifications); section 4 (prohibited uses); section 7 (disclaimer of warranties); section 8 (limitation of liabilities); section 11 (governing law and dispute resolution); and section 12 (miscellaneous), except its first two paragraphs (versions of the Commercial License Agreement) and its paragraph on being identified as a customer of ours. Where a provision of this Educational License Agreement conflicts with a provision of the Commercial License Agreement, this Educational License Agreement governs for an educational license.
