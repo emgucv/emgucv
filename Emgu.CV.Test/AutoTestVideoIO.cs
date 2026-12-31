@@ -426,98 +426,95 @@ namespace Emgu.CV.Test
 #endif
 
 #if !NETFX_CORE
+        //OpenCV can read this video without FFmpeg.
+        private const String _mjpegVideo = "big_buck_bunny.mjpg.avi";
+
+        private static int CountFrames(String fileName)
+        {
+            using (VideoCapture capture = new VideoCapture(fileName))
+            using (Mat m = new Mat())
+            {
+                EmguAssert.IsTrue(capture.IsOpened, String.Format("{0} can't be opened", fileName));
+                int count = 0;
+                while (capture.Grab())
+                {
+                    EmguAssert.IsTrue(capture.Retrieve(m) && !m.IsEmpty, "A frame can't be decoded");
+                    count++;
+                }
+                return count;
+            }
+        }
+
         [Test]
         public void TestFileCaptureNonAscii()
         {
-            String fileName = EmguAssert.GetFile("tree.avi");
-            String newName = fileName.Replace("tree.avi", "树.avi");
+            String fileName = EmguAssert.GetFile(_mjpegVideo);
+            String newName = fileName.Replace(_mjpegVideo, "树.avi");
             File.Copy(fileName, newName, true);
-            VideoCapture capture = new VideoCapture(EmguAssert.GetFile(newName));
-            int counter = 0;
-            using (Mat m = new Mat())
-                while (capture.Grab())
-                {
-                    capture.Retrieve(m);
-                    counter++;
-                }
-
-            Trace.WriteLine(String.Format("{0} frames found in file {1}", counter, newName));
+            try
+            {
+                int expected = CountFrames(fileName);
+                EmguAssert.IsTrue(expected > 0, "No frames in the original video");
+                EmguAssert.AreEqual(expected, CountFrames(newName), "The frame count should not depend on the file name");
+            }
+            finally
+            {
+                File.Delete(newName);
+            }
         }
 
-        //TODO: Check why this fails again
         [Test]
         public void TestFileCapturePause()
         {
-            int totalFrames1 = 0;
-            String fileName = EmguAssert.GetFile("tree.avi");
-            String fileName2 = fileName.Replace("tree.avi", "tree2.avi");
-            File.Copy(fileName, fileName2, true);
+            const int pauseAt = 10;
+            const int timeout = 60 * 1000;
+            String fileName = EmguAssert.GetFile(_mjpegVideo);
+            int totalFrames = CountFrames(fileName);
+            EmguAssert.IsTrue(totalFrames > pauseAt, "The video is too short for this test");
 
-            VideoCapture capture1 = new VideoCapture(fileName);
-
-            //capture one will continute capturing all the frames.
-            EventHandler captureHandle1 = delegate
+            using (System.Threading.ManualResetEventSlim finished1 = new System.Threading.ManualResetEventSlim())
+            using (System.Threading.ManualResetEventSlim paused2 = new System.Threading.ManualResetEventSlim())
+            using (System.Threading.ManualResetEventSlim finished2 = new System.Threading.ManualResetEventSlim())
+            using (VideoCapture capture1 = new VideoCapture(fileName))
+            using (VideoCapture capture2 = new VideoCapture(fileName))
             {
-                Mat img = new Mat();
-                capture1.Retrieve(img);
-                totalFrames1++;
-                Trace.WriteLine(String.Format("capture 1 frame {0}: {1}", totalFrames1, DateTime.Now.ToString()));
-            };
-            capture1.ImageGrabbed += captureHandle1;
-            capture1.Start();
+                int frames1 = 0;
+                int frames2 = 0;
 
-            System.Threading.Thread.Sleep(2);
-
-            int totalFrames2 = 0;
-            VideoCapture capture2 = new VideoCapture(fileName2);
-            int counter = 0;
-            //capture 2 will capture 2 frames, pause for 1 seconds, then continute;
-            EventHandler captureHandle = delegate
-            {
-                counter++;
-                totalFrames2++;
-
-                bool needPause = (counter >= 2);
-                if (needPause)
+                capture1.ImageGrabbed += delegate
                 {
-                    capture2.Pause();
-                    counter = 0;
-                }
-
-                Mat img = new Mat();
-                capture2.Retrieve(img);
-                Trace.WriteLine(String.Format("capture 2 frame {0}: {1}", totalFrames2, DateTime.Now.ToString()));
-
-                if (needPause)
+                    if (System.Threading.Interlocked.Increment(ref frames1) == totalFrames)
+                        finished1.Set();
+                };
+                capture2.ImageGrabbed += delegate
                 {
-                    System.Threading.ThreadPool.QueueUserWorkItem(delegate
+                    int count = System.Threading.Interlocked.Increment(ref frames2);
+                    if (count == pauseAt)
                     {
-                        Trace.WriteLine("Sleep for 1 sec");
-                        System.Threading.Thread.Sleep(1000);
-                        capture2.Start();
-                    });
-                }
+                        capture2.Pause();
+                        paused2.Set();
+                    }
+                    else if (count == totalFrames)
+                        finished2.Set();
+                };
 
-            };
+                capture2.Start();
+                EmguAssert.IsTrue(paused2.Wait(timeout), "Capture 2 did not reach the frame to pause at");
 
-            capture2.ImageGrabbed += captureHandle;
-            capture2.Start();
+                //capture 1 reads the whole video while capture 2 is paused
+                capture1.Start();
+                EmguAssert.IsTrue(finished1.Wait(timeout), "Capture 1 did not read all the frames");
+                System.Threading.Thread.Sleep(200);
+                EmguAssert.AreEqual(pauseAt, System.Threading.Volatile.Read(ref frames2), "Capture 2 grabbed frames while it was paused");
 
+                //capture 2 continues where it stopped
+                capture2.Start();
+                EmguAssert.IsTrue(finished2.Wait(timeout), "Capture 2 did not read the remaining frames after the pause");
 
-            //int totalFrames = 69;
-            Stopwatch s = Stopwatch.StartNew();
-            while (!(totalFrames1 == totalFrames2))
-            {
-                System.Threading.Thread.Sleep(1000);
-
-                if (s.ElapsedMilliseconds > 120 * 1000)
-                {
-                    EmguAssert.IsTrue(false, "Unable to finished reading frames in 2 mins");
-                    break;
-                }
+                System.Threading.Thread.Sleep(200);
+                EmguAssert.AreEqual(totalFrames, System.Threading.Volatile.Read(ref frames1), "Capture 1 grabbed too many frames");
+                EmguAssert.AreEqual(totalFrames, System.Threading.Volatile.Read(ref frames2), "Capture 2 grabbed too many frames");
             }
-            capture1.Dispose();
-            capture2.Dispose();
         }
 
         /*
