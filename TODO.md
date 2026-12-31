@@ -29,8 +29,6 @@ Found by comparing names, so check each one before starting.
 - [ ] **Core:** `TickMeter`, `batchDistance`, `eigenNonSymmetric`, `transposeND`, CUDA `HostMem`
 - [ ] **DNN:** `blobFromImageWithParams`, `NMSBoxesBatched`, `Net.forwardAsync`, `Net.getLayerShapes`,
       `Net.getFLOPS`
-- [ ] **Video:** `TrackerVit`, `findTransformECCWithMask`, `findTransformECCMultiScale`, `computeECC`,
-      `readOpticalFlow`, `writeOpticalFlow`
 - [ ] **Photo and image files:** `fastNlMeansDenoisingMulti`, `fastNlMeansDenoisingColoredMulti`,
       `correctChromaticAberration`, `imcount`
 - [ ] **HighGUI:** `moveWindow`, `resizeWindow`, `getWindowImageRect`, trackbars, `waitKeyEx`

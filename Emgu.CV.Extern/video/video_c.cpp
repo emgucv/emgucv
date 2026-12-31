@@ -368,6 +368,109 @@ double cveFindTransformECC(
 	CVAPI_CATCH_CV_ERRORS(0)
 }
 
+double cveComputeECC(cv::_InputArray* templateImage, cv::_InputArray* inputImage, cv::_InputArray* inputMask)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		cv::InputArray mask = inputMask ? *inputMask : static_cast<cv::InputArray>(cv::noArray());
+		int depth = templateImage->depth();
+		if (templateImage->channels() > 1 && (depth == CV_8U || depth == CV_16U) && templateImage->type() == inputImage->type())
+		{
+			//OpenCV handles unsigned images correctly only if they have a single channel. With more channels, the values
+			//below the mean become 0 and the result is wrong.
+			cv::Mat templateFloat, inputFloat;
+			templateImage->getMat().convertTo(templateFloat, CV_32F);
+			inputImage->getMat().convertTo(inputFloat, CV_32F);
+			return cv::computeECC(templateFloat, inputFloat, mask);
+		}
+		return cv::computeECC(*templateImage, *inputImage, mask);
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+double cveFindTransformECCWithMask(
+	cv::_InputArray* templateImage, cv::_InputArray* inputImage,
+	cv::_InputArray* templateMask, cv::_InputArray* inputMask,
+	cv::_InputOutputArray* warpMatrix, int motionType,
+	cv::TermCriteria* criteria, int gaussFiltSize)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		return cv::findTransformECCWithMask(
+			*templateImage, *inputImage,
+			templateMask ? *templateMask : static_cast<cv::InputArray>(cv::noArray()),
+			inputMask ? *inputMask : static_cast<cv::InputArray>(cv::noArray()),
+			*warpMatrix, motionType, *criteria, gaussFiltSize);
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+double cveFindTransformECCMultiScale(
+	cv::_InputArray* reference, cv::_InputArray* sample,
+	cv::Mat* warpMatrix, int motionType,
+	cv::TermCriteria* criteria, std::vector<int>* itersPerLevel,
+	int gaussFiltSize, int nlevels, int interpolation,
+	cv::_InputArray* referenceMask, cv::_InputArray* sampleMask)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		//OpenCV writes to the first level without checking that there is one
+		CV_Assert(nlevels > 0);
+		cv::ECCParameters p;
+		p.motionType = motionType;
+		p.criteria = *criteria;
+		if (itersPerLevel)
+			p.itersPerLevel = *itersPerLevel;
+		p.gaussFiltSize = gaussFiltSize;
+		p.nlevels = nlevels;
+		p.interpolation = interpolation;
+		return cv::findTransformECCMultiScale(
+			*reference, *sample, *warpMatrix, p,
+			referenceMask ? *referenceMask : static_cast<cv::InputArray>(cv::noArray()),
+			sampleMask ? *sampleMask : static_cast<cv::InputArray>(cv::noArray()));
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveReadOpticalFlow(cv::String* path, cv::Mat* flow)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		cv::Mat result = cv::readOpticalFlow(*path);
+		cv::swap(result, *flow);
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+bool cveWriteOpticalFlow(cv::String* path, cv::_InputArray* flow)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		return cv::writeOpticalFlow(*path, *flow);
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
 
 cv::KalmanFilter* cveKalmanFilterCreate(int dynamParams, int measureParams, int controlParams, int type)
 {
@@ -657,6 +760,52 @@ void cveTrackerNanoRelease(cv::Ptr< cv::TrackerNano >** sharedPtr)
 	#else
 		throw_no_video();
 	#endif		
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::TrackerVit* cveTrackerVitCreate(
+	cv::String* net,
+	cv::Scalar* meanValue,
+	cv::Scalar* stdValue,
+	float trackingScoreThreshold,
+	int backend,
+	int target,
+	cv::Tracker** tracker,
+	cv::Ptr<cv::TrackerVit>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		cv::TrackerVit::Params p;
+		p.net = *net;
+		p.meanvalue = *meanValue;
+		p.stdvalue = *stdValue;
+		p.tracking_score_threshold = trackingScoreThreshold;
+		p.backend = backend;
+		p.target = target;
+
+		cv::Ptr<cv::TrackerVit> ptr = cv::TrackerVit::create(p);
+		*sharedPtr = new cv::Ptr<cv::TrackerVit>(ptr);
+		*tracker = dynamic_cast<cv::Tracker*>(ptr.get());
+		return ptr.get();
+	#else
+		throw_no_video();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveTrackerVitRelease(cv::Ptr<cv::TrackerVit>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_VIDEO
+		delete* sharedPtr;
+		*sharedPtr = 0;
+	#else
+		throw_no_video();
+	#endif
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }

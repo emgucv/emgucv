@@ -451,6 +451,171 @@ namespace Emgu.CV
             ref MCvTermCriteria criteria,
             IntPtr inputMask);
 
+        /// <summary>
+        /// Computes the Enhanced Correlation Coefficient (ECC) between two images
+        /// </summary>
+        /// <param name="templateImage">Template image; 1 or 3 channels, CV_8U, CV_16U, CV_32F or CV_64F.</param>
+        /// <param name="inputImage">Image to compare with the template; same size and type as templateImage.</param>
+        /// <param name="inputMask">Optional single-channel mask of the region to compare.</param>
+        /// <returns>The similarity, from -1 to 1. Changes in brightness and contrast don't affect it.</returns>
+        public static double ComputeECC(IInputArray templateImage, IInputArray inputImage, IInputArray inputMask = null)
+        {
+            using (InputArray iaTemplateImage = templateImage.GetInputArray())
+            using (InputArray iaInputImage = inputImage.GetInputArray())
+            using (InputArray iaInputMask = inputMask == null ? InputArray.GetEmpty() : inputMask.GetInputArray())
+            {
+                double result = cveComputeECC(iaTemplateImage, iaInputImage, iaInputMask);
+                CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveComputeECC(IntPtr templateImage, IntPtr inputImage, IntPtr inputMask);
+
+        /// <summary>
+        /// Finds the geometric transform (warp) between two images in terms of the ECC criterion, using only the pixels that are valid in both images
+        /// </summary>
+        /// <param name="templateImage">Template image; 1 or 3 channels, CV_8U, CV_16U, CV_32F or CV_64F.</param>
+        /// <param name="inputImage">Input image which should be warped with the final warpMatrix in order to provide an image similar to templateImage, same type as templateImage.</param>
+        /// <param name="templateMask">Single-channel 8-bit mask of the valid pixels of templateImage. If null, all of them are valid.</param>
+        /// <param name="inputMask">Single-channel 8-bit mask of the valid pixels of inputImage. If null, all of them are valid.</param>
+        /// <param name="warpMatrix">Input/output 2x3 or 3x3 mapping matrix (warp) of type CV_32F. If empty, the search starts from the identity.</param>
+        /// <param name="motionType">The type of motion</param>
+        /// <param name="criteria">Termination criteria. If null, it stops after 50 iterations, or when the correlation changes by less than 1e-6.</param>
+        /// <param name="gaussFiltSize">Size of the Gaussian blur filter used for smoothing the images and masks. It must be odd.</param>
+        /// <returns>The final enhanced correlation coefficient, that is the correlation coefficient between the template image and the final warped input image.</returns>
+        public static double FindTransformECCWithMask(
+            IInputArray templateImage,
+            IInputArray inputImage,
+            IInputArray templateMask,
+            IInputArray inputMask,
+            IInputOutputArray warpMatrix,
+            CvEnum.MotionType motionType = CvEnum.MotionType.Affine,
+            MCvTermCriteria? criteria = null,
+            int gaussFiltSize = 5)
+        {
+            MCvTermCriteria termCriteria = criteria ?? new MCvTermCriteria(50, 1e-6);
+            using (InputArray iaTemplateImage = templateImage.GetInputArray())
+            using (InputArray iaInputImage = inputImage.GetInputArray())
+            using (InputArray iaTemplateMask = templateMask == null ? InputArray.GetEmpty() : templateMask.GetInputArray())
+            using (InputArray iaInputMask = inputMask == null ? InputArray.GetEmpty() : inputMask.GetInputArray())
+            using (InputOutputArray ioaWarpMatrix = warpMatrix.GetInputOutputArray())
+            {
+                double result = cveFindTransformECCWithMask(
+                    iaTemplateImage, iaInputImage, iaTemplateMask, iaInputMask, ioaWarpMatrix, motionType, ref termCriteria, gaussFiltSize);
+                CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveFindTransformECCWithMask(
+            IntPtr templateImage,
+            IntPtr inputImage,
+            IntPtr templateMask,
+            IntPtr inputMask,
+            IntPtr warpMatrix,
+            CvEnum.MotionType motionType,
+            ref MCvTermCriteria criteria,
+            int gaussFiltSize);
+
+        /// <summary>
+        /// Finds the geometric transform (warp) between two images in terms of the ECC criterion, using image pyramids.
+        /// It can handle larger displacements than FindTransformECC.
+        /// </summary>
+        /// <param name="reference">Single-channel reference image. It is converted to CV_8U, so the values must be from 0 to 255.</param>
+        /// <param name="sample">Single-channel image which should be warped with the final warpMatrix in order to provide an image similar to reference. It is converted to CV_8U, so the values must be from 0 to 255.</param>
+        /// <param name="warpMatrix">Input/output 2x3 or 3x3 mapping matrix (warp), CV_32F or CV_64F. If empty, the search starts from the identity.</param>
+        /// <param name="motionType">The type of motion</param>
+        /// <param name="criteria">Termination criteria for each level. If null, it stops after 50 iterations, or when the correlation changes by less than 1e-6.</param>
+        /// <param name="itersPerLevel">The maximum number of iterations of each pyramid level, starting from the full-size image. If null, the number from criteria is used for each level.</param>
+        /// <param name="gaussFiltSize">Size of the Gaussian blur filter. It must be odd, or 0 for no filter.</param>
+        /// <param name="nlevels">The number of levels in the pyramid</param>
+        /// <param name="interpolation">The interpolation method, Nearest or Linear</param>
+        /// <param name="referenceMask">Optional single-channel mask of the valid pixels of reference. Use 255 for valid pixels.</param>
+        /// <param name="sampleMask">Optional single-channel mask of the valid pixels of sample. Use 255 for valid pixels.</param>
+        /// <returns>The final enhanced correlation coefficient, that is the correlation coefficient between the reference image and the final warped sample image.</returns>
+        public static double FindTransformECCMultiScale(
+            IInputArray reference,
+            IInputArray sample,
+            Mat warpMatrix,
+            CvEnum.MotionType motionType = CvEnum.MotionType.Affine,
+            MCvTermCriteria? criteria = null,
+            int[] itersPerLevel = null,
+            int gaussFiltSize = 5,
+            int nlevels = 4,
+            CvEnum.Inter interpolation = CvEnum.Inter.Linear,
+            IInputArray referenceMask = null,
+            IInputArray sampleMask = null)
+        {
+            MCvTermCriteria termCriteria = criteria ?? new MCvTermCriteria(50, 1e-6);
+            using (InputArray iaReference = reference.GetInputArray())
+            using (InputArray iaSample = sample.GetInputArray())
+            using (VectorOfInt vIters = new VectorOfInt(itersPerLevel ?? new int[0]))
+            using (InputArray iaReferenceMask = referenceMask == null ? InputArray.GetEmpty() : referenceMask.GetInputArray())
+            using (InputArray iaSampleMask = sampleMask == null ? InputArray.GetEmpty() : sampleMask.GetInputArray())
+            {
+                double result = cveFindTransformECCMultiScale(
+                    iaReference, iaSample, warpMatrix, motionType, ref termCriteria, vIters,
+                    gaussFiltSize, nlevels, interpolation, iaReferenceMask, iaSampleMask);
+                CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveFindTransformECCMultiScale(
+            IntPtr reference,
+            IntPtr sample,
+            IntPtr warpMatrix,
+            CvEnum.MotionType motionType,
+            ref MCvTermCriteria criteria,
+            IntPtr itersPerLevel,
+            int gaussFiltSize,
+            int nlevels,
+            CvEnum.Inter interpolation,
+            IntPtr referenceMask,
+            IntPtr sampleMask);
+
+        /// <summary>
+        /// Read an optical flow field from a .flo file
+        /// </summary>
+        /// <param name="path">Path to the file</param>
+        /// <returns>The flow field, of type CV_32FC2: the horizontal and vertical flow of each pixel. It is empty if the file can't be read.</returns>
+        public static Mat ReadOpticalFlow(String path)
+        {
+            Mat flow = new Mat();
+            using (CvString csPath = new CvString(path))
+                cveReadOpticalFlow(csPath, flow);
+            CheckError();
+            return flow;
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveReadOpticalFlow(IntPtr path, IntPtr flow);
+
+        /// <summary>
+        /// Write an optical flow field to a .flo file
+        /// </summary>
+        /// <param name="path">Path to the file</param>
+        /// <param name="flow">The flow field, of type CV_32FC2: the horizontal and vertical flow of each pixel.</param>
+        /// <returns>True if successful. False if the file can't be written, or the flow field has the wrong type.</returns>
+        public static bool WriteOpticalFlow(String path, IInputArray flow)
+        {
+            using (CvString csPath = new CvString(path))
+            using (InputArray iaFlow = flow.GetInputArray())
+            {
+                bool result = cveWriteOpticalFlow(csPath, iaFlow);
+                CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        private static extern bool cveWriteOpticalFlow(IntPtr path, IntPtr flow);
+
         /*
         /// <summary>
         /// Estimate rigid transformation between 2 point sets.

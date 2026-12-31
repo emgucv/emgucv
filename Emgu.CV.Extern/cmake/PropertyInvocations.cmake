@@ -1340,6 +1340,26 @@ ENDIF()
 	""
 	${HAVE_opencv_video})
 
+  CREATE_OCV_CLASS_PROPERTY( 
+    "video/TrackerVit" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Video/TrackerVit.g.cs"
+    "cv::TrackerVit" 
+    "TrackerVit" 
+    "TrackingScore" 
+    "float" 
+    "propR"
+    "TrackingScore" 
+    "float"
+    "Tracking score"
+    "Emgu.CV"
+    "CvInvoke"
+    "TrackerVit"
+	""
+	"#include \"video_c.h\""
+	""
+	""
+	${HAVE_opencv_video})
+
 ############################### video code gen END ################################
 
 ############################### shape code gen START ##############################

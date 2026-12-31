@@ -22,6 +22,7 @@ namespace cv {
 	class TrackerGOTURN {};
 	class TrackerDaSiamRPN {};
 	class TrackerNano {};
+	class TrackerVit {};
 	class BackgroundSubtractorMOG2 {};
 	class BackgroundSubtractor {};
 	class BackgroundSubtractorKNN {};
@@ -130,6 +131,25 @@ CVAPI(double) cveFindTransformECC(cv::_InputArray* templateImage, cv::_InputArra
 	cv::TermCriteria* criteria,
 	cv::_InputArray* inputMask);
 
+CVAPI(double) cveComputeECC(cv::_InputArray* templateImage, cv::_InputArray* inputImage, cv::_InputArray* inputMask);
+
+CVAPI(double) cveFindTransformECCWithMask(
+	cv::_InputArray* templateImage, cv::_InputArray* inputImage,
+	cv::_InputArray* templateMask, cv::_InputArray* inputMask,
+	cv::_InputOutputArray* warpMatrix, int motionType,
+	cv::TermCriteria* criteria, int gaussFiltSize);
+
+CVAPI(double) cveFindTransformECCMultiScale(
+	cv::_InputArray* reference, cv::_InputArray* sample,
+	cv::Mat* warpMatrix, int motionType,
+	cv::TermCriteria* criteria, std::vector<int>* itersPerLevel,
+	int gaussFiltSize, int nlevels, int interpolation,
+	cv::_InputArray* referenceMask, cv::_InputArray* sampleMask);
+
+CVAPI(void) cveReadOpticalFlow(cv::String* path, cv::Mat* flow);
+
+CVAPI(bool) cveWriteOpticalFlow(cv::String* path, cv::_InputArray* flow);
+
 CVAPI(cv::KalmanFilter*) cveKalmanFilterCreate(int dynamParams, int measureParams, int controlParams, int type);
 
 CVAPI(void) cveKalmanFilterRelease(cv::KalmanFilter** filter);
@@ -189,5 +209,17 @@ CVAPI(cv::TrackerNano*) cveTrackerNanoCreate(
 	cv::Tracker** tracker,
 	cv::Ptr< cv::TrackerNano >** sharedPtr);
 CVAPI(void) cveTrackerNanoRelease(cv::Ptr< cv::TrackerNano >** sharedPtr);
+
+CVAPI(cv::TrackerVit*) cveTrackerVitCreate(
+	cv::String* net,
+	cv::Scalar* meanValue,
+	cv::Scalar* stdValue,
+	float trackingScoreThreshold,
+	int backend,
+	int target,
+	cv::Tracker** tracker,
+	cv::Ptr<cv::TrackerVit>** sharedPtr);
+
+CVAPI(void) cveTrackerVitRelease(cv::Ptr<cv::TrackerVit>** sharedPtr);
 
 #endif
