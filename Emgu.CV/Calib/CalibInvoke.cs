@@ -637,6 +637,85 @@ namespace Emgu.CV
            ref MCvTermCriteria termCriteria);
 
         /// <summary>
+        /// Finds the camera intrinsic and extrinsic parameters from several views of a calibration target, and corrects the shape of the target.
+        /// This gives better results than CalibrateCamera if the target isn't perfectly flat, or wasn't measured accurately.
+        /// </summary>
+        /// <param name="objectPoints">The points of the calibration target, one vector for each view (e.g. VectorOfVectorOfPoint3D32F). To correct the target, it must be rigid and fully visible in each view, each view must have the same points, and the points must be roughly on a plane.</param>
+        /// <param name="imagePoints">The projections of the points, one vector for each view (e.g. VectorOfVectorOfPointF).</param>
+        /// <param name="imageSize">Size of the image, used only to initialize the camera matrix.</param>
+        /// <param name="fixedPoint">The index of a point whose coordinates are known exactly, usually the top-right corner of the target. The first point and the Z coordinate of the last one must be exact too. It must be between 1 and the number of points - 2. For any other value, the target isn't corrected and the result is the same as CalibrateCamera.</param>
+        /// <param name="cameraMatrix">Input/output 3x3 camera matrix, see CalibrateCamera.</param>
+        /// <param name="distortionCoeffs">Input/output vector of distortion coefficients, see CalibrateCamera.</param>
+        /// <param name="rotationVectors">Optional output rotation vectors, one for each view (e.g. VectorOfMat).</param>
+        /// <param name="translationVectors">Optional output translation vectors, one for each view (e.g. VectorOfMat).</param>
+        /// <param name="newObjectPoints">Optional output points of the corrected target. Not set if the target isn't corrected.</param>
+        /// <param name="stdDeviationsIntrinsics">Optional output standard deviations of the intrinsic parameters.</param>
+        /// <param name="stdDeviationsExtrinsics">Optional output standard deviations of the extrinsic parameters, 6 values for each view.</param>
+        /// <param name="stdDeviationsObjectPoints">Optional output standard deviations of the corrected points, 3 values for each point. Not set if the target isn't corrected.</param>
+        /// <param name="perViewErrors">Optional output RMS re-projection error of each view.</param>
+        /// <param name="flags">Different flags, see CalibrateCamera.</param>
+        /// <param name="termCriteria">Termination criteria for the iterative optimization. If null, it stops after 500 iterations or when the change is negligible.</param>
+        /// <returns>The overall RMS re-projection error.</returns>
+        public static double CalibrateCameraRO(
+            IInputArrayOfArrays objectPoints,
+            IInputArrayOfArrays imagePoints,
+            Size imageSize,
+            int fixedPoint,
+            IInputOutputArray cameraMatrix,
+            IInputOutputArray distortionCoeffs,
+            IOutputArrayOfArrays rotationVectors = null,
+            IOutputArrayOfArrays translationVectors = null,
+            IOutputArray newObjectPoints = null,
+            IOutputArray stdDeviationsIntrinsics = null,
+            IOutputArray stdDeviationsExtrinsics = null,
+            IOutputArray stdDeviationsObjectPoints = null,
+            IOutputArray perViewErrors = null,
+            CvEnum.CalibType flags = CvEnum.CalibType.Default,
+            MCvTermCriteria? termCriteria = null)
+        {
+            MCvTermCriteria criteria = termCriteria ?? new MCvTermCriteria(500, 2.2204460492503131e-16);
+            using (InputArray iaObjectPoints = objectPoints.GetInputArray())
+            using (InputArray iaImagePoints = imagePoints.GetInputArray())
+            using (InputOutputArray ioaCameraMatrix = cameraMatrix.GetInputOutputArray())
+            using (InputOutputArray ioaDistortionCoeffs = distortionCoeffs.GetInputOutputArray())
+            using (OutputArray oaRotationVectors = rotationVectors == null ? OutputArray.GetEmpty() : rotationVectors.GetOutputArray())
+            using (OutputArray oaTranslationVectors = translationVectors == null ? OutputArray.GetEmpty() : translationVectors.GetOutputArray())
+            using (OutputArray oaNewObjectPoints = newObjectPoints == null ? OutputArray.GetEmpty() : newObjectPoints.GetOutputArray())
+            using (OutputArray oaStdDeviationsIntrinsics = stdDeviationsIntrinsics == null ? OutputArray.GetEmpty() : stdDeviationsIntrinsics.GetOutputArray())
+            using (OutputArray oaStdDeviationsExtrinsics = stdDeviationsExtrinsics == null ? OutputArray.GetEmpty() : stdDeviationsExtrinsics.GetOutputArray())
+            using (OutputArray oaStdDeviationsObjectPoints = stdDeviationsObjectPoints == null ? OutputArray.GetEmpty() : stdDeviationsObjectPoints.GetOutputArray())
+            using (OutputArray oaPerViewErrors = perViewErrors == null ? OutputArray.GetEmpty() : perViewErrors.GetOutputArray())
+            {
+                double result = cveCalibrateCameraRO(
+                    iaObjectPoints, iaImagePoints, ref imageSize, fixedPoint,
+                    ioaCameraMatrix, ioaDistortionCoeffs,
+                    oaRotationVectors, oaTranslationVectors, oaNewObjectPoints,
+                    oaStdDeviationsIntrinsics, oaStdDeviationsExtrinsics, oaStdDeviationsObjectPoints,
+                    oaPerViewErrors, flags, ref criteria);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveCalibrateCameraRO(
+            IntPtr objectPoints,
+            IntPtr imagePoints,
+            ref Size imageSize,
+            int fixedPoint,
+            IntPtr cameraMatrix,
+            IntPtr distortionCoeffs,
+            IntPtr rotationVectors,
+            IntPtr translationVectors,
+            IntPtr newObjectPoints,
+            IntPtr stdDeviationsIntrinsics,
+            IntPtr stdDeviationsExtrinsics,
+            IntPtr stdDeviationsObjectPoints,
+            IntPtr perViewErrors,
+            CvEnum.CalibType flags,
+            ref MCvTermCriteria criteria);
+
+        /// <summary>
         /// Computes various useful camera (sensor/lens) characteristics using the computed camera calibration matrix, image frame resolution in pixels and the physical aperture size
         /// </summary>
         /// <param name="cameraMatrix">The matrix of intrinsic parameters</param>

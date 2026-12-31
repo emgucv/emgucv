@@ -896,5 +896,192 @@ namespace Emgu.CV.Test
                 }
             }
         }
+
+        [Test]
+        public void TestCalibrateCameraRO()
+        {
+            const int views = 12;
+            const int fixedPoint = 8;
+            Size patternSize = new Size(9, 7);
+            Size imageSize = new Size(640, 480);
+            MCvPoint3D32f[] nominal = CalcChessboardCorners(patternSize, 0.15f);
+
+            //The real target is bent and not printed accurately. Only the points that the algorithm relies on are exact.
+            Random random = new Random(12345);
+            Func<double, double> next = range => (random.NextDouble() * 2 - 1) * range;
+            MCvPoint3D32f[] real = new MCvPoint3D32f[nominal.Length];
+            for (int i = 0; i < real.Length; i++)
+            {
+                MCvPoint3D32f p = nominal[i];
+                bool last = i == real.Length - 1;
+                real[i] = i == 0 || i == fixedPoint
+                    ? p
+                    : new MCvPoint3D32f(p.X + (float)next(0.003), p.Y + (float)next(0.003), last ? p.Z : p.Z + (float)next(0.01));
+            }
+
+            using (Mat k = CreateMat(3, 3, 600, 0, 320, 0, 610, 240, 0, 0, 1))
+            using (Mat d = CreateMat(5, 1, -0.1, 0.02, 0.001, -0.002, 0))
+            using (VectorOfVectorOfPoint3D32F objectPoints = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints = new VectorOfVectorOfPointF())
+            using (VectorOfVectorOfPoint3D32F ignored = new VectorOfVectorOfPoint3D32F())
+            using (Mat kResult = new Mat())
+            using (Mat dResult = new Mat())
+            using (VectorOfMat rvecs = new VectorOfMat())
+            using (VectorOfMat tvecs = new VectorOfMat())
+            using (VectorOfPoint3D32F corrected = new VectorOfPoint3D32F())
+            using (Mat stdIntrinsics = new Mat())
+            using (Mat stdExtrinsics = new Mat())
+            using (Mat stdPoints = new Mat())
+            using (Mat perViewErrors = new Mat())
+            {
+                List<Mat> poses = new List<Mat>();
+                for (int i = 0; i < views; i++)
+                {
+                    Mat pose = CreateTransform(next(0.6), next(0.6), next(0.4), -0.6 + next(0.2), -0.45 + next(0.2), 2 + next(0.3));
+                    poses.Add(pose);
+                    ProjectView(real, pose, k, d, CameraModel.Pinhole, ignored, imagePoints);
+                    using (VectorOfPoint3D32F op = new VectorOfPoint3D32F(nominal))
+                        objectPoints.Push(op);
+                }
+
+                double error = CvInvoke.CalibrateCameraRO(
+                    objectPoints, imagePoints, imageSize, fixedPoint, kResult, dResult, rvecs, tvecs, corrected,
+                    stdIntrinsics, stdExtrinsics, stdPoints, perViewErrors, CalibType.FixK3);
+
+                EmguAssert.IsTrue(error < 1e-2, String.Format("Re-projection error: {0}", error));
+                EmguAssert.IsTrue(CvInvoke.Norm(k, kResult, NormType.C) < 0.5, "Camera matrix mismatch");
+                MCvPoint3D32f[] points = corrected.ToArray();
+                EmguAssert.AreEqual(real.Length, points.Length, "The corrected target has the wrong number of points");
+                for (int i = 0; i < real.Length; i++)
+                    EmguAssert.IsTrue((points[i] - real[i]).Norm < 1e-3, String.Format("Corrected point {0} mismatch", i));
+                EmguAssert.AreEqual(views, rvecs.Size, "One rotation for each view is expected");
+                for (int i = 0; i < views; i++)
+                {
+                    using (Mat rvec = rvecs[i])
+                    using (Mat tvec = tvecs[i])
+                    using (Mat rotation = new Mat())
+                    using (Mat translation = tvec.Reshape(1, 3))
+                    {
+                        CvInvoke.Rodrigues(rvec, rotation);
+                        CheckTransform(poses[i], rotation, translation, String.Format("View {0}", i), 5e-3);
+                    }
+                    poses[i].Dispose();
+                }
+                EmguAssert.IsTrue(stdIntrinsics.Total.ToInt32() >= 9, "Standard deviations of the intrinsics are missing");
+                EmguAssert.AreEqual(views * 6, stdExtrinsics.Total.ToInt32(), "Wrong number of extrinsic standard deviations");
+                EmguAssert.AreEqual(real.Length * 3, stdPoints.Total.ToInt32() * stdPoints.NumberOfChannels, "Wrong number of point standard deviations");
+                EmguAssert.AreEqual(views, perViewErrors.Total.ToInt32(), "One error for each view is expected");
+
+                //Without a fixed point the target isn't corrected, and the result is the same as CalibrateCamera.
+                using (Mat k2 = new Mat())
+                using (Mat d2 = new Mat())
+                using (Mat k3 = new Mat())
+                using (Mat d3 = new Mat())
+                using (VectorOfPoint3D32F notCorrected = new VectorOfPoint3D32F())
+                {
+                    double standardError = CvInvoke.CalibrateCameraRO(
+                        objectPoints, imagePoints, imageSize, -1, k2, d2, newObjectPoints: notCorrected);
+                    double expectedError = CvInvoke.CalibrateCamera(
+                        objectPoints, imagePoints, imageSize, k3, d3, rvecs, tvecs, CalibType.Default,
+                        new MCvTermCriteria(500, 2.2204460492503131e-16));
+                    EmguAssert.IsTrue(standardError > 10 * error, "Correcting the target should reduce the error");
+                    EmguAssert.IsTrue(Math.Abs(standardError - expectedError) < 1e-6, "The error should be the same as CalibrateCamera");
+                    EmguAssert.IsTrue(CvInvoke.Norm(k2, k3, NormType.C) < 1e-3, "The camera matrix should be the same as CalibrateCamera");
+                    EmguAssert.AreEqual(0, notCorrected.Size, "The target should not be corrected");
+                }
+            }
+        }
+
+        [Test]
+        public void TestUndistortImagePoints()
+        {
+            MCvPoint3D32f[] points = CalcChessboardCorners(new Size(9, 7), 0.15f);
+            using (Mat k = CreateMat(3, 3, 600, 0, 320, 0, 610, 240, 0, 0, 1))
+            using (Mat d = CreateMat(5, 1, -0.2, 0.05, 0.002, -0.003, 0.01))
+            using (Mat pose = CreateTransform(0.2, -0.3, 0.1, -0.6, -0.45, 2))
+            using (VectorOfVectorOfPoint3D32F objectPoints = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints = new VectorOfVectorOfPointF())
+            using (VectorOfPointF result = new VectorOfPointF())
+            {
+                ProjectView(points, pose, k, d, CameraModel.Pinhole, objectPoints, imagePoints);
+                ProjectView(points, pose, k, null, CameraModel.Pinhole, objectPoints, imagePoints);
+                using (VectorOfPointF distorted = imagePoints[0])
+                using (VectorOfPointF ideal = imagePoints[1])
+                {
+                    EmguAssert.IsTrue(CvInvoke.Norm(distorted, ideal, NormType.C) > 2, "The test needs a visible distortion");
+                    CvInvoke.UndistortImagePoints(distorted, result, k, d);
+                    EmguAssert.IsTrue(CvInvoke.Norm(ideal, result, NormType.C) < 0.05, "Mismatch with the default criteria");
+                    CvInvoke.UndistortImagePoints(distorted, result, k, d, new MCvTermCriteria(50, 1e-6));
+                    EmguAssert.IsTrue(CvInvoke.Norm(ideal, result, NormType.C) < 1e-3, "Mismatch with 50 iterations");
+                    CvInvoke.UndistortImagePoints(distorted, result, k, null);
+                    EmguAssert.IsTrue(CvInvoke.Norm(distorted, result, NormType.C) < 1e-3, "The points should not move without distortion");
+                }
+            }
+        }
+
+        [Test]
+        public void TestEstimateTranslation2D(
+            [Values(RobustEstimationAlgorithm.Ransac, RobustEstimationAlgorithm.LMEDS)] RobustEstimationAlgorithm method,
+            [Values(0, 10)] int refineIters)
+        {
+            //Every fourth point is an outlier
+            Random random = new Random(12345);
+            PointF[] from = new PointF[40];
+            PointF[] to = new PointF[from.Length];
+            for (int i = 0; i < from.Length; i++)
+            {
+                from[i] = new PointF((float)random.NextDouble() * 500, (float)random.NextDouble() * 500);
+                to[i] = new PointF(from[i].X + 12.5f, from[i].Y - 7.25f);
+                if (i % 4 == 0)
+                    to[i] = new PointF(to[i].X + 50 + (float)random.NextDouble() * 100, to[i].Y - 50);
+            }
+            using (VectorOfPointF vFrom = new VectorOfPointF(from))
+            using (VectorOfPointF vTo = new VectorOfPointF(to))
+            using (VectorOfByte inliers = new VectorOfByte())
+            {
+                MCvPoint2D64f t = CvInvoke.EstimateTranslation2D(vFrom, vTo, inliers, method, refineIters: refineIters);
+                EmguAssert.IsTrue(Math.Abs(t.X - 12.5) < 1e-3 && Math.Abs(t.Y + 7.25) < 1e-3, String.Format("Translation: {0}, {1}", t.X, t.Y));
+                byte[] mask = inliers.ToArray();
+                EmguAssert.AreEqual(from.Length, mask.Length, "One inlier flag for each point is expected");
+                for (int i = 0; i < mask.Length; i++)
+                    EmguAssert.AreEqual(i % 4 == 0 ? 0 : 1, (int)mask[i], String.Format("Inlier flag {0} mismatch", i));
+
+                t = CvInvoke.EstimateTranslation2D(vFrom, vTo);
+                EmguAssert.IsTrue(Math.Abs(t.X - 12.5) < 1e-3 && Math.Abs(t.Y + 7.25) < 1e-3, "Mismatch without optional arguments");
+            }
+        }
+
+        [Test]
+        public void TestEstimateTranslation3D()
+        {
+            //Every fourth point is an outlier
+            Random random = new Random(12345);
+            Func<float> next = () => (float)random.NextDouble() * 10;
+            MCvPoint3D32f[] from = new MCvPoint3D32f[40];
+            MCvPoint3D32f[] to = new MCvPoint3D32f[from.Length];
+            for (int i = 0; i < from.Length; i++)
+            {
+                from[i] = new MCvPoint3D32f(next(), next(), next());
+                to[i] = from[i] + new MCvPoint3D32f(1.5f, -2.25f, 0.75f);
+                if (i % 4 == 0)
+                    to[i] = to[i] + new MCvPoint3D32f(5 + next(), -5, next());
+            }
+            using (VectorOfPoint3D32F vFrom = new VectorOfPoint3D32F(from))
+            using (VectorOfPoint3D32F vTo = new VectorOfPoint3D32F(to))
+            using (Mat expected = CreateMat(1, 3, 1.5, -2.25, 0.75))
+            using (Mat translation = new Mat())
+            using (VectorOfByte inliers = new VectorOfByte())
+            {
+                EmguAssert.IsTrue(CvInvoke.EstimateTranslation3D(vFrom, vTo, translation, inliers, 0.1), "No translation found");
+                EmguAssert.IsTrue(CvInvoke.Norm(expected, translation, NormType.C) < 1e-3, "Translation mismatch");
+                byte[] mask = inliers.ToArray();
+                EmguAssert.AreEqual(from.Length, mask.Length, "One inlier flag for each point is expected");
+                for (int i = 0; i < mask.Length; i++)
+                    EmguAssert.AreEqual(i % 4 == 0 ? 0 : 1, (int)mask[i], String.Format("Inlier flag {0} mismatch", i));
+
+                EmguAssert.IsTrue(CvInvoke.EstimateTranslation3D(vFrom, vTo, translation, null, 0.1), "No translation found without inliers");
+                EmguAssert.IsTrue(CvInvoke.Norm(expected, translation, NormType.C) < 1e-3, "Mismatch without inliers");
+            }
+        }
     }
 }

@@ -61,6 +61,13 @@ CVAPI(double) cveCalibrateCamera(
    cv::_InputOutputArray* cameraMatrix, cv::_InputOutputArray* distCoeffs, 
    cv::_OutputArray* rvecs, cv::_OutputArray* tvecs, int flags, cv::TermCriteria* criteria);
 
+CVAPI(double) cveCalibrateCameraRO(
+	cv::_InputArray* objectPoints, cv::_InputArray* imagePoints, cv::Size* imageSize, int fixedPoint,
+	cv::_InputOutputArray* cameraMatrix, cv::_InputOutputArray* distCoeffs,
+	cv::_OutputArray* rvecs, cv::_OutputArray* tvecs, cv::_OutputArray* newObjectPoints,
+	cv::_OutputArray* stdDeviationsIntrinsics, cv::_OutputArray* stdDeviationsExtrinsics, cv::_OutputArray* stdDeviationsObjectPoints,
+	cv::_OutputArray* perViewErrors, int flags, cv::TermCriteria* criteria);
+
 CVAPI(void) cveReprojectImageTo3D(cv::_InputArray* disparity, cv::_OutputArray* threeDImage, cv::_InputArray* q, bool handleMissingValues, int ddepth);
 
 
@@ -357,9 +364,15 @@ CVAPI(void) cveEstimateAffinePartial2D(
 	int refineIters,
 	cv::Mat* affine);
 
+CVAPI(void) cveEstimateTranslation2D(cv::_InputArray* from, cv::_InputArray* to, cv::_OutputArray* inliers, int method, double ransacReprojThreshold, int maxIters, double confidence, int refineIters, cv::Point2d* translation);
+
+CVAPI(bool) cveEstimateTranslation3D(cv::_InputArray* src, cv::_InputArray* dst, cv::_OutputArray* translation, cv::_OutputArray* inliers, double ransacThreshold, double confidence);
+
 CVAPI(void) cveInitUndistortRectifyMap(cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::_InputArray* r, cv::_InputArray* newCameraMatrix, cv::Size* size, int m1type, cv::_OutputArray* map1, cv::_OutputArray* map2);
 CVAPI(void) cveUndistort(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* cameraMatrix, cv::_InputArray* distorCoeffs, cv::_InputArray* newCameraMatrix);
 CVAPI(void) cveUndistortPoints(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::_InputArray* r, cv::_InputArray* p);
+
+CVAPI(void) cveUndistortImagePoints(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::TermCriteria* criteria);
 
 CVAPI(void) cveGetDefaultNewCameraMatrix(cv::_InputArray* cameraMatrix, cv::Size* imgsize, bool centerPrincipalPoint, cv::Mat* cm);
 

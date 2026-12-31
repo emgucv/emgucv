@@ -169,6 +169,33 @@ double cveCalibrateCamera(
 	CVAPI_CATCH_CV_ERRORS(0)
 }
 
+double cveCalibrateCameraRO(
+	cv::_InputArray* objectPoints, cv::_InputArray* imagePoints, cv::Size* imageSize, int fixedPoint,
+	cv::_InputOutputArray* cameraMatrix, cv::_InputOutputArray* distCoeffs,
+	cv::_OutputArray* rvecs, cv::_OutputArray* tvecs, cv::_OutputArray* newObjectPoints,
+	cv::_OutputArray* stdDeviationsIntrinsics, cv::_OutputArray* stdDeviationsExtrinsics, cv::_OutputArray* stdDeviationsObjectPoints,
+	cv::_OutputArray* perViewErrors, int flags, cv::TermCriteria* criteria)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		return cv::calibrateCameraRO(
+			*objectPoints, *imagePoints, *imageSize, fixedPoint, *cameraMatrix, *distCoeffs,
+			rvecs ? *rvecs : static_cast<cv::OutputArray>(cv::noArray()),
+			tvecs ? *tvecs : static_cast<cv::OutputArray>(cv::noArray()),
+			newObjectPoints ? *newObjectPoints : static_cast<cv::OutputArray>(cv::noArray()),
+			stdDeviationsIntrinsics ? *stdDeviationsIntrinsics : static_cast<cv::OutputArray>(cv::noArray()),
+			stdDeviationsExtrinsics ? *stdDeviationsExtrinsics : static_cast<cv::OutputArray>(cv::noArray()),
+			stdDeviationsObjectPoints ? *stdDeviationsObjectPoints : static_cast<cv::OutputArray>(cv::noArray()),
+			perViewErrors ? *perViewErrors : static_cast<cv::OutputArray>(cv::noArray()),
+			flags, *criteria);
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
 void cveReprojectImageTo3D(cv::_InputArray* disparity, cv::_OutputArray* threeDImage, cv::_InputArray* q, bool handleMissingValues, int ddepth)
 {
 	try
@@ -1123,6 +1150,41 @@ void cveEstimateAffinePartial2D(cv::_InputArray* from, cv::_InputArray* to, cv::
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveEstimateTranslation2D(cv::_InputArray* from, cv::_InputArray* to, cv::_OutputArray* inliers, int method, double ransacReprojThreshold, int maxIters, double confidence, int refineIters, cv::Point2d* translation)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		CV_Assert(maxIters >= 0 && refineIters >= 0);
+		cv::Vec2d t = cv::estimateTranslation2D(
+			*from, *to,
+			inliers ? *inliers : static_cast<cv::OutputArray>(cv::noArray()),
+			method, ransacReprojThreshold, maxIters, confidence, refineIters);
+		translation->x = t[0];
+		translation->y = t[1];
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+bool cveEstimateTranslation3D(cv::_InputArray* src, cv::_InputArray* dst, cv::_OutputArray* translation, cv::_OutputArray* inliers, double ransacThreshold, double confidence)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		return cv::estimateTranslation3D(
+			*src, *dst, *translation,
+			inliers ? *inliers : static_cast<cv::OutputArray>(cv::noArray()),
+			ransacThreshold, confidence);
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
 void cveInitUndistortRectifyMap(cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::_InputArray* r, cv::_InputArray* newCameraMatrix, cv::Size* size, int m1type, cv::_OutputArray* map1, cv::_OutputArray* map2)
 {
 	try
@@ -1164,6 +1226,22 @@ void cveUndistortPoints(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputA
 			*src, *dst, *cameraMatrix, *distCoeffs,
 			r ? *r : static_cast<cv::InputArray>(cv::noArray()),
 			p ? *p : static_cast<cv::InputArray>(cv::noArray()));
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveUndistortImagePoints(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::TermCriteria* criteria)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		cv::undistortImagePoints(
+			*src, *dst, *cameraMatrix,
+			distCoeffs ? *distCoeffs : static_cast<cv::InputArray>(cv::noArray()),
+			*criteria);
 	#else
 		throw_no_calib();
 	#endif

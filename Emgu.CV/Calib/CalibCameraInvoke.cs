@@ -1188,6 +1188,90 @@ namespace Emgu.CV
             IntPtr affine);
 
         /// <summary>
+        /// Computes an optimal translation between two 2D point sets.
+        /// </summary>
+        /// <param name="from">First input 2D point set.</param>
+        /// <param name="to">Second input 2D point set.</param>
+        /// <param name="inliers">Optional output vector indicating which points are inliers (1-inlier, 0-outlier).</param>
+        /// <param name="method">Robust method used to compute the translation: Ransac or LMEDS.</param>
+        /// <param name="ransacReprojThreshold">Maximum reprojection error in the RANSAC algorithm to consider a point as an inlier. Applies only to RANSAC.</param>
+        /// <param name="maxIters">The maximum number of robust method iterations.</param>
+        /// <param name="confidence">Confidence level, between 0 and 1, for the estimated translation. Anything between 0.95 and 0.99 is usually good enough.</param>
+        /// <param name="refineIters">Maximum number of iterations of the refining algorithm. The result is already the best fit to the inliers with 0, which is recommended.</param>
+        /// <returns>The translation. Both components are NaN if it could not be estimated.</returns>
+        public static MCvPoint2D64f EstimateTranslation2D(
+            IInputArray from,
+            IInputArray to,
+            IOutputArray inliers = null,
+            CvEnum.RobustEstimationAlgorithm method = CvEnum.RobustEstimationAlgorithm.Ransac,
+            double ransacReprojThreshold = 3,
+            int maxIters = 2000,
+            double confidence = 0.99,
+            int refineIters = 0)
+        {
+            MCvPoint2D64f translation = new MCvPoint2D64f();
+            using (InputArray iaFrom = from.GetInputArray())
+            using (InputArray iaTo = to.GetInputArray())
+            using (OutputArray oaInliers = inliers == null ? OutputArray.GetEmpty() : inliers.GetOutputArray())
+            {
+                cveEstimateTranslation2D(iaFrom, iaTo, oaInliers, method, ransacReprojThreshold, maxIters, confidence, refineIters, ref translation);
+                CvInvoke.CheckError();
+            }
+            return translation;
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveEstimateTranslation2D(
+            IntPtr from,
+            IntPtr to,
+            IntPtr inliers,
+            CvEnum.RobustEstimationAlgorithm method,
+            double ransacReprojThreshold,
+            int maxIters,
+            double confidence,
+            int refineIters,
+            ref MCvPoint2D64f translation);
+
+        /// <summary>
+        /// Computes an optimal translation between two 3D point sets, using the RANSAC algorithm.
+        /// </summary>
+        /// <param name="src">First input 3D point set, at least 4 points.</param>
+        /// <param name="dst">Second input 3D point set.</param>
+        /// <param name="translation">Output translation vector, a 1x3 matrix of type CV_64F.</param>
+        /// <param name="inliers">Optional output vector indicating which points are inliers (1-inlier, 0-outlier).</param>
+        /// <param name="ransacThreshold">Maximum distance, in the unit of the points, to consider a point as an inlier.</param>
+        /// <param name="confidence">Confidence level, between 0 and 1, for the estimated translation. Anything between 0.95 and 0.99 is usually good enough.</param>
+        /// <returns>True if a translation was found.</returns>
+        public static bool EstimateTranslation3D(
+            IInputArray src,
+            IInputArray dst,
+            IOutputArray translation,
+            IOutputArray inliers = null,
+            double ransacThreshold = 3,
+            double confidence = 0.99)
+        {
+            using (InputArray iaSrc = src.GetInputArray())
+            using (InputArray iaDst = dst.GetInputArray())
+            using (OutputArray oaTranslation = translation.GetOutputArray())
+            using (OutputArray oaInliers = inliers == null ? OutputArray.GetEmpty() : inliers.GetOutputArray())
+            {
+                bool result = cveEstimateTranslation3D(iaSrc, iaDst, oaTranslation, oaInliers, ransacThreshold, confidence);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        private static extern bool cveEstimateTranslation3D(
+            IntPtr src,
+            IntPtr dst,
+            IntPtr translation,
+            IntPtr inliers,
+            double ransacThreshold,
+            double confidence);
+
+        /// <summary>
         /// Transforms the image to compensate radial and tangential lens distortion.
         /// </summary>
         /// <param name="src">The input (distorted) image</param>
@@ -1311,6 +1395,40 @@ namespace Emgu.CV
            IntPtr distCoeffs,
            IntPtr R,
            IntPtr P);
+
+        /// <summary>
+        /// Computes the undistorted position of image points. Unlike UndistortPoints, the result is in pixels.
+        /// </summary>
+        /// <param name="src">The observed points in the distorted image (e.g. VectorOfPointF).</param>
+        /// <param name="dst">The output points in the undistorted image.</param>
+        /// <param name="cameraMatrix">The 3x3 camera matrix.</param>
+        /// <param name="distCoeffs">The distortion coefficients. If null, there is no distortion.</param>
+        /// <param name="termCriteria">Termination criteria for the iterative algorithm. If null, it runs 5 iterations. Use more if the distortion is strong.</param>
+        public static void UndistortImagePoints(
+            IInputArray src,
+            IOutputArray dst,
+            IInputArray cameraMatrix,
+            IInputArray distCoeffs,
+            MCvTermCriteria? termCriteria = null)
+        {
+            MCvTermCriteria criteria = termCriteria ?? new MCvTermCriteria(5);
+            using (InputArray iaSrc = src.GetInputArray())
+            using (OutputArray oaDst = dst.GetOutputArray())
+            using (InputArray iaCameraMatrix = cameraMatrix.GetInputArray())
+            using (InputArray iaDistCoeffs = distCoeffs == null ? InputArray.GetEmpty() : distCoeffs.GetInputArray())
+            {
+                cveUndistortImagePoints(iaSrc, oaDst, iaCameraMatrix, iaDistCoeffs, ref criteria);
+                CvInvoke.CheckError();
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveUndistortImagePoints(
+            IntPtr src,
+            IntPtr dst,
+            IntPtr cameraMatrix,
+            IntPtr distCoeffs,
+            ref MCvTermCriteria criteria);
 
         /// <summary>
         /// Returns the default new camera matrix.
