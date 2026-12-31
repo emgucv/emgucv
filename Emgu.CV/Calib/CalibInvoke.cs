@@ -154,6 +154,103 @@ namespace Emgu.CV
             IntPtr tGripper2cam,
             CvEnum.RobotWorldHandEyeCalibrationMethod method);
 
+        /// <summary>
+        /// Finds the extrinsic parameters between two cameras. Unlike StereoCalibrate, the camera intrinsics are not optimized, the two cameras
+        /// don't need to see the same points of the calibration target, and pinhole and fisheye cameras can be mixed.
+        /// </summary>
+        /// <param name="objectPoints1">The 3D points of the calibration target that camera 1 sees, one vector for each view (e.g. VectorOfVectorOfPoint3D32F).</param>
+        /// <param name="objectPoints2">The 3D points of the calibration target that camera 2 sees, one vector for each view. It must have the same number of views as <paramref name="objectPoints1"/>, but the number of points can differ.</param>
+        /// <param name="imagePoints1">The projections of <paramref name="objectPoints1"/> in camera 1, one vector for each view (e.g. VectorOfVectorOfPointF).</param>
+        /// <param name="imagePoints2">The projections of <paramref name="objectPoints2"/> in camera 2, one vector for each view.</param>
+        /// <param name="cameraMatrix1">The 3x3 intrinsic matrix of camera 1.</param>
+        /// <param name="distCoeffs1">The distortion coefficients of camera 1. Use null for a pinhole camera without distortion. A fisheye camera needs 4 coefficients.</param>
+        /// <param name="cameraModel1">The model of camera 1.</param>
+        /// <param name="cameraMatrix2">The 3x3 intrinsic matrix of camera 2.</param>
+        /// <param name="distCoeffs2">The distortion coefficients of camera 2, see <paramref name="distCoeffs1"/>.</param>
+        /// <param name="cameraModel2">The model of camera 2.</param>
+        /// <param name="r">The 3x3 rotation matrix. Together with <paramref name="t"/> it brings points from the coordinate system of camera 1 to the one of camera 2. It is also an input if <paramref name="flags"/> is CalibType.UseExtrinsicGuess.</param>
+        /// <param name="t">The 3x1 translation vector, see <paramref name="r"/>.</param>
+        /// <param name="e">Optional output essential matrix.</param>
+        /// <param name="f">Optional output fundamental matrix.</param>
+        /// <param name="rvecs">Optional output rotation vectors, one for each view (e.g. VectorOfMat). Together with <paramref name="tvecs"/> they bring points from the calibration target to the coordinate system of camera 1.</param>
+        /// <param name="tvecs">Optional output translation vectors, one for each view (e.g. VectorOfMat).</param>
+        /// <param name="perViewErrors">Optional output RMS re-projection errors, one row for each view and one column for each camera.</param>
+        /// <param name="flags">Use CalibType.Default, or CalibType.UseExtrinsicGuess if <paramref name="r"/> and <paramref name="t"/> contain valid initial values.</param>
+        /// <param name="termCrit">Termination criteria for the iterative optimization. If null, it stops after 100 iterations or at an epsilon of 1e-6.</param>
+        /// <returns>The final value of the re-projection error.</returns>
+        public static double RegisterCameras(
+            IInputArrayOfArrays objectPoints1,
+            IInputArrayOfArrays objectPoints2,
+            IInputArrayOfArrays imagePoints1,
+            IInputArrayOfArrays imagePoints2,
+            IInputArray cameraMatrix1,
+            IInputArray distCoeffs1,
+            CvEnum.CameraModel cameraModel1,
+            IInputArray cameraMatrix2,
+            IInputArray distCoeffs2,
+            CvEnum.CameraModel cameraModel2,
+            IInputOutputArray r,
+            IInputOutputArray t,
+            IOutputArray e = null,
+            IOutputArray f = null,
+            IOutputArrayOfArrays rvecs = null,
+            IOutputArrayOfArrays tvecs = null,
+            IOutputArray perViewErrors = null,
+            CvEnum.CalibType flags = CvEnum.CalibType.Default,
+            MCvTermCriteria? termCrit = null)
+        {
+            MCvTermCriteria criteria = termCrit ?? new MCvTermCriteria(100, 1e-6);
+            using (InputArray iaObjectPoints1 = objectPoints1.GetInputArray())
+            using (InputArray iaObjectPoints2 = objectPoints2.GetInputArray())
+            using (InputArray iaImagePoints1 = imagePoints1.GetInputArray())
+            using (InputArray iaImagePoints2 = imagePoints2.GetInputArray())
+            using (InputArray iaCameraMatrix1 = cameraMatrix1.GetInputArray())
+            using (InputArray iaDistCoeffs1 = distCoeffs1 == null ? InputArray.GetEmpty() : distCoeffs1.GetInputArray())
+            using (InputArray iaCameraMatrix2 = cameraMatrix2.GetInputArray())
+            using (InputArray iaDistCoeffs2 = distCoeffs2 == null ? InputArray.GetEmpty() : distCoeffs2.GetInputArray())
+            using (InputOutputArray ioaR = r.GetInputOutputArray())
+            using (InputOutputArray ioaT = t.GetInputOutputArray())
+            using (OutputArray oaE = e == null ? OutputArray.GetEmpty() : e.GetOutputArray())
+            using (OutputArray oaF = f == null ? OutputArray.GetEmpty() : f.GetOutputArray())
+            using (OutputArray oaRvecs = rvecs == null ? OutputArray.GetEmpty() : rvecs.GetOutputArray())
+            using (OutputArray oaTvecs = tvecs == null ? OutputArray.GetEmpty() : tvecs.GetOutputArray())
+            using (OutputArray oaPerViewErrors = perViewErrors == null ? OutputArray.GetEmpty() : perViewErrors.GetOutputArray())
+            {
+                double result = cveRegisterCameras(
+                    iaObjectPoints1, iaObjectPoints2,
+                    iaImagePoints1, iaImagePoints2,
+                    iaCameraMatrix1, iaDistCoeffs1, cameraModel1,
+                    iaCameraMatrix2, iaDistCoeffs2, cameraModel2,
+                    ioaR, ioaT, oaE, oaF,
+                    oaRvecs, oaTvecs, oaPerViewErrors,
+                    flags, ref criteria);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveRegisterCameras(
+            IntPtr objectPoints1,
+            IntPtr objectPoints2,
+            IntPtr imagePoints1,
+            IntPtr imagePoints2,
+            IntPtr cameraMatrix1,
+            IntPtr distCoeffs1,
+            CvEnum.CameraModel cameraModel1,
+            IntPtr cameraMatrix2,
+            IntPtr distCoeffs2,
+            CvEnum.CameraModel cameraModel2,
+            IntPtr r,
+            IntPtr t,
+            IntPtr e,
+            IntPtr f,
+            IntPtr rvecs,
+            IntPtr tvecs,
+            IntPtr perViewErrors,
+            CvEnum.CalibType flags,
+            ref MCvTermCriteria criteria);
+
         #region Epipolar Geometry, Stereo Correspondence
 
         /// <summary>

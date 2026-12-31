@@ -24,8 +24,8 @@ tracked on GitHub and are not repeated here.
 
 Found by comparing names, so check each one before starting.
 
-- [ ] **Calibration and geometry:** `calibrateMultiview`, `registerCameras`, `calibrateCameraRO`,
-      `undistortImagePoints`, `estimateTranslation2D`, `estimateTranslation3D`
+- [ ] **Calibration and geometry:** `calibrateMultiview`, `calibrateCameraRO`, `undistortImagePoints`,
+      `estimateTranslation2D`, `estimateTranslation3D`
 - [ ] **Image processing:** `LineSegmentDetector`, `GeneralizedHough` (CPU and CUDA), `warpPolar`,
       `preCornerDetect`, `cornerMinEigenVal`, `HoughLinesPointSet`, `phaseCorrelateIterative`
 - [ ] **Core:** `TickMeter`, `batchDistance`, `eigenNonSymmetric`, `transposeND`, CUDA `HostMem`

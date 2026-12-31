@@ -378,15 +378,15 @@ namespace Emgu.CV.Test
             }
         }
 
-        private static void CheckTransform(Mat expected, Mat rotation, Mat translation, String name)
+        private static void CheckTransform(Mat expected, Mat rotation, Mat translation, String name, double tolerance = 1e-6)
         {
             using (Mat r = new Mat(expected, new Rectangle(0, 0, 3, 3)))
             using (Mat t = new Mat(expected, new Rectangle(3, 0, 1, 3)))
             {
                 EmguAssert.AreEqual(new Size(3, 3), rotation.Size, name + " rotation has the wrong size");
                 EmguAssert.AreEqual(new Size(1, 3), translation.Size, name + " translation has the wrong size");
-                EmguAssert.IsTrue(CvInvoke.Norm(r, rotation, NormType.C) < 1e-6, name + " rotation mismatch");
-                EmguAssert.IsTrue(CvInvoke.Norm(t, translation, NormType.C) < 1e-6, name + " translation mismatch");
+                EmguAssert.IsTrue(CvInvoke.Norm(r, rotation, NormType.C) < tolerance, name + " rotation mismatch");
+                EmguAssert.IsTrue(CvInvoke.Norm(t, translation, NormType.C) < tolerance, name + " translation mismatch");
             }
         }
 
@@ -486,6 +486,163 @@ namespace Emgu.CV.Test
                     rGripper2base, tGripper2base, rTarget2cam, tTarget2cam, rCam2gripper, tCam2gripper, method);
 
                 CheckTransform(cam2gripper, rCam2gripper, tCam2gripper, "Camera to gripper");
+            }
+        }
+
+        private static Mat CreateMat(int rows, int cols, params double[] values)
+        {
+            Mat result = new Mat(rows, cols, DepthType.Cv64F, 1);
+            result.SetTo(values);
+            return result;
+        }
+
+        private static void ProjectView(
+            MCvPoint3D32f[] points, Mat transform, Mat cameraMatrix, Mat distCoeffs, CameraModel model,
+            VectorOfVectorOfPoint3D32F objectPoints, VectorOfVectorOfPointF imagePoints)
+        {
+            using (VectorOfPoint3D32F op = new VectorOfPoint3D32F(points))
+            using (VectorOfPointF ip = new VectorOfPointF())
+            using (Mat r = new Mat(transform, new Rectangle(0, 0, 3, 3)))
+            using (Mat t = new Mat(transform, new Rectangle(3, 0, 1, 3)))
+            using (Mat rvec = new Mat())
+            using (Mat tvec = t.Clone())
+            {
+                CvInvoke.Rodrigues(r, rvec);
+                if (model == CameraModel.Fisheye)
+                    Fisheye.ProjectPoints(op, ip, rvec, tvec, cameraMatrix, distCoeffs);
+                else
+                    CvInvoke.ProjectPoints(op, rvec, tvec, cameraMatrix, distCoeffs, ip);
+                objectPoints.Push(op);
+                imagePoints.Push(ip);
+            }
+        }
+
+        [Test]
+        public void TestRegisterCameras(
+            [Values] CameraModel model1,
+            [Values] CameraModel model2,
+            [Values(false, true)] bool extrinsicGuess)
+        {
+            const int views = 8;
+            const double tolerance = 1e-3;
+
+            //The cameras see different parts of the target, with a different number of points.
+            List<MCvPoint3D32f> left = new List<MCvPoint3D32f>();
+            List<MCvPoint3D32f> right = new List<MCvPoint3D32f>();
+            for (int y = 0; y < 7; y++)
+                for (int x = 0; x < 14; x++)
+                    (x < 6 ? left : right).Add(new MCvPoint3D32f((x - 6.5f) * 0.15f, (y - 3) * 0.15f, 0));
+
+            using (Mat k1 = CreateMat(3, 3, 600, 0, 320, 0, 610, 240, 0, 0, 1))
+            using (Mat k2 = CreateMat(3, 3, 450, 0, 400, 0, 455, 300, 0, 0, 1))
+            using (Mat d1 = model1 == CameraModel.Fisheye ? CreateMat(4, 1, 0.02, -0.01, 0.003, -0.001) : CreateMat(5, 1, -0.1, 0.02, 0.001, -0.002, 0))
+            using (Mat d2 = model2 == CameraModel.Fisheye ? CreateMat(4, 1, -0.01, 0.02, -0.004, 0.001) : CreateMat(5, 1, 0.05, -0.01, -0.001, 0.001, 0))
+            using (Mat camera1ToCamera2 = CreateTransform(0.05, -0.3, 0.1, -0.4, 0.05, 0.1))
+            using (VectorOfVectorOfPoint3D32F objectPoints1 = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPoint3D32F objectPoints2 = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints1 = new VectorOfVectorOfPointF())
+            using (VectorOfVectorOfPointF imagePoints2 = new VectorOfVectorOfPointF())
+            using (Mat r = new Mat())
+            using (Mat t = new Mat())
+            using (Mat e = new Mat())
+            using (Mat f = new Mat())
+            using (VectorOfMat rvecs = new VectorOfMat())
+            using (VectorOfMat tvecs = new VectorOfMat())
+            using (Mat perViewErrors = new Mat())
+            {
+                List<Mat> poses = new List<Mat>();
+                Random random = new Random(12345);
+                Func<double, double> next = range => (random.NextDouble() * 2 - 1) * range;
+                for (int i = 0; i < views; i++)
+                {
+                    Mat pose1 = CreateTransform(next(0.3), next(0.3), next(0.3), next(0.2), next(0.2), 2.5 + next(0.3));
+                    poses.Add(pose1);
+                    using (Mat pose2 = MultiplyTransform(camera1ToCamera2, pose1))
+                    {
+                        ProjectView(left.ToArray(), pose1, k1, d1, model1, objectPoints1, imagePoints1);
+                        ProjectView(right.ToArray(), pose2, k2, d2, model2, objectPoints2, imagePoints2);
+                    }
+                }
+
+                if (extrinsicGuess)
+                    using (Mat guess = CreateTransform(0.1, -0.25, 0.05, -0.35, 0, 0.15))
+                    using (Mat rGuess = new Mat(guess, new Rectangle(0, 0, 3, 3)))
+                    using (Mat tGuess = new Mat(guess, new Rectangle(3, 0, 1, 3)))
+                    {
+                        rGuess.CopyTo(r);
+                        tGuess.CopyTo(t);
+                    }
+
+                double error = CvInvoke.RegisterCameras(
+                    objectPoints1, objectPoints2, imagePoints1, imagePoints2,
+                    k1, d1, model1, k2, d2, model2,
+                    r, t, e, f, rvecs, tvecs, perViewErrors,
+                    extrinsicGuess ? CalibType.UseExtrinsicGuess : CalibType.Default);
+
+                EmguAssert.IsTrue(error < tolerance, String.Format("Re-projection error: {0}", error));
+                CheckTransform(camera1ToCamera2, r, t, "Camera 1 to camera 2", tolerance);
+
+                EmguAssert.AreEqual(new Size(2, views), perViewErrors.Size, "One error for each view and camera is expected");
+                EmguAssert.IsTrue(CvInvoke.Norm(perViewErrors, NormType.C) < tolerance, "Per view errors are too large");
+
+                EmguAssert.AreEqual(views, rvecs.Size, "One rotation for each view is expected");
+                EmguAssert.AreEqual(views, tvecs.Size, "One translation for each view is expected");
+                for (int i = 0; i < views; i++)
+                {
+                    using (Mat rvec = rvecs[i])
+                    using (Mat tvec = tvecs[i])
+                    using (Mat rotation = new Mat())
+                    {
+                        CvInvoke.Rodrigues(rvec, rotation);
+                        CheckTransform(poses[i], rotation, tvec, String.Format("View {0}", i), tolerance);
+                    }
+                    poses[i].Dispose();
+                }
+
+                //E = [t]x R
+                double[] tv = (double[])t.GetData(multiDimensional: false);
+                using (Mat tx = CreateMat(3, 3, 0, -tv[2], tv[1], tv[2], 0, -tv[0], -tv[1], tv[0], 0))
+                using (Mat expectedE = MultiplyTransform(tx, r))
+                    EmguAssert.IsTrue(CvInvoke.Norm(expectedE, e, NormType.C) < 1e-9, "Essential matrix mismatch");
+                EmguAssert.AreEqual(new Size(3, 3), f.Size, "The fundamental matrix has the wrong size");
+
+                //The optional arguments can be left out
+                using (Mat r2 = new Mat())
+                using (Mat t2 = new Mat())
+                {
+                    CvInvoke.RegisterCameras(
+                        objectPoints1, objectPoints2, imagePoints1, imagePoints2, k1, d1, model1, k2, d2, model2, r2, t2);
+                    CheckTransform(camera1ToCamera2, r2, t2, "Without optional arguments", tolerance);
+                }
+            }
+        }
+
+        [Test]
+        public void TestRegisterCamerasNoDistortion()
+        {
+            MCvPoint3D32f[] points = CalcChessboardCorners(new Size(9, 6), 0.1f);
+            using (Mat k = CreateMat(3, 3, 600, 0, 320, 0, 600, 240, 0, 0, 1))
+            using (Mat camera1ToCamera2 = CreateTransform(0.05, -0.1, 0.02, -0.2, 0.05, 0.1))
+            using (VectorOfVectorOfPoint3D32F objectPoints = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPoint3D32F objectPoints2 = new VectorOfVectorOfPoint3D32F())
+            using (VectorOfVectorOfPointF imagePoints1 = new VectorOfVectorOfPointF())
+            using (VectorOfVectorOfPointF imagePoints2 = new VectorOfVectorOfPointF())
+            using (Mat r = new Mat())
+            using (Mat t = new Mat())
+            {
+                for (int i = 0; i < 4; i++)
+                    using (Mat pose1 = CreateTransform(0.3 - 0.15 * i, 0.2 * i - 0.3, 0.1 * i, -0.4, -0.2, 2))
+                    using (Mat pose2 = MultiplyTransform(camera1ToCamera2, pose1))
+                    {
+                        ProjectView(points, pose1, k, null, CameraModel.Pinhole, objectPoints, imagePoints1);
+                        ProjectView(points, pose2, k, null, CameraModel.Pinhole, objectPoints2, imagePoints2);
+                    }
+
+                double error = CvInvoke.RegisterCameras(
+                    objectPoints, objectPoints2, imagePoints1, imagePoints2,
+                    k, null, CameraModel.Pinhole, k, null, CameraModel.Pinhole, r, t);
+                EmguAssert.IsTrue(error < 1e-3, String.Format("Re-projection error: {0}", error));
+                CheckTransform(camera1ToCamera2, r, t, "Camera 1 to camera 2", 1e-3);
             }
         }
     }

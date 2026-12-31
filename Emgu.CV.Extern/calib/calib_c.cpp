@@ -564,6 +564,46 @@ void cveCalibrateHandEye(
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+double cveRegisterCameras(
+	cv::_InputArray* objectPoints1, cv::_InputArray* objectPoints2,
+	cv::_InputArray* imagePoints1, cv::_InputArray* imagePoints2,
+	cv::_InputArray* cameraMatrix1, cv::_InputArray* distCoeffs1, int cameraModel1,
+	cv::_InputArray* cameraMatrix2, cv::_InputArray* distCoeffs2, int cameraModel2,
+	cv::_InputOutputArray* r, cv::_InputOutputArray* t,
+	cv::_OutputArray* e, cv::_OutputArray* f,
+	cv::_OutputArray* rvecs, cv::_OutputArray* tvecs,
+	cv::_OutputArray* perViewErrors,
+	int flags,
+	cv::TermCriteria* criteria)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		return cv::registerCameras(
+			*objectPoints1, *objectPoints2,
+			*imagePoints1, *imagePoints2,
+			*cameraMatrix1,
+			distCoeffs1 ? *distCoeffs1 : static_cast<cv::InputArray>(cv::noArray()),
+			static_cast<cv::CameraModel>(cameraModel1),
+			*cameraMatrix2,
+			distCoeffs2 ? *distCoeffs2 : static_cast<cv::InputArray>(cv::noArray()),
+			static_cast<cv::CameraModel>(cameraModel2),
+			*r,
+			*t,
+			e ? *e : static_cast<cv::OutputArray>(cv::noArray()),
+			f ? *f : static_cast<cv::OutputArray>(cv::noArray()),
+			rvecs ? *rvecs : static_cast<cv::OutputArray>(cv::noArray()),
+			tvecs ? *tvecs : static_cast<cv::OutputArray>(cv::noArray()),
+			perViewErrors ? *perViewErrors : static_cast<cv::OutputArray>(cv::noArray()),
+			flags,
+			*criteria);
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
 void cveCalibrateRobotWorldHandEye(
 	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
 	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,

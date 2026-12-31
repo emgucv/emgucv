@@ -174,6 +174,18 @@ CVAPI(void) cveCalibrateHandEye(cv::_InputArray* R_gripper2base, cv::_InputArray
 	cv::_OutputArray* R_cam2gripper, cv::_OutputArray* t_cam2gripper,
 	int method);
 
+CVAPI(double) cveRegisterCameras(
+	cv::_InputArray* objectPoints1, cv::_InputArray* objectPoints2,
+	cv::_InputArray* imagePoints1, cv::_InputArray* imagePoints2,
+	cv::_InputArray* cameraMatrix1, cv::_InputArray* distCoeffs1, int cameraModel1,
+	cv::_InputArray* cameraMatrix2, cv::_InputArray* distCoeffs2, int cameraModel2,
+	cv::_InputOutputArray* r, cv::_InputOutputArray* t,
+	cv::_OutputArray* e, cv::_OutputArray* f,
+	cv::_OutputArray* rvecs, cv::_OutputArray* tvecs,
+	cv::_OutputArray* perViewErrors,
+	int flags,
+	cv::TermCriteria* criteria);
+
 CVAPI(void) cveCalibrateRobotWorldHandEye(
 	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
 	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,
