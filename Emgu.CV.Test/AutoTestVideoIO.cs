@@ -209,6 +209,19 @@ namespace Emgu.CV.Test
         }
 
         [Test]
+        public void TestVideoWriterUnsupportedCodec()
+        {
+            //OpenCV handles the errors of the back-ends it tries. They must not be reported as a CvException.
+            //The file name has no digit on purpose, that makes the image sequence back-end raise an error.
+            Assert.Throws<NullReferenceException>(() =>
+            {
+                using (VideoWriter writer = new VideoWriter("unsupported.avi", VideoWriter.Fourcc('z', 'z', 'z', 'z'), 10, new Size(64, 48), true))
+                {
+                }
+            });
+        }
+
+        [Test]
         public void TestVideoWriterPresetValues()
         {
             //the preset values are passed to the encoder as integers and must match OpenCV's VideoWriterPresets

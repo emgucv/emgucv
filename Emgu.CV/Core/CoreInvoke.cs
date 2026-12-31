@@ -130,7 +130,8 @@ namespace Emgu.CV
         /// <remarks>
         /// This first checks the [ThreadStatic] fields CvErrorHandler populates -- free, no
         /// P/Invoke -- which covers every platform where a native error callback is actually
-        /// registered. On the platforms where none is (see CustomErrorHandlerRegistered), the
+        /// registered. If an error was recorded there, the native side is asked to confirm it, since
+        /// OpenCV may have caught and handled the error itself. On the platforms where none is (see CustomErrorHandlerRegistered), the
         /// native CVAPI_CATCH_CV_ERRORS macros still always record the error into native
         /// thread-local storage regardless (since they have direct access to the caught
         /// exception's details, independent of any callback), so this falls back to querying
@@ -144,6 +145,19 @@ namespace Emgu.CV
             if (_hasPendingError)
             {
                 _hasPendingError = false;
+
+                //OpenCV also calls the error callback for errors that it catches and handles itself, for example
+                //when it tries one video back-end after another. Only throw if the error left the native call.
+                int status = 0, line = 0;
+                using (CvString funcName = new CvString())
+                using (CvString errMsg = new CvString())
+                using (CvString fileName = new CvString())
+                {
+                    if (!cveCheckPendingError(ref status, funcName, errMsg, fileName, ref line))
+                        return;
+                }
+
+                //The native copy of the message can be truncated, use the one from the callback.
                 throw new CvException(_pendingStatus, _pendingFuncName, _pendingErrMsg, _pendingFileName, _pendingLine);
             }
             else if (!CustomErrorHandlerRegistered && cveHasPendingError())
