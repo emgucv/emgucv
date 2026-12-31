@@ -251,6 +251,106 @@ namespace Emgu.CV
             CvEnum.CalibType flags,
             ref MCvTermCriteria criteria);
 
+        /// <summary>
+        /// Calibrates several cameras that are fixed relative to each other: estimates their intrinsics, and their poses relative to camera 0.
+        /// Every camera must share some frames with the others, directly or through other cameras. Pinhole and fisheye cameras can be mixed.
+        /// </summary>
+        /// <param name="objectPoints">The points of the calibration target, one CV_32F vector for each frame (e.g. VectorOfVectorOfPoint3D32F). Each frame needs the same number of points.</param>
+        /// <param name="imagePoints">The detected points: one item for each camera, with one CV_32F vector for each frame (e.g. VectorOfVectorOfPointF). Use an empty vector if the camera doesn't see the whole target in that frame. OpenCV's documentation allows (-1, -1) for a single point that isn't visible, but OpenCV 5.1 uses it like a real point, which gives wrong results.</param>
+        /// <param name="imageSizes">The image size of each camera.</param>
+        /// <param name="detectionMask">An 8-bit matrix with one row for each camera and one column for each frame. It is not zero if the camera sees the whole target in that frame.</param>
+        /// <param name="cameraModels">The model of each camera.</param>
+        /// <param name="cameraMatrices">The 3x3 intrinsic matrix of each camera. It is an input if <paramref name="flags"/> has CalibType.UseIntrinsicGuess, and an output otherwise.</param>
+        /// <param name="distCoeffs">The distortion coefficients of each camera, an input or an output like <paramref name="cameraMatrices"/>.</param>
+        /// <param name="rvecs">The output 3x1 rotation vector of each camera, see Rodrigues. Together with <paramref name="tvecs"/> it brings points from the coordinate system of camera 0 to the one of this camera.</param>
+        /// <param name="tvecs">The output 3x1 translation vector of each camera.</param>
+        /// <param name="initializationPairs">Optional output pairs of camera indices that were used for the initial pairwise calibration, one row for each pair.</param>
+        /// <param name="rvecs0">Optional output rotation vector of each frame (e.g. VectorOfMat). Together with <paramref name="tvecs0"/> it brings points from the calibration target to the coordinate system of camera 0. It is empty if no camera sees the target in that frame.</param>
+        /// <param name="tvecs0">Optional output translation vector of each frame (e.g. VectorOfMat).</param>
+        /// <param name="perFrameErrors">Optional output RMS re-projection errors, one row for each camera and one column for each frame. It is -1 if the camera doesn't see the target.</param>
+        /// <param name="intrinsicsFlags">Optional flags for the intrinsic calibration of each camera.</param>
+        /// <param name="flags">Use CalibType.Default, or a combination of CalibType.UseIntrinsicGuess and CalibType.StereoRegistration. OpenCV 5.1 ignores CalibType.UseExtrinsicGuess.</param>
+        /// <param name="termCrit">Termination criteria for the iterative optimization. If null, it stops after 100 iterations or when the change is negligible.</param>
+        /// <returns>The overall RMS re-projection error.</returns>
+        public static double CalibrateMultiview(
+            IInputArrayOfArrays objectPoints,
+            IInputArrayOfArrays[] imagePoints,
+            Size[] imageSizes,
+            IInputArray detectionMask,
+            CvEnum.CameraModel[] cameraModels,
+            VectorOfMat cameraMatrices,
+            VectorOfMat distCoeffs,
+            VectorOfMat rvecs,
+            VectorOfMat tvecs,
+            IOutputArray initializationPairs = null,
+            IOutputArrayOfArrays rvecs0 = null,
+            IOutputArrayOfArrays tvecs0 = null,
+            IOutputArray perFrameErrors = null,
+            CvEnum.CalibType[] intrinsicsFlags = null,
+            CvEnum.CalibType flags = CvEnum.CalibType.Default,
+            MCvTermCriteria? termCrit = null)
+        {
+            int cameraCount = imagePoints.Length;
+            if (imageSizes.Length != cameraCount || cameraModels.Length != cameraCount
+                || (intrinsicsFlags != null && intrinsicsFlags.Length != cameraCount))
+                throw new ArgumentException("The image points, image sizes, camera models and intrinsics flags need one item for each camera");
+
+            MCvTermCriteria criteria = termCrit ?? new MCvTermCriteria(100, 2.2204460492503131e-16);
+            InputArray[] iaImagePoints = new InputArray[cameraCount];
+            try
+            {
+                IntPtr[] imagePointsPtr = new IntPtr[cameraCount];
+                for (int i = 0; i < cameraCount; i++)
+                {
+                    iaImagePoints[i] = imagePoints[i].GetInputArray();
+                    imagePointsPtr[i] = iaImagePoints[i];
+                }
+
+                using (InputArray iaObjectPoints = objectPoints.GetInputArray())
+                using (InputArray iaDetectionMask = detectionMask.GetInputArray())
+                using (OutputArray oaInitializationPairs = initializationPairs == null ? OutputArray.GetEmpty() : initializationPairs.GetOutputArray())
+                using (OutputArray oaRvecs0 = rvecs0 == null ? OutputArray.GetEmpty() : rvecs0.GetOutputArray())
+                using (OutputArray oaTvecs0 = tvecs0 == null ? OutputArray.GetEmpty() : tvecs0.GetOutputArray())
+                using (OutputArray oaPerFrameErrors = perFrameErrors == null ? OutputArray.GetEmpty() : perFrameErrors.GetOutputArray())
+                {
+                    double result = cveCalibrateMultiview(
+                        iaObjectPoints,
+                        imagePointsPtr, imageSizes, cameraModels, intrinsicsFlags, cameraCount,
+                        iaDetectionMask,
+                        cameraMatrices, distCoeffs, rvecs, tvecs,
+                        oaInitializationPairs, oaRvecs0, oaTvecs0, oaPerFrameErrors,
+                        flags, ref criteria);
+                    CvInvoke.CheckError();
+                    return result;
+                }
+            }
+            finally
+            {
+                foreach (InputArray ia in iaImagePoints)
+                    ia?.Dispose();
+            }
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern double cveCalibrateMultiview(
+            IntPtr objectPoints,
+            IntPtr[] imagePoints,
+            Size[] imageSizes,
+            CvEnum.CameraModel[] cameraModels,
+            CvEnum.CalibType[] intrinsicsFlags,
+            int cameraCount,
+            IntPtr detectionMask,
+            IntPtr cameraMatrices,
+            IntPtr distCoeffs,
+            IntPtr rvecs,
+            IntPtr tvecs,
+            IntPtr initializationPairs,
+            IntPtr rvecs0,
+            IntPtr tvecs0,
+            IntPtr perFrameErrors,
+            CvEnum.CalibType flags,
+            ref MCvTermCriteria criteria);
+
         #region Epipolar Geometry, Stereo Correspondence
 
         /// <summary>

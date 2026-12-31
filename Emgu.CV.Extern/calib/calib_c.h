@@ -186,6 +186,18 @@ CVAPI(double) cveRegisterCameras(
 	int flags,
 	cv::TermCriteria* criteria);
 
+CVAPI(double) cveCalibrateMultiview(
+	cv::_InputArray* objectPoints,
+	cv::_InputArray** imagePoints, cv::Size* imageSizes, int* cameraModels, int* intrinsicsFlags, int cameraCount,
+	cv::_InputArray* detectionMask,
+	std::vector<cv::Mat>* cameraMatrices, std::vector<cv::Mat>* distCoeffs,
+	std::vector<cv::Mat>* rvecs, std::vector<cv::Mat>* tvecs,
+	cv::_OutputArray* initializationPairs,
+	cv::_OutputArray* rvecs0, cv::_OutputArray* tvecs0,
+	cv::_OutputArray* perFrameErrors,
+	int flags,
+	cv::TermCriteria* criteria);
+
 CVAPI(void) cveCalibrateRobotWorldHandEye(
 	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
 	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,

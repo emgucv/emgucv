@@ -116,6 +116,26 @@ namespace Emgu.CV.CvEnum
         UseExtrinsicGuess = (1 << 22),
 
         /// <summary>
+        /// For fisheye cameras: recompute the extrinsics after each iteration of the intrinsic optimization
+        /// </summary>
+        RecomputeExtrinsic = (1 << 23),
+
+        /// <summary>
+        /// For fisheye cameras: check the validity of the condition number
+        /// </summary>
+        CheckCond = (1 << 24),
+
+        /// <summary>
+        /// For fisheye cameras: the skew coefficient is set to zero and stays zero
+        /// </summary>
+        FixSkew = (1 << 25),
+
+        /// <summary>
+        /// For CalibrateMultiview: use stereo calibration for the initial guess of the extrinsics. All the cameras need the same model.
+        /// </summary>
+        StereoRegistration = (1 << 26),
+
+        /// <summary>
         /// Disable the Schur complement and use the Bouguet calibration engine (value changed in OpenCV 5.1, it used to collide with TiltedModel)
         /// </summary>
         DisableSchurComplement = (1 << 27)

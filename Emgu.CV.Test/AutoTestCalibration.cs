@@ -707,5 +707,194 @@ namespace Emgu.CV.Test
                 EmguAssert.IsTrue(best < 1e-3, String.Format("{0} solutions, smallest error: {1}", solutions, best));
             }
         }
+
+        /// <summary>
+        /// Three cameras that see the same target. Camera 2 doesn't see it in frame 0, and no camera sees it in frame 5.
+        /// </summary>
+        private class MultiviewData : IDisposable
+        {
+            public const int Frames = 12;
+            public const int EmptyFrame = 5;
+            public readonly CameraModel[] Models;
+            public readonly Size[] ImageSizes = { new Size(640, 480), new Size(800, 600), new Size(640, 480) };
+            public readonly Mat[] K =
+            {
+                CreateMat(3, 3, 600, 0, 320, 0, 610, 240, 0, 0, 1),
+                CreateMat(3, 3, 650, 0, 400, 0, 655, 300, 0, 0, 1),
+                CreateMat(3, 3, 580, 0, 310, 0, 575, 250, 0, 0, 1)
+            };
+            public readonly Mat[] D;
+            public readonly Mat[] CameraPoses =
+            {
+                CreateTransform(0, 0, 0, 0, 0, 0),
+                CreateTransform(0.05, -0.2, 0.1, -0.3, 0.05, 0.1),
+                CreateTransform(-0.1, 0.15, -0.05, 0.4, -0.05, 0.05)
+            };
+            public readonly List<Mat> FramePoses = new List<Mat>();
+            public readonly VectorOfVectorOfPoint3D32F ObjectPoints = new VectorOfVectorOfPoint3D32F();
+            public readonly VectorOfVectorOfPointF[] ImagePoints =
+                { new VectorOfVectorOfPointF(), new VectorOfVectorOfPointF(), new VectorOfVectorOfPointF() };
+            public readonly Mat Mask = new Mat(3, Frames, DepthType.Cv8U, 1);
+
+            public static bool IsVisible(int camera, int frame)
+            {
+                return frame != EmptyFrame && !(camera == 2 && frame == 0);
+            }
+
+            public MultiviewData(params CameraModel[] models)
+            {
+                Models = models;
+                D = new Mat[3];
+                for (int c = 0; c < 3; c++)
+                    D[c] = models[c] == CameraModel.Fisheye
+                        ? CreateMat(4, 1, 0.02 - 0.01 * c, -0.01, 0.003, -0.001)
+                        : CreateMat(5, 1, -0.1 + 0.05 * c, 0.02, 0.001, -0.002, 0);
+
+                MCvPoint3D32f[] points = CalcChessboardCorners(new Size(9, 7), 0.15f);
+                Random random = new Random(12345);
+                Func<double, double> next = range => (random.NextDouble() * 2 - 1) * range;
+                byte[] mask = new byte[3 * Frames];
+                for (int f = 0; f < Frames; f++)
+                {
+                    Mat pose = CreateTransform(next(0.5), next(0.5), next(0.3), -0.6 + next(0.2), -0.45 + next(0.2), 2.5 + next(0.4));
+                    FramePoses.Add(pose);
+                    using (VectorOfPoint3D32F op = new VectorOfPoint3D32F(points))
+                        ObjectPoints.Push(op);
+                    for (int c = 0; c < 3; c++)
+                        if (IsVisible(c, f))
+                        {
+                            mask[c * Frames + f] = 1;
+                            using (Mat cameraPose = MultiplyTransform(CameraPoses[c], pose))
+                            using (VectorOfVectorOfPoint3D32F ignored = new VectorOfVectorOfPoint3D32F())
+                                ProjectView(points, cameraPose, K[c], D[c], models[c], ignored, ImagePoints[c]);
+                        }
+                        else
+                            using (VectorOfPointF empty = new VectorOfPointF())
+                                ImagePoints[c].Push(empty);
+                }
+                Mask.SetTo(mask);
+            }
+
+            public void Dispose()
+            {
+                foreach (Mat m in K) m.Dispose();
+                foreach (Mat m in D) m.Dispose();
+                foreach (Mat m in CameraPoses) m.Dispose();
+                foreach (Mat m in FramePoses) m.Dispose();
+                foreach (VectorOfVectorOfPointF v in ImagePoints) v.Dispose();
+                ObjectPoints.Dispose();
+                Mask.Dispose();
+            }
+
+            public static void CheckPose(Mat expected, VectorOfMat rvecs, VectorOfMat tvecs, int index, String name, double tolerance)
+            {
+                using (Mat rvec = rvecs[index])
+                using (Mat tvec = tvecs[index])
+                using (Mat rotation = new Mat())
+                {
+                    CvInvoke.Rodrigues(rvec, rotation);
+                    CheckTransform(expected, rotation, tvec, name + " " + index, tolerance);
+                }
+            }
+        }
+
+        [TestCase(CameraModel.Pinhole, CameraModel.Pinhole, CameraModel.Pinhole, CalibType.Default)]
+        [TestCase(CameraModel.Fisheye, CameraModel.Fisheye, CameraModel.Fisheye, CalibType.Default)]
+        [TestCase(CameraModel.Pinhole, CameraModel.Fisheye, CameraModel.Pinhole, CalibType.Default)]
+        [TestCase(CameraModel.Pinhole, CameraModel.Pinhole, CameraModel.Pinhole, CalibType.StereoRegistration)]
+        [TestCase(CameraModel.Pinhole, CameraModel.Pinhole, CameraModel.Pinhole, CalibType.UseIntrinsicGuess)]
+        [TestCase(CameraModel.Pinhole, CameraModel.Fisheye, CameraModel.Pinhole, CalibType.UseIntrinsicGuess)]
+        public void TestCalibrateMultiview(CameraModel model0, CameraModel model1, CameraModel model2, CalibType flags)
+        {
+            const double tolerance = 2e-3;
+            using (MultiviewData data = new MultiviewData(model0, model1, model2))
+            using (VectorOfMat k = new VectorOfMat())
+            using (VectorOfMat d = new VectorOfMat())
+            using (VectorOfMat rvecs = new VectorOfMat())
+            using (VectorOfMat tvecs = new VectorOfMat())
+            using (Mat pairs = new Mat())
+            using (VectorOfMat rvecs0 = new VectorOfMat())
+            using (VectorOfMat tvecs0 = new VectorOfMat())
+            using (Mat errors = new Mat())
+            {
+                if (flags == CalibType.UseIntrinsicGuess)
+                {
+                    k.Push(data.K);
+                    d.Push(data.D);
+                }
+                CalibType[] intrinsicsFlags = Array.ConvertAll(
+                    data.Models, m => m == CameraModel.Fisheye ? CalibType.RecomputeExtrinsic | CalibType.FixSkew : CalibType.FixK3);
+
+                double error = CvInvoke.CalibrateMultiview(
+                    data.ObjectPoints, data.ImagePoints, data.ImageSizes, data.Mask, data.Models,
+                    k, d, rvecs, tvecs, pairs, rvecs0, tvecs0, errors, intrinsicsFlags, flags);
+
+                EmguAssert.IsTrue(error < tolerance, String.Format("Re-projection error: {0}", error));
+                EmguAssert.AreEqual(3, k.Size, "One matrix for each camera is expected");
+                for (int c = 0; c < 3; c++)
+                {
+                    using (Mat ki = k[c])
+                    using (Mat di = d[c])
+                    using (Mat distortion = di.Reshape(1, di.Rows * di.Cols))
+                    {
+                        EmguAssert.IsTrue(CvInvoke.Norm(data.K[c], ki, NormType.C) < 0.1, "Camera matrix mismatch " + c);
+                        EmguAssert.IsTrue(CvInvoke.Norm(data.D[c], distortion, NormType.C) < 5e-3, "Distortion mismatch " + c);
+                    }
+                    MultiviewData.CheckPose(data.CameraPoses[c], rvecs, tvecs, c, "Camera", tolerance);
+                }
+
+                double[,] perFrame = (double[,])errors.GetData();
+                EmguAssert.AreEqual(MultiviewData.Frames, rvecs0.Size, "One rotation for each frame is expected");
+                for (int f = 0; f < MultiviewData.Frames; f++)
+                {
+                    if (f != MultiviewData.EmptyFrame)
+                        MultiviewData.CheckPose(data.FramePoses[f], rvecs0, tvecs0, f, "Frame", tolerance);
+                    else
+                        using (Mat rvec = rvecs0[f])
+                            EmguAssert.IsTrue(rvec.IsEmpty, "A frame that no camera sees should have no pose");
+                    for (int c = 0; c < 3; c++)
+                        EmguAssert.IsTrue(
+                            MultiviewData.IsVisible(c, f) ? perFrame[c, f] >= 0 && perFrame[c, f] < tolerance : perFrame[c, f] == -1,
+                            String.Format("Error of camera {0} in frame {1}: {2}", c, f, perFrame[c, f]));
+                }
+                EmguAssert.AreEqual(new Size(2, 2), pairs.Size, "Two pairs of cameras are expected");
+            }
+        }
+
+        [Test]
+        public void TestCalibrateMultiviewInput()
+        {
+            using (MultiviewData data = new MultiviewData(CameraModel.Pinhole, CameraModel.Pinhole, CameraModel.Pinhole))
+            using (VectorOfMat k = new VectorOfMat())
+            using (VectorOfMat d = new VectorOfMat())
+            using (VectorOfMat rvecs = new VectorOfMat())
+            using (VectorOfMat tvecs = new VectorOfMat())
+            {
+                Action<IInputArrayOfArrays[], Size[]> calibrate = (points, sizes) => CvInvoke.CalibrateMultiview(
+                    data.ObjectPoints, points, sizes, data.Mask, data.Models, k, d, rvecs, tvecs);
+
+                //The optional arguments can be left out
+                calibrate(data.ImagePoints, data.ImageSizes);
+                for (int c = 0; c < 3; c++)
+                    MultiviewData.CheckPose(data.CameraPoses[c], rvecs, tvecs, c, "Camera", 2e-3);
+
+                //Missing cameras, frames or points are reported. OpenCV itself would read past the end of the data.
+                Assert.Throws<ArgumentException>(() => calibrate(data.ImagePoints, new Size[] { new Size(640, 480) }));
+                using (VectorOfVectorOfPointF tooFewFrames = new VectorOfVectorOfPointF())
+                using (VectorOfVectorOfPointF tooFewPoints = new VectorOfVectorOfPointF())
+                {
+                    for (int f = 0; f < MultiviewData.Frames; f++)
+                        using (VectorOfPointF p = new VectorOfPointF(new PointF[] { new PointF(1, 1), new PointF(2, 1), new PointF(2, 2), new PointF(1, 2) }))
+                        {
+                            tooFewPoints.Push(p);
+                            if (f == 0)
+                                tooFewFrames.Push(p);
+                        }
+                    foreach (VectorOfVectorOfPointF bad in new[] { tooFewFrames, tooFewPoints })
+                        Assert.Throws<CvException>(
+                            () => calibrate(new IInputArrayOfArrays[] { data.ImagePoints[0], data.ImagePoints[1], bad }, data.ImageSizes));
+                }
+            }
+        }
     }
 }

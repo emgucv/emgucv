@@ -608,6 +608,69 @@ double cveRegisterCameras(
 	CVAPI_CATCH_CV_ERRORS(0)
 }
 
+double cveCalibrateMultiview(
+	cv::_InputArray* objectPoints,
+	cv::_InputArray** imagePoints, cv::Size* imageSizes, int* cameraModels, int* intrinsicsFlags, int cameraCount,
+	cv::_InputArray* detectionMask,
+	std::vector<cv::Mat>* cameraMatrices, std::vector<cv::Mat>* distCoeffs,
+	std::vector<cv::Mat>* rvecs, std::vector<cv::Mat>* tvecs,
+	cv::_OutputArray* initializationPairs,
+	cv::_OutputArray* rvecs0, cv::_OutputArray* tvecs0,
+	cv::_OutputArray* perFrameErrors,
+	int flags,
+	cv::TermCriteria* criteria)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CALIB
+		//OpenCV reads the points of every camera and frame without checking that they exist
+		CV_Assert(cameraCount > 0);
+		std::vector<cv::Mat> objPoints;
+		objectPoints->getMatVector(objPoints);
+		CV_Assert(!objPoints.empty());
+		const size_t pointCount = objPoints[0].total() * objPoints[0].channels() / 3;
+		for (const cv::Mat& p : objPoints)
+			CV_Assert(p.type() == objPoints[0].type() && p.size() == objPoints[0].size());
+
+		cv::Mat mask = detectionMask->getMat();
+		CV_Assert(mask.channels() == 1 && mask.elemSize1() == 1);
+		CV_Assert(mask.rows == cameraCount && mask.cols == static_cast<int>(objPoints.size()));
+		if (!mask.isContinuous())
+			mask = mask.clone();
+
+		std::vector< std::vector<cv::Mat> > imgPoints(cameraCount);
+		std::vector<uchar> models(cameraCount);
+		for (int i = 0; i < cameraCount; i++)
+		{
+			CV_Assert(cameraModels[i] == cv::CALIB_MODEL_PINHOLE || cameraModels[i] == cv::CALIB_MODEL_FISHEYE);
+			models[i] = static_cast<uchar>(cameraModels[i]);
+			imagePoints[i]->getMatVector(imgPoints[i]);
+			CV_Assert(imgPoints[i].size() == objPoints.size());
+			for (size_t f = 0; f < objPoints.size(); f++)
+				CV_Assert(!mask.ptr(i)[f] || imgPoints[i][f].total() * imgPoints[i][f].channels() == pointCount * 2);
+		}
+		std::vector<cv::Size> sizes(imageSizes, imageSizes + cameraCount);
+		std::vector<int> flagsForIntrinsics(cameraCount, 0);
+		if (intrinsicsFlags)
+			flagsForIntrinsics.assign(intrinsicsFlags, intrinsicsFlags + cameraCount);
+
+		return cv::calibrateMultiview(
+			objPoints, imgPoints, sizes, mask, models,
+			*cameraMatrices, *distCoeffs, *rvecs, *tvecs,
+			initializationPairs ? *initializationPairs : static_cast<cv::OutputArray>(cv::noArray()),
+			rvecs0 ? *rvecs0 : static_cast<cv::OutputArray>(cv::noArray()),
+			tvecs0 ? *tvecs0 : static_cast<cv::OutputArray>(cv::noArray()),
+			perFrameErrors ? *perFrameErrors : static_cast<cv::OutputArray>(cv::noArray()),
+			flagsForIntrinsics,
+			flags,
+			*criteria);
+	#else
+		throw_no_calib();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
 void cveCalibrateRobotWorldHandEye(
 	cv::_InputArray* R_world2cam, cv::_InputArray* t_world2cam,
 	cv::_InputArray* R_base2gripper, cv::_InputArray* t_base2gripper,
