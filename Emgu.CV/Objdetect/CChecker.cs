@@ -40,12 +40,10 @@ namespace Emgu.CV.Mcc
 
         };
 
-        private bool _needDispose;
-
-        internal CChecker(IntPtr ptr, bool needDispose)
+        internal CChecker(IntPtr ptr, IntPtr sharedPtr)
         {
             _ptr = ptr;
-            _needDispose = needDispose;
+            _sharedPtr = sharedPtr;
         }
 
         /// <summary>
@@ -55,7 +53,6 @@ namespace Emgu.CV.Mcc
         {
             _ptr = MccInvoke.cveCCheckerCreate(ref _sharedPtr);
             CvInvoke.CheckError();
-            _needDispose = true;
         }
 
         /// <summary>
@@ -108,9 +105,19 @@ namespace Emgu.CV.Mcc
         /// <param name="chartsRgb">The RGB charts</param>
         public void GetChartsRGB(IOutputArray chartsRgb)
         {
+            GetChartsRGB(chartsRgb, true);
+        }
+
+        /// <summary>
+        /// Get the RGB charts
+        /// </summary>
+        /// <param name="chartsRgb">The RGB charts</param>
+        /// <param name="getStats">If true, the output has the statistics of each color channel of each patch: number of pixels, mean, standard deviation, maximum and minimum. If false, it only has the mean color of each patch, as an array with three channels.</param>
+        public void GetChartsRGB(IOutputArray chartsRgb, bool getStats)
+        {
             using (OutputArray oaChartsRgb = chartsRgb.GetOutputArray())
             {
-                MccInvoke.cveCCheckerGetChartsRGB(_ptr, oaChartsRgb);
+                MccInvoke.cveCCheckerGetChartsRGB(_ptr, oaChartsRgb, getStats);
             }
             CvInvoke.CheckError();
         }
@@ -126,11 +133,46 @@ namespace Emgu.CV.Mcc
         }
 
         /// <summary>
+        /// Get the position of the color patches, four corners per patch. This is computed from <see cref="Box"/>, which must have four points, and the type of the chart.
+        /// </summary>
+        /// <returns>The corners of the central part of the patches</returns>
+        public PointF[] GetColorCharts()
+        {
+            using (VectorOfPointF vp = new VectorOfPointF())
+            {
+                MccInvoke.cveCCheckerGetColorCharts(_ptr, vp);
+                CvInvoke.CheckError();
+                return vp.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Get the YCbCr charts
+        /// </summary>
+        /// <param name="chartsYCbCr">The YCbCr charts</param>
+        public void GetChartsYCbCr(IOutputArray chartsYCbCr)
+        {
+            using (OutputArray oaChartsYCbCr = chartsYCbCr.GetOutputArray())
+                MccInvoke.cveCCheckerGetChartsYCbCr(_ptr, oaChartsYCbCr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Set the YCbCr charts
+        /// </summary>
+        /// <param name="chartsYCbCr">The YCbCr charts</param>
+        public void SetChartsYCbCr(Mat chartsYCbCr)
+        {
+            MccInvoke.cveCCheckerSetChartsYCbCr(_ptr, chartsYCbCr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Release the unmanaged memory associated with this object
         /// </summary>
         protected override void DisposeObject()
         {
-            if (_sharedPtr != IntPtr.Zero && _needDispose)
+            if (_sharedPtr != IntPtr.Zero)
             {
                 MccInvoke.cveCCheckerRelease(ref _sharedPtr);
                 _ptr = IntPtr.Zero;
@@ -167,10 +209,27 @@ namespace Emgu.CV.Mcc
         internal static extern void cveCCheckerSetCenter(IntPtr checker, ref PointF center);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern void cveCCheckerGetChartsRGB(IntPtr checker, IntPtr chartsRgb);
+        internal static extern void cveCCheckerGetChartsRGB(
+            IntPtr checker,
+            IntPtr chartsRgb,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool getStats);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveCCheckerSetChartsRGB(IntPtr checker, IntPtr chartsRgb);
 
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerGetColorCharts(
+            IntPtr checker,
+            IntPtr charts);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerGetChartsYCbCr(
+            IntPtr checker,
+            IntPtr chartsYCbCr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerSetChartsYCbCr(
+            IntPtr checker,
+            IntPtr chartsYCbCr);
     }
 }

@@ -29,8 +29,6 @@ Found by comparing names, so check each one before starting.
 - [ ] **HighGUI:** `moveWindow`, `resizeWindow`, `getWindowImageRect`, trackbars, `waitKeyEx`
 - [ ] **Point clouds:** `VisualOdometry`, `SACSegmentation`, `RegionGrowing3D`, `normalEstimate`,
       `findPlanes`, and the `show*` viewer functions
-- [ ] **Object detection:** missing members of `ArucoDetector`, `CharucoBoard`, `Dictionary`,
-      `BarcodeDetector`, `QRCodeDetector` and `CCheckerDetector`
 - [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
       arithmetic functions
 - [ ] **Contrib:** most of `fuzzy`, the `text` OCR decoders, the rest of `ximgproc` (`findEllipses`,

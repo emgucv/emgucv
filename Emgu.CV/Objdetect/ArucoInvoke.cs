@@ -706,5 +706,80 @@ namespace Emgu.CV.Aruco
             IntPtr objPoints,
             IntPtr imgPoints);
         */    
+        /// <summary>
+        /// Get the dictionary of a board.
+        /// </summary>
+        /// <param name="board">The board</param>
+        /// <returns>A copy of the dictionary. The caller should dispose it.</returns>
+        public static Dictionary GetDictionary(this IBoard board)
+        {
+            IntPtr sharedPtr = IntPtr.Zero;
+            IntPtr ptr = cveArucoBoardGetDictionary(board.BoardPtr, ref sharedPtr);
+            CvInvoke.CheckError();
+            return new Dictionary(ptr, sharedPtr);
+        }
+
+        /// <summary>
+        /// Get the positions of the markers of a board.
+        /// </summary>
+        /// <param name="board">The board</param>
+        /// <returns>For each marker, its four corners in the coordinate system of the board, in clockwise order</returns>
+        public static MCvPoint3D32f[][] GetObjPoints(this IBoard board)
+        {
+            using (VectorOfVectorOfPoint3D32F v = new VectorOfVectorOfPoint3D32F())
+            {
+                cveArucoBoardGetObjPoints(board.BoardPtr, v);
+                CvInvoke.CheckError();
+                return v.ToArrayOfArray();
+            }
+        }
+
+        /// <summary>
+        /// Get the ids of the markers of a board.
+        /// </summary>
+        /// <param name="board">The board</param>
+        /// <returns>The ids, in the same order as <see cref="GetObjPoints"/></returns>
+        public static int[] GetIds(this IBoard board)
+        {
+            using (VectorOfInt v = new VectorOfInt())
+            {
+                cveArucoBoardGetIds(board.BoardPtr, v);
+                CvInvoke.CheckError();
+                return v.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Get the position of the bottom right corner of a board.
+        /// </summary>
+        /// <param name="board">The board</param>
+        /// <returns>The corner, in the coordinate system of the board</returns>
+        public static MCvPoint3D32f GetRightBottomCorner(this IBoard board)
+        {
+            MCvPoint3D32f corner = new MCvPoint3D32f();
+            cveArucoBoardGetRightBottomCorner(board.BoardPtr, ref corner);
+            CvInvoke.CheckError();
+            return corner;
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern IntPtr cveArucoBoardGetDictionary(
+            IntPtr board,
+            ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveArucoBoardGetObjPoints(
+            IntPtr board,
+            IntPtr objPoints);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveArucoBoardGetIds(
+            IntPtr board,
+            IntPtr ids);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveArucoBoardGetRightBottomCorner(
+            IntPtr board,
+            ref MCvPoint3D32f corner);
     }
 }

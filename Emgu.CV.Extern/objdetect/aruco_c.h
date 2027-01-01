@@ -9,6 +9,7 @@
 #define EMGU_ARUCO_C_H
 
 #include "objdetect_c.h"
+#include "opencv2/core/persistence.hpp"
 
 #ifdef HAVE_OPENCV_OBJDETECT
 #include "opencv2/objdetect/aruco_detector.hpp"
@@ -39,7 +40,7 @@ CVAPI(cv::aruco::Dictionary*) cveArucoDictionaryCreate(cv::Ptr<cv::aruco::Dictio
 CVAPI(cv::aruco::Dictionary*) cveArucoExtendDictionary(
 	int nMarkers,
 	int markerSize,
-	cv::Ptr<cv::aruco::Dictionary>* baseDictionary,
+	cv::aruco::Dictionary* baseDictionary,
 	int randomSeed,
 	cv::Ptr<cv::aruco::Dictionary>** sharedPtr);
 CVAPI(void) cveArucoDictionaryRelease(cv::aruco::Dictionary** dict, cv::Ptr<cv::aruco::Dictionary>** sharedPtr);
@@ -246,4 +247,166 @@ CVAPI(void) cveArucoGetBoardObjectAndImagePoints(
 	cv::_OutputArray* objPoints, 
 	cv::_OutputArray* imgPoints);
 */
+
+CVAPI(cv::aruco::Dictionary*) cveArucoDictionaryCreateFromBytes(
+	cv::_InputArray* bytesList,
+	int markerSize,
+	int maxCorrectionBits,
+	cv::Ptr<cv::aruco::Dictionary>** sharedPtr);
+
+CVAPI(void) cveArucoDictionaryGetBytesList(
+	cv::aruco::Dictionary* dict,
+	cv::_OutputArray* bytesList);
+
+CVAPI(bool) cveArucoDictionaryIdentify(
+	cv::aruco::Dictionary* dict,
+	cv::_InputArray* onlyBits,
+	int* idx,
+	int* rotation,
+	double maxCorrectionRate);
+
+CVAPI(bool) cveArucoDictionaryIdentifyCellPixelRatio(
+	cv::aruco::Dictionary* dict,
+	cv::_InputArray* onlyCellPixelRatio,
+	int* idx,
+	int* rotation,
+	double maxCorrectionRate,
+	float validBitIdThreshold);
+
+CVAPI(int) cveArucoDictionaryGetDistanceToId(
+	cv::aruco::Dictionary* dict,
+	cv::_InputArray* bits,
+	int id,
+	bool allRotations);
+
+CVAPI(int) cveArucoDictionaryGetDistanceToIdCellPixelRatio(
+	cv::aruco::Dictionary* dict,
+	cv::_InputArray* onlyCellPixelRatio,
+	int id,
+	bool allRotations,
+	float validBitIdThreshold);
+
+CVAPI(void) cveArucoDictionaryGetMarkerBits(
+	cv::aruco::Dictionary* dict,
+	int markerId,
+	int rotationId,
+	cv::_OutputArray* bits);
+
+CVAPI(void) cveArucoDictionaryGetByteListFromBits(
+	cv::_InputArray* bits,
+	cv::_OutputArray* byteList);
+
+CVAPI(void) cveArucoDictionaryGetBitsFromByteList(
+	cv::_InputArray* byteList,
+	int markerSize,
+	int rotationId,
+	cv::_OutputArray* bits);
+
+CVAPI(bool) cveArucoDictionaryRead(
+	cv::aruco::Dictionary* dict,
+	cv::FileNode* node);
+
+CVAPI(void) cveArucoDictionaryWrite(
+	cv::aruco::Dictionary* dict,
+	cv::FileStorage* fs,
+	cv::String* name);
+
+CVAPI(cv::aruco::ArucoDetector*) cveArucoDetectorCreateMultiDict(
+	cv::aruco::Dictionary** dictionaries,
+	int count,
+	cv::aruco::DetectorParameters* detectorParams,
+	cv::aruco::RefineParameters* refineParams,
+	cv::Algorithm** algorithm);
+
+CVAPI(void) cveArucoDetectorDetectMarkersWithConfidence(
+	cv::aruco::ArucoDetector* detector,
+	cv::_InputArray* image,
+	cv::_OutputArray* corners,
+	cv::_OutputArray* ids,
+	cv::_OutputArray* markersConfidence,
+	cv::_OutputArray* rejectedImgPoints);
+
+CVAPI(void) cveArucoDetectorDetectMarkersMultiDict(
+	cv::aruco::ArucoDetector* detector,
+	cv::_InputArray* image,
+	cv::_OutputArray* corners,
+	cv::_OutputArray* ids,
+	cv::_OutputArray* rejectedImgPoints,
+	cv::_OutputArray* dictIndices);
+
+CVAPI(int) cveArucoDetectorGetDictionaryCount(
+	cv::aruco::ArucoDetector* detector);
+
+CVAPI(cv::aruco::Dictionary*) cveArucoDetectorGetDictionary(
+	cv::aruco::ArucoDetector* detector,
+	int index,
+	cv::Ptr<cv::aruco::Dictionary>** sharedPtr);
+
+CVAPI(void) cveArucoDetectorSetDictionary(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::Dictionary* dictionary);
+
+CVAPI(void) cveArucoDetectorSetDictionaries(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::Dictionary** dictionaries,
+	int count);
+
+CVAPI(void) cveArucoDetectorGetDetectorParameters(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::DetectorParameters* parameters);
+
+CVAPI(void) cveArucoDetectorSetDetectorParameters(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::DetectorParameters* parameters);
+
+CVAPI(void) cveArucoDetectorGetRefineParameters(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::RefineParameters* parameters);
+
+CVAPI(void) cveArucoDetectorSetRefineParameters(
+	cv::aruco::ArucoDetector* detector,
+	cv::aruco::RefineParameters* parameters);
+
+CVAPI(cv::aruco::Dictionary*) cveArucoBoardGetDictionary(
+	cv::aruco::Board* board,
+	cv::Ptr<cv::aruco::Dictionary>** sharedPtr);
+
+CVAPI(void) cveArucoBoardGetObjPoints(
+	cv::aruco::Board* board,
+	std::vector< std::vector< cv::Point3f > >* objPoints);
+
+CVAPI(void) cveArucoBoardGetIds(
+	cv::aruco::Board* board,
+	std::vector< int >* ids);
+
+CVAPI(void) cveArucoBoardGetRightBottomCorner(
+	cv::aruco::Board* board,
+	cv::Point3f* corner);
+
+CVAPI(cv::aruco::CharucoBoard*) cveCharucoBoardCreateWithIds(
+	int squaresX,
+	int squaresY,
+	float squareLength,
+	float markerLength,
+	cv::aruco::Dictionary* dictionary,
+	cv::_InputArray* ids,
+	cv::aruco::Board** boardPtr,
+	cv::Ptr<cv::aruco::CharucoBoard>** sharedPtr);
+
+CVAPI(void) cveCharucoBoardGetChessboardCorners(
+	cv::aruco::CharucoBoard* board,
+	std::vector< cv::Point3f >* corners);
+
+CVAPI(void) cveCharucoBoardGetNearestMarkerIdx(
+	cv::aruco::CharucoBoard* board,
+	std::vector< std::vector< int > >* markerIdx);
+
+CVAPI(void) cveCharucoBoardGetNearestMarkerCorners(
+	cv::aruco::CharucoBoard* board,
+	std::vector< std::vector< int > >* markerCorners);
+
+CVAPI(bool) cveCharucoBoardCheckCharucoCornersCollinear(
+	cv::aruco::CharucoBoard* board,
+	cv::_InputArray* charucoIds);
+
 #endif

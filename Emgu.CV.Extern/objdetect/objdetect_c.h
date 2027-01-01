@@ -99,4 +99,45 @@ CVAPI(void) cveFaceRecognizerSFRelease(cv::Ptr<cv::FaceRecognizerSF>** faceRecog
 CVAPI(void) cveFaceRecognizerSFAlignCrop(cv::FaceRecognizerSF* faceRecognizer, cv::_InputArray* srcImg, cv::_InputArray* faceBox, cv::_OutputArray* alignedImg);
 CVAPI(void) cveFaceRecognizerSFFeature(cv::FaceRecognizerSF* faceRecognizer, cv::_InputArray* alignedImg, cv::_OutputArray* faceFeature);
 CVAPI(double) cveFaceRecognizerSFMatch(cv::FaceRecognizerSF* faceRecognizer, cv::_InputArray* faceFeature1, cv::_InputArray* faceFeature2, int disType);
+CVAPI(void) cveQRCodeDetectorDetectAndDecodeCurved(
+	cv::QRCodeDetector* detector,
+	cv::_InputArray* img,
+	cv::_OutputArray* points,
+	cv::String* decodedInfo,
+	cv::_OutputArray* straightCode);
+
+CVAPI(void) cveGraphicalCodeDetectorDetectAndDecode(
+	cv::GraphicalCodeDetector* detector,
+	cv::_InputArray* img,
+	cv::_OutputArray* points,
+	cv::_OutputArray* straightCode,
+	cv::String* output);
+
+CVAPI(void) cveQRCodeEncoderEncodeStructuredAppend(
+	cv::QRCodeEncoder* encoder,
+	cv::String* encodedInfo,
+	cv::_OutputArray* qrcodes);
+
+CVAPI(bool) cveBarcodeDetectorDecodeWithType(
+	cv::barcode::BarcodeDetector* detector,
+	cv::_InputArray* img,
+	cv::_InputArray* points,
+	std::vector< std::string >* decodedInfo,
+	std::vector< std::string >* decodedType);
+
+CVAPI(bool) cveBarcodeDetectorDetectAndDecodeWithType(
+	cv::barcode::BarcodeDetector* detector,
+	cv::_InputArray* img,
+	std::vector< std::string >* decodedInfo,
+	std::vector< std::string >* decodedType,
+	cv::_OutputArray* points);
+
+CVAPI(void) cveBarcodeDetectorGetDetectorScales(
+	cv::barcode::BarcodeDetector* detector,
+	std::vector< float >* sizes);
+
+CVAPI(void) cveBarcodeDetectorSetDetectorScales(
+	cv::barcode::BarcodeDetector* detector,
+	std::vector< float >* sizes);
+
 #endif

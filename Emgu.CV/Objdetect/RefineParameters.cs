@@ -35,6 +35,7 @@ namespace Emgu.CV.Aruco
         /// Consider the four possible corner orders in rejectedCorners array.
         /// If false, only the provided order is considered.
         /// </summary>
+        [field: MarshalAs(CvInvoke.BoolMarshalType)]
         public bool CheckAllOrders { get; set; }
 
         /// <summary>

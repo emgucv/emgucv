@@ -18,7 +18,7 @@ namespace Emgu.CV.Aruco
     /// <summary>
     /// Planar board with grid arrangement of markers More common type of board. All markers are placed in the same plane in a grid arrangement.
     /// </summary>
-    public class GridBoard : SharedPtrObject, IBoard
+    public partial class GridBoard : SharedPtrObject, IBoard
     {
         private IntPtr _boardPtr;
         

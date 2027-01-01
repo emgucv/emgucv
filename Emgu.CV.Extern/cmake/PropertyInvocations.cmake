@@ -370,13 +370,14 @@ ENDIF()
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/QRCodeDetector.g.cs"
     "cv::QRCodeDetector" 
     "QRCodeDetector" 
-    "EpsX;EpsY" 
-    "double;double" 
-    "propW;propW"
-    "EpsX;EpsY" 
-    "double;double"
+    "EpsX;EpsY;UseAlignmentMarkers" 
+    "double;double;bool" 
+    "propW;propW;propW"
+    "EpsX;EpsY;UseAlignmentMarkers" 
+    "double;double;bool"
     "EpsX;
-     EpsY"
+     EpsY;
+     Use the alignment markers to improve the position of the corners of the QR code. This is on by default"
     "Emgu.CV"
     "CvInvoke"
     "QRCodeDetector"
@@ -408,6 +409,112 @@ ENDIF()
 	""
 	""
 	${HAVE_opencv_objdetect})
+  CREATE_OCV_CLASS_PROPERTY( 
+    "objdetect/Dictionary" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/Dictionary.g.cs"
+    "cv::aruco::Dictionary" 
+    "ArucoDictionary" 
+    "markerSize;maxCorrectionBits" 
+    "int;int" 
+    "elementR;element"
+    "MarkerSize;MaxCorrectionBits" 
+    "int;int"
+    "The number of bits per dimension of the markers;
+     The maximum number of bits that can be corrected"
+    "Emgu.CV.Aruco"
+    "ArucoInvoke"
+    "Dictionary"
+    ""
+    "#include \"aruco_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_objdetect})
+
+  CREATE_OCV_CLASS_PROPERTY( 
+    "objdetect/GridBoard" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/GridBoard.g.cs"
+    "cv::aruco::GridBoard" 
+    "ArucoGridBoard" 
+    "GridSize;MarkerLength;MarkerSeparation" 
+    "cv::Size;float;float" 
+    "structR;propR;propR"
+    "GridSize;MarkerLength;MarkerSeparation" 
+    "System.Drawing.Size;float;float"
+    "The number of markers in the X and Y directions;
+     The side length of the markers;
+     The separation between two markers in the grid"
+    "Emgu.CV.Aruco"
+    "ArucoInvoke"
+    "GridBoard"
+    ""
+    "#include \"aruco_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_objdetect})
+
+  CREATE_OCV_CLASS_PROPERTY( 
+    "objdetect/CharucoBoard" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/CharucoBoard.g.cs"
+    "cv::aruco::CharucoBoard" 
+    "CharucoBoard" 
+    "LegacyPattern;ChessboardSize;SquareLength;MarkerLength" 
+    "bool;cv::Size;float;float" 
+    "prop;structR;propR;propR"
+    "LegacyPattern;ChessboardSize;SquareLength;MarkerLength" 
+    "bool;System.Drawing.Size;float;float"
+    "Use the chessboard pattern of OpenCV versions before 4.6.0. Boards with an even number of rows have a white square in the top left corner in that pattern;
+     The number of chessboard squares in the X and Y directions;
+     The side length of the chessboard squares;
+     The side length of the markers"
+    "Emgu.CV.Aruco"
+    "ArucoInvoke"
+    "CharucoBoard"
+    ""
+    "#include \"aruco_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_objdetect})
+
+  CREATE_OCV_CLASS_PROPERTY( 
+    "objdetect/BarcodeDetector" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/BarcodeDetector.g.cs"
+    "cv::barcode::BarcodeDetector" 
+    "BarcodeDetector" 
+    "DownsamplingThreshold;GradientThreshold" 
+    "double;double" 
+    "prop;prop"
+    "DownsamplingThreshold;GradientThreshold" 
+    "double;double"
+    "The detector downsampling threshold. An image is resized to this limit if its smaller side is larger than the threshold. The value must be at least 64. The default is 512;
+     The detector gradient magnitude threshold. The value must be between 0 and 10000. Values between 16 and 1024 generally work. The default is 64"
+    "Emgu.CV"
+    "ObjdetectInvoke"
+    "BarcodeDetector"
+    ""
+    "#include \"objdetect_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_objdetect})
+
+  CREATE_OCV_CLASS_PROPERTY( 
+    "objdetect/CCheckerDetector" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Objdetect/CCheckerDetector.g.cs"
+    "cv::mcc::CCheckerDetector" 
+    "CCheckerDetector" 
+    "ColorChartType" 
+    "cv::mcc::ColorChart" 
+    "prop"
+    "ColorChartType" 
+    "CChecker.ColorChart"
+    "The type of color chart to look for. The default is MCC24"
+    "Emgu.CV.Mcc"
+    "MccInvoke"
+    "CCheckerDetector"
+    ""
+    "#include \"mcc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_objdetect})
 ############################### objdetect code gen END ################################
 
 ############################### imgproc code gen START ##############################

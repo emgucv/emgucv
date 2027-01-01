@@ -38,6 +38,26 @@ namespace Emgu.CV
         }
 
         /// <summary>
+        /// Detect and decode a QR code on a curved surface. It usually can't decode a flat QR code, use DetectAndDecode for that.
+        /// </summary>
+        /// <param name="img">Grayscale or color (BGR) image containing a QR code</param>
+        /// <param name="points">Optional output with the corners of the QR code, empty if none is found</param>
+        /// <param name="straightQrcode">Optional output image with the rectified and binarized QR code</param>
+        /// <returns>The text of the QR code, or an empty string if it is not found or can't be decoded</returns>
+        public String DetectAndDecodeCurved(IInputArray img, IOutputArray points = null, IOutputArray straightQrcode = null)
+        {
+            using (InputArray iaImg = img.GetInputArray())
+            using (OutputArray oaPoints = points == null ? OutputArray.GetEmpty() : points.GetOutputArray())
+            using (OutputArray oaStraightQrcode = straightQrcode == null ? OutputArray.GetEmpty() : straightQrcode.GetOutputArray())
+            using (CvString decodedInfo = new CvString())
+            {
+                ObjdetectInvoke.cveQRCodeDetectorDetectAndDecodeCurved(_ptr, iaImg, oaPoints, decodedInfo, oaStraightQrcode);
+                CvInvoke.CheckError();
+                return decodedInfo.ToString() ?? String.Empty;
+            }
+        }
+
+        /// <summary>
         /// Release the unmanaged memory associated with this QRCodeDetector
         /// </summary>
         protected override void DisposeObject()
@@ -95,6 +115,13 @@ namespace Emgu.CV
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern QRCodeEncoder.ECIEncodings cveQRCodeDetectorGetEncoding(IntPtr detector, int codeIdx);
 
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveQRCodeDetectorDetectAndDecodeCurved(
+            IntPtr detector,
+            IntPtr img,
+            IntPtr points,
+            IntPtr decodedInfo,
+            IntPtr straightQrcode);
     }
 
 }

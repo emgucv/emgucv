@@ -70,12 +70,12 @@ namespace Emgu.CV.Aruco
             IInputArray image,
             IOutputArrayOfArrays diamondCorners,
             IOutputArray diamondIds,
-            IInputOutputArrayOfArrays markerCorners,
-            IInputOutputArray markerIds)
+            IInputOutputArray markerCorners = null,
+            IInputOutputArray markerIds = null)
         {
             using (InputArray iaImage = image.GetInputArray())
-            using (InputOutputArray ioaMarkerCorners = markerCorners.GetInputOutputArray())
-            using (InputOutputArray ioaMarkerIds = markerIds.GetInputOutputArray())
+            using (InputOutputArray ioaMarkerCorners = markerCorners == null ? InputOutputArray.GetEmpty() : markerCorners.GetInputOutputArray())
+            using (InputOutputArray ioaMarkerIds = markerIds == null ? InputOutputArray.GetEmpty() : markerIds.GetInputOutputArray())
             using (OutputArray oaDiamondCorners = diamondCorners.GetOutputArray())
             using (OutputArray oaDiamondIds = diamondIds.GetOutputArray())
             {
@@ -91,6 +91,38 @@ namespace Emgu.CV.Aruco
         }
         
 
+
+        /// <summary>
+        /// Detect the markers of a ChArUco board and compute the positions of its chessboard corners.
+        /// </summary>
+        /// <param name="image">The input image</param>
+        /// <param name="charucoCorners">The positions of the chessboard corners (e.g. VectorOfPointF)</param>
+        /// <param name="charucoIds">The ids of the chessboard corners (e.g. VectorOfInt), in the same order as the corners</param>
+        /// <param name="markerCorners">Optional corners of the markers (e.g. VectorOfVectorOfPointF). If this and the ids are empty, the markers are detected and returned here. Otherwise these markers are used.</param>
+        /// <param name="markerIds">Optional ids of the markers (e.g. VectorOfInt). Give both the corners and the ids, or neither.</param>
+        public void DetectBoard(
+            IInputArray image,
+            IOutputArray charucoCorners,
+            IOutputArray charucoIds,
+            IInputOutputArray markerCorners = null,
+            IInputOutputArray markerIds = null)
+        {
+            using (InputArray iaImage = image.GetInputArray())
+            using (OutputArray oaCharucoCorners = charucoCorners.GetOutputArray())
+            using (OutputArray oaCharucoIds = charucoIds.GetOutputArray())
+            using (InputOutputArray ioaMarkerCorners = markerCorners == null ? InputOutputArray.GetEmpty() : markerCorners.GetInputOutputArray())
+            using (InputOutputArray ioaMarkerIds = markerIds == null ? InputOutputArray.GetEmpty() : markerIds.GetInputOutputArray())
+            {
+                ObjdetectInvoke.cveCharucoDetectorDetectBoard(
+                    _ptr,
+                    iaImage,
+                    oaCharucoCorners,
+                    oaCharucoIds,
+                    ioaMarkerCorners,
+                    ioaMarkerIds);
+            }
+            CvInvoke.CheckError();
+        }
 
         /// <summary>
         /// Release the unmanaged memory associated with this object
@@ -127,6 +159,14 @@ namespace Emgu.CV.Aruco
             IntPtr image,
             IntPtr diamondCorners,
             IntPtr diamondIds,
+            IntPtr markerCorners,
+            IntPtr markerIds);
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCharucoDetectorDetectBoard(
+            IntPtr detector,
+            IntPtr image,
+            IntPtr charucoCorners,
+            IntPtr charucoIds,
             IntPtr markerCorners,
             IntPtr markerIds);
     }

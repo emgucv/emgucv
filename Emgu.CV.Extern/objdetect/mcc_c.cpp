@@ -89,12 +89,12 @@ void cveCCheckerRelease(cv::Ptr<cv::mcc::CChecker>** sharedPtr)
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
-void cveCCheckerGetChartsRGB(cv::mcc::CChecker* checker, cv::_OutputArray* chartsRgb)
+void cveCCheckerGetChartsRGB(cv::mcc::CChecker* checker, cv::_OutputArray* chartsRgb, bool getStats)
 {
 	try
 	{
 	#ifdef HAVE_OPENCV_OBJDETECT
-		cv::Mat m = checker->getChartsRGB();
+		cv::Mat m = checker->getChartsRGB(getStats);
 		m.copyTo(*chartsRgb);
 	#else
 		throw_no_objdetect();
@@ -218,12 +218,16 @@ void cveCCheckerDetectorDraw(
 }
 
 
-cv::mcc::CChecker* cveCCheckerDetectorGetBestColorChecker(cv::mcc::CCheckerDetector* detector)
+cv::mcc::CChecker* cveCCheckerDetectorGetBestColorChecker(cv::mcc::CCheckerDetector* detector, cv::Ptr<cv::mcc::CChecker>** sharedPtr)
 {
 	try
 	{
 	#ifdef HAVE_OPENCV_OBJDETECT
 		cv::Ptr<cv::mcc::CChecker> ptr = detector->getBestColorChecker();
+		if (ptr.empty())
+			return 0;
+		// Share the ownership, the detector drops its checkers the next time it processes an image.
+		*sharedPtr = new cv::Ptr<cv::mcc::CChecker>(ptr);
 		return ptr.get();
 	#else
 		throw_no_objdetect();
@@ -271,4 +275,176 @@ void cveDetectorParametersMCCRelease(cv::mcc::DetectorParametersMCC** parameters
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveCCheckerGetColorCharts(
+	cv::mcc::CChecker* checker,
+	std::vector< cv::Point2f >* charts)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		*charts = checker->getColorCharts();
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
 
+void cveCCheckerGetChartsYCbCr(
+	cv::mcc::CChecker* checker,
+	cv::_OutputArray* chartsYCbCr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		checker->getChartsYCbCr().copyTo(*chartsYCbCr);
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveCCheckerSetChartsYCbCr(
+	cv::mcc::CChecker* checker,
+	cv::Mat* chartsYCbCr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		checker->setChartsYCbCr(*chartsYCbCr);
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::mcc::CCheckerDetector* cveCCheckerDetectorCreateWithNet(
+	cv::dnn::Net* net,
+	cv::Algorithm** algorithm,
+	cv::Ptr<cv::mcc::CCheckerDetector>** sharedPtr)
+{
+	try
+	{
+	#if defined(HAVE_OPENCV_OBJDETECT) && defined(HAVE_OPENCV_DNN)
+		cv::Ptr<cv::mcc::CCheckerDetector> ptr = cv::mcc::CCheckerDetector::create(*net);
+		*sharedPtr = new cv::Ptr<cv::mcc::CCheckerDetector>(ptr);
+		*algorithm = dynamic_cast<cv::Algorithm*>(ptr.get());
+		return ptr.get();
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+int cveCCheckerDetectorGetColorCheckerCount(
+	cv::mcc::CCheckerDetector* detector)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		return (int) detector->getListColorChecker().size();
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::mcc::CChecker* cveCCheckerDetectorGetColorChecker(
+	cv::mcc::CCheckerDetector* detector,
+	int index,
+	cv::Ptr<cv::mcc::CChecker>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		std::vector< cv::Ptr<cv::mcc::CChecker> > checkers = detector->getListColorChecker();
+		CV_Assert(index >= 0 && index < (int) checkers.size());
+		*sharedPtr = new cv::Ptr<cv::mcc::CChecker>(checkers[index]);
+		return checkers[index].get();
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveCCheckerDetectorGetRefColors(
+	cv::mcc::CCheckerDetector* detector,
+	cv::_OutputArray* colors)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		detector->getRefColors().copyTo(*colors);
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveCCheckerDetectorGetDetectionParams(
+	cv::mcc::CCheckerDetector* detector,
+	cv::mcc::DetectorParametersMCC* parameters)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		*parameters = detector->getDetectionParams();
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveCCheckerDetectorSetDetectionParams(
+	cv::mcc::CCheckerDetector* detector,
+	cv::mcc::DetectorParametersMCC* parameters)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_OBJDETECT
+		// OpenCV divides by the step without checking it.
+		CV_Assert(parameters->adaptiveThreshWinSizeStep > 0);
+		CV_Assert(parameters->adaptiveThreshWinSizeMax >= parameters->adaptiveThreshWinSizeMin);
+		detector->setDetectionParams(*parameters);
+	#else
+		throw_no_objdetect();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+bool cveCCheckerDetectorGetUseDnnModel(
+	cv::mcc::CCheckerDetector* detector)
+{
+	try
+	{
+	#if defined(HAVE_OPENCV_OBJDETECT) && defined(HAVE_OPENCV_DNN)
+		return detector->getUseDnnModel();
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
+void cveCCheckerDetectorSetUseDnnModel(
+	cv::mcc::CCheckerDetector* detector,
+	bool useDnn)
+{
+	try
+	{
+	#if defined(HAVE_OPENCV_OBJDETECT) && defined(HAVE_OPENCV_DNN)
+		detector->setUseDnnModel(useDnn);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

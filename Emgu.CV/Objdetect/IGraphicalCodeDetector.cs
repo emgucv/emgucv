@@ -44,6 +44,11 @@ namespace Emgu.CV
         */
 
         /// <summary>
+        /// The type of the barcode, such as "EAN_13". It is only set by BarcodeDetector.DetectAndDecodeWithType.
+        /// </summary>
+        public String DecodedType { get; set; }
+
+        /// <summary>
         /// The barcode region
         /// </summary>
         public PointF[] Points { get; set; }
@@ -220,6 +225,38 @@ namespace Emgu.CV
             IntPtr points,
             IntPtr straightCode);
 
+        /// <summary>
+        /// Detect and decode a single graphical code.
+        /// </summary>
+        /// <param name="detector">The graphical code detector</param>
+        /// <param name="img">Grayscale or color (BGR) image containing a graphical code</param>
+        /// <param name="points">Optional output with the corners of the code, empty if none is found</param>
+        /// <param name="straightCode">Optional output image with the binarized code. Barcode detectors don't set it.</param>
+        /// <returns>The text of the code, or an empty string if it is not found or can't be decoded</returns>
+        public static String DetectAndDecode(
+            this IGraphicalCodeDetector detector,
+            IInputArray img,
+            IOutputArray points = null,
+            IOutputArray straightCode = null)
+        {
+            using (InputArray iaImg = img.GetInputArray())
+            using (OutputArray oaPoints = points == null ? OutputArray.GetEmpty() : points.GetOutputArray())
+            using (OutputArray oaStraightCode = straightCode == null ? OutputArray.GetEmpty() : straightCode.GetOutputArray())
+            using (CvString decodedInfo = new CvString())
+            {
+                cveGraphicalCodeDetectorDetectAndDecode(detector.GraphicalCodeDetectorPtr, iaImg, oaPoints, oaStraightCode, decodedInfo);
+                CvInvoke.CheckError();
+                return decodedInfo.ToString() ?? String.Empty;
+            }
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveGraphicalCodeDetectorDetectAndDecode(
+            IntPtr detector,
+            IntPtr img,
+            IntPtr points,
+            IntPtr straightCode,
+            IntPtr output);
     }
 
 }

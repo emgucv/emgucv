@@ -47,11 +47,92 @@ namespace Emgu.CV.Mcc
         {
             get
             {
-                IntPtr ptr = MccInvoke.cveCCheckerDetectorGetBestColorChecker(_ptr);
+                IntPtr sharedPtr = IntPtr.Zero;
+                IntPtr ptr = MccInvoke.cveCCheckerDetectorGetBestColorChecker(_ptr, ref sharedPtr);
                 CvInvoke.CheckError();
                 if (ptr == IntPtr.Zero)
                     return null;
-                return new CChecker(ptr, false);
+                return new CChecker(ptr, sharedPtr);
+            }
+        }
+
+        /// <summary>
+        /// Create a CCheckerDetector that uses a neural network to find the approximate position of the charts.
+        /// </summary>
+        /// <param name="net">The neural network</param>
+        public CCheckerDetector(Emgu.CV.Dnn.Net net)
+        {
+            _ptr = MccInvoke.cveCCheckerDetectorCreateWithNet(net, ref _algorithmPtr, ref _sharedPtr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Get all the color checkers that the last call of Process found.
+        /// </summary>
+        /// <returns>The color checkers</returns>
+        public CChecker[] GetListColorChecker()
+        {
+            int count = MccInvoke.cveCCheckerDetectorGetColorCheckerCount(_ptr);
+            CvInvoke.CheckError();
+            CChecker[] checkers = new CChecker[count];
+            for (int i = 0; i < count; i++)
+            {
+                IntPtr sharedPtr = IntPtr.Zero;
+                IntPtr ptr = MccInvoke.cveCCheckerDetectorGetColorChecker(_ptr, i, ref sharedPtr);
+                CvInvoke.CheckError();
+                checkers[i] = new CChecker(ptr, sharedPtr);
+            }
+            return checkers;
+        }
+
+        /// <summary>
+        /// Get the reference colors of the current type of color chart.
+        /// </summary>
+        /// <param name="colors">The output array with one row per patch and the values 0 to 255 as three 32-bit integers</param>
+        public void GetRefColors(IOutputArray colors)
+        {
+            using (OutputArray oaColors = colors.GetOutputArray())
+                MccInvoke.cveCCheckerDetectorGetRefColors(_ptr, oaColors);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Get the detection parameters.
+        /// </summary>
+        /// <returns>A copy of the detection parameters. Use <see cref="SetDetectionParams"/> to apply changes.</returns>
+        public DetectorParametersMCC GetDetectionParams()
+        {
+            DetectorParametersMCC parameters = new DetectorParametersMCC();
+            MccInvoke.cveCCheckerDetectorGetDetectionParams(_ptr, parameters);
+            CvInvoke.CheckError();
+            return parameters;
+        }
+
+        /// <summary>
+        /// Set the detection parameters.
+        /// </summary>
+        /// <param name="parameters">The detection parameters</param>
+        public void SetDetectionParams(DetectorParametersMCC parameters)
+        {
+            MccInvoke.cveCCheckerDetectorSetDetectionParams(_ptr, parameters);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Use the neural network for the detection. This has no effect if the detector was created without one.
+        /// </summary>
+        public bool UseDnnModel
+        {
+            get
+            {
+                bool result = MccInvoke.cveCCheckerDetectorGetUseDnnModel(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+            set
+            {
+                MccInvoke.cveCCheckerDetectorSetUseDnnModel(_ptr, value);
+                CvInvoke.CheckError();
             }
         }
 
@@ -150,11 +231,51 @@ namespace Emgu.CV.Mcc
             int thickness);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveCCheckerDetectorGetBestColorChecker(IntPtr detector);
+        internal static extern IntPtr cveCCheckerDetectorGetBestColorChecker(IntPtr detector, ref IntPtr sharedPtr);
         
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveCCheckerDetectorRelease(ref IntPtr sharedPtr);
 
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern IntPtr cveCCheckerDetectorCreateWithNet(
+            IntPtr net,
+            ref IntPtr algorithm,
+            ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveCCheckerDetectorGetColorCheckerCount(
+            IntPtr detector);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern IntPtr cveCCheckerDetectorGetColorChecker(
+            IntPtr detector,
+            int index,
+            ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerDetectorGetRefColors(
+            IntPtr detector,
+            IntPtr colors);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerDetectorGetDetectionParams(
+            IntPtr detector,
+            IntPtr parameters);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerDetectorSetDetectionParams(
+            IntPtr detector,
+            IntPtr parameters);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        internal static extern bool cveCCheckerDetectorGetUseDnnModel(
+            IntPtr detector);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCCheckerDetectorSetUseDnnModel(
+            IntPtr detector,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool useDnn);
     }
 }

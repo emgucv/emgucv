@@ -18,6 +18,10 @@ namespace Emgu.CV
     /// </summary>
     public partial class QRCodeEncoder : SharedPtrObject
     {
+        private readonly int _version;
+        private readonly CorrectionLevel _correctionLevel;
+        private readonly int _structureNumber;
+
         /// <summary>
         /// Specifies the encoding mode for the QR Code encoder.
         /// </summary>
@@ -140,12 +144,32 @@ namespace Emgu.CV
             QRCodeEncoder.EncodeMode mode = EncodeMode.Auto,
             int structureNumber = 1)
         {
+            _version = version;
+            _correctionLevel = correctionLevel;
+            _structureNumber = structureNumber;
             _ptr = ObjdetectInvoke.cveQRCodeEncoderCreate(
                 ref _sharedPtr,
                 version,
                 correctionLevel,
                 mode,
                 structureNumber);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Split a text over several QR codes, using the structured append mode. The number of QR codes is the structure number that was given to the constructor.
+        /// </summary>
+        /// <param name="encodedInfo">The text to encode</param>
+        /// <param name="qrcodes">The output QR codes</param>
+        public void EncodeStructuredAppend(String encodedInfo, VectorOfMat qrcodes)
+        {
+            //The native encoder keeps the parity of the previous text, so a second call would return wrong codes. Use a new one.
+            using (QRCodeEncoder encoder = new QRCodeEncoder(_version, _correctionLevel, EncodeMode.StructuredAppend, _structureNumber))
+            using (CvString csEncodedInfo = new CvString(encodedInfo))
+            using (OutputArray oaQrcodes = qrcodes.GetOutputArray())
+            {
+                ObjdetectInvoke.cveQRCodeEncoderEncodeStructuredAppend(encoder, csEncodedInfo, oaQrcodes);
+            }
             CvInvoke.CheckError();
         }
 
@@ -195,6 +219,11 @@ namespace Emgu.CV
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveQRCodeEncoderEncode(IntPtr encoder, IntPtr encodedInfo, IntPtr qrcode);
 
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveQRCodeEncoderEncodeStructuredAppend(
+            IntPtr encoder,
+            IntPtr encodedInfo,
+            IntPtr qrcodes);
     }
 
 }

@@ -12,6 +12,7 @@
 //#include "cvapi_compat.h"
 
 #include "objdetect_c.h"
+#include "../dnn/dnn_c.h"
 
 #ifdef HAVE_OPENCV_OBJDETECT
 #include "opencv2/objdetect/mcc_checker_detector.hpp"
@@ -36,7 +37,7 @@ CVAPI(void) cveCCheckerSetBox(cv::mcc::CChecker* checker, std::vector< cv::Point
 CVAPI(void) cveCCheckerGetCenter(cv::mcc::CChecker* checker, cv::Point2f* center);
 CVAPI(void) cveCCheckerSetCenter(cv::mcc::CChecker* checker, cv::Point2f* center);
 CVAPI(void) cveCCheckerRelease(cv::Ptr<cv::mcc::CChecker>** sharedPtr);
-CVAPI(void) cveCCheckerGetChartsRGB(cv::mcc::CChecker* checker, cv::_OutputArray* chartsRgb);
+CVAPI(void) cveCCheckerGetChartsRGB(cv::mcc::CChecker* checker, cv::_OutputArray* chartsRgb, bool getStats);
 CVAPI(void) cveCCheckerSetChartsRGB(cv::mcc::CChecker* checker, cv::Mat* chartsRgb);
 
 /*
@@ -66,12 +67,55 @@ CVAPI(void) cveCCheckerDetectorDraw(
 	cv::Scalar* color, 
 	int thickness);
 
-CVAPI(cv::mcc::CChecker*) cveCCheckerDetectorGetBestColorChecker(cv::mcc::CCheckerDetector* detector);
+CVAPI(cv::mcc::CChecker*) cveCCheckerDetectorGetBestColorChecker(cv::mcc::CCheckerDetector* detector, cv::Ptr<cv::mcc::CChecker>** sharedPtr);
 
 CVAPI(void) cveCCheckerDetectorRelease(cv::Ptr<cv::mcc::CCheckerDetector>** sharedPtr);
 
 CVAPI(cv::mcc::DetectorParametersMCC*) cveDetectorParametersMCCCreate();
 CVAPI(void) cveDetectorParametersMCCRelease(cv::mcc::DetectorParametersMCC** parameters);
 
+CVAPI(void) cveCCheckerGetColorCharts(
+	cv::mcc::CChecker* checker,
+	std::vector< cv::Point2f >* charts);
+
+CVAPI(void) cveCCheckerGetChartsYCbCr(
+	cv::mcc::CChecker* checker,
+	cv::_OutputArray* chartsYCbCr);
+
+CVAPI(void) cveCCheckerSetChartsYCbCr(
+	cv::mcc::CChecker* checker,
+	cv::Mat* chartsYCbCr);
+
+CVAPI(cv::mcc::CCheckerDetector*) cveCCheckerDetectorCreateWithNet(
+	cv::dnn::Net* net,
+	cv::Algorithm** algorithm,
+	cv::Ptr<cv::mcc::CCheckerDetector>** sharedPtr);
+
+CVAPI(int) cveCCheckerDetectorGetColorCheckerCount(
+	cv::mcc::CCheckerDetector* detector);
+
+CVAPI(cv::mcc::CChecker*) cveCCheckerDetectorGetColorChecker(
+	cv::mcc::CCheckerDetector* detector,
+	int index,
+	cv::Ptr<cv::mcc::CChecker>** sharedPtr);
+
+CVAPI(void) cveCCheckerDetectorGetRefColors(
+	cv::mcc::CCheckerDetector* detector,
+	cv::_OutputArray* colors);
+
+CVAPI(void) cveCCheckerDetectorGetDetectionParams(
+	cv::mcc::CCheckerDetector* detector,
+	cv::mcc::DetectorParametersMCC* parameters);
+
+CVAPI(void) cveCCheckerDetectorSetDetectionParams(
+	cv::mcc::CCheckerDetector* detector,
+	cv::mcc::DetectorParametersMCC* parameters);
+
+CVAPI(bool) cveCCheckerDetectorGetUseDnnModel(
+	cv::mcc::CCheckerDetector* detector);
+
+CVAPI(void) cveCCheckerDetectorSetUseDnnModel(
+	cv::mcc::CCheckerDetector* detector,
+	bool useDnn);
 
 #endif
