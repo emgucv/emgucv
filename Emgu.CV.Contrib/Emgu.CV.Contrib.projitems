@@ -35,6 +35,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)XStereo\*.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SurfaceMatching\*.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)DnnSuperres\*.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)DnnObjdetect\*.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)IntensityTransform\*.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Rapid\*.cs" />
     <!-- <Compile Include="$(MSBuildThisFileDirectory)Mcc\*.cs" /> -->

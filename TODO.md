@@ -31,7 +31,6 @@ Found by comparing names, so check each one before starting.
       arithmetic functions
 - [ ] **Contrib:** most of `fuzzy`, the `text` OCR decoders, the rest of `ximgproc` (`findEllipses`,
       `ContourFitting`, `FastHoughTransform`, selective search strategies), more `ml` accessors
-- [ ] **C# wrapper for `dnn_objdetect`.** `cveInferBbox*` exists in the native library but nothing calls it.
 
 ## Cleanup
 

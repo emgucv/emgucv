@@ -353,5 +353,56 @@ namespace Emgu.CV.Test
                 Assert.Throws<CvException>(() => model.Classify(image, out id, out confidence));
             }
         }
+
+        [Test]
+        public void TestInferBbox()
+        {
+            const int grid = 23, anchors = 9, classes = 20;
+            int cell = 11 * grid + 11; //The cell in the middle
+            float[] scores = new float[grid * grid * anchors * classes];
+            float[] confidence = new float[grid * grid * anchors];
+            Action<int, int, float> add = (anchor, classId, score) =>
+            {
+                confidence[anchor] = 1.0f;
+                scores[anchor * classes + classId] = score;
+            };
+            add(cell * anchors + 1, 14, 0.9f); //A person
+            add((cell + 1) * anchors + 1, 14, 0.85f); //Nearly the same box, so it is removed
+            add(cell * anchors + 4, 7, 0.95f); //A cat in the same place
+            add(0, 2, 0.5f); //Below the threshold
+
+            using (Mat deltaBbox = new Mat(new int[] { grid, grid, anchors * 4 }, DepthType.Cv32F, 1))
+            using (Mat classScores = new Mat(grid * grid * anchors, classes, DepthType.Cv32F, 1))
+            using (Mat confScores = new Mat(new int[] { grid, grid, anchors }, DepthType.Cv32F, 1))
+            {
+                deltaBbox.SetTo(new MCvScalar(0));
+                classScores.SetTo(scores);
+                confScores.SetTo(confidence);
+                using (Emgu.CV.DnnObjdetect.InferBbox infer = new Emgu.CV.DnnObjdetect.InferBbox(deltaBbox, classScores, confScores))
+                {
+                    //The second call must not repeat the detections of the first one
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Emgu.CV.DnnObjdetect.InferBboxDetection[] found = infer.Filter(0.8);
+                        EmguAssert.AreEqual(2, found.Length);
+                        EmguAssert.AreEqual("cat", found[0].Label);
+                        EmguAssert.AreEqual(7, found[0].ClassId);
+                        EmguAssert.AreEqual(new Rectangle(191, 185, 34, 46), found[0].Region);
+                        EmguAssert.AreEqual("person", found[1].Label);
+                        EmguAssert.AreEqual(0.9f, found[1].Score);
+                        EmguAssert.AreEqual(new Rectangle(176, 149, 64, 118), found[1].Region);
+                    }
+                    EmguAssert.AreEqual(3, infer.Filter(0.4).Length);
+                    EmguAssert.AreEqual(0, infer.Filter(0.99).Length);
+                }
+
+                using (Mat empty = new Mat())
+                {
+                    Assert.Throws<CvException>(() => new Emgu.CV.DnnObjdetect.InferBbox(confScores, classScores, confScores));
+                    Assert.Throws<CvException>(() => new Emgu.CV.DnnObjdetect.InferBbox(deltaBbox, empty, confScores));
+                    Assert.Throws<CvException>(() => new Emgu.CV.DnnObjdetect.InferBbox(deltaBbox, classScores, empty));
+                }
+            }
+        }
     }
 }

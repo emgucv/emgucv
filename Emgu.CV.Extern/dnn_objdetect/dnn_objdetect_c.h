@@ -32,7 +32,7 @@ namespace cv
 #endif
 
 CVAPI(cv::dnn_objdetect::InferBbox*) cveInferBboxCreate(cv::Mat* deltaBbox, cv::Mat* classScores, cv::Mat* confScores);
-CVAPI(void) cveInferBboxFilter(cv::dnn_objdetect::InferBbox* inferBbox, double thresh);
+CVAPI(void) cveInferBboxFilter(cv::dnn_objdetect::InferBbox* inferBbox, double thresh, std::vector<cv::Rect>* boxes, std::vector<int>* classIds, std::vector<cv::String>* labels, std::vector<float>* scores);
 CVAPI(void) cveInferBboxRelease(cv::dnn_objdetect::InferBbox** inferBbox);
 
 #endif
