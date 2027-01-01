@@ -43,4 +43,21 @@ CVAPI(void) cveSelectROIs(
 	std::vector< cv::Rect >* boundingBoxes,
 	bool showCrosshair,
 	bool fromCenter);
+
+// The callbacks must not throw: an exception can not pass through the native window code.
+typedef void (*CvMouseEventCallback)(int event, int x, int y, int flags, void* userData);
+typedef void (*CvTrackbarChangeCallback)(int pos, void* userData);
+
+CVAPI(void) cveMoveWindow(cv::String* winname, int x, int y);
+CVAPI(void) cveResizeWindow(cv::String* winname, int width, int height);
+CVAPI(void) cveGetWindowImageRect(cv::String* winname, cv::Rect* rect);
+CVAPI(int) cveWaitKeyEx(int delay);
+CVAPI(void) cveCurrentUIFramework(cv::String* framework);
+CVAPI(void) cveSetMouseCallback(cv::String* winname, CvMouseEventCallback onMouse, void* userData);
+CVAPI(int) cveGetMouseWheelDelta(int flags);
+CVAPI(bool) cveCreateTrackbar(cv::String* trackbarName, cv::String* winname, int count, CvTrackbarChangeCallback onChange, void* userData);
+CVAPI(int) cveGetTrackbarPos(cv::String* trackbarName, cv::String* winname);
+CVAPI(void) cveSetTrackbarPos(cv::String* trackbarName, cv::String* winname, int pos);
+CVAPI(void) cveSetTrackbarMax(cv::String* trackbarName, cv::String* winname, int maxVal);
+CVAPI(void) cveSetTrackbarMin(cv::String* trackbarName, cv::String* winname, int minVal);
 #endif

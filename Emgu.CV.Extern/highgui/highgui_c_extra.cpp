@@ -156,3 +156,159 @@ void cveSelectROIs(
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
+
+void cveMoveWindow(cv::String* winname, int x, int y)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::moveWindow(*winname, x, y);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveResizeWindow(cv::String* winname, int width, int height)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::resizeWindow(*winname, width, height);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGetWindowImageRect(cv::String* winname, cv::Rect* rect)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		*rect = cv::getWindowImageRect(*winname);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveWaitKeyEx(int delay)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		return cv::waitKeyEx(delay);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(-1)
+}
+
+void cveCurrentUIFramework(cv::String* framework)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		*framework = cv::currentUIFramework();
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveSetMouseCallback(cv::String* winname, CvMouseEventCallback onMouse, void* userData)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::setMouseCallback(*winname, onMouse, userData);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveGetMouseWheelDelta(int flags)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		return cv::getMouseWheelDelta(flags);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+bool cveCreateTrackbar(cv::String* trackbarName, cv::String* winname, int count, CvTrackbarChangeCallback onChange, void* userData)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		return cv::createTrackbar(*trackbarName, *winname, 0, count, onChange, userData) != 0;
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
+int cveGetTrackbarPos(cv::String* trackbarName, cv::String* winname)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		return cv::getTrackbarPos(*trackbarName, *winname);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(-1)
+}
+
+void cveSetTrackbarPos(cv::String* trackbarName, cv::String* winname, int pos)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::setTrackbarPos(*trackbarName, *winname, pos);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveSetTrackbarMax(cv::String* trackbarName, cv::String* winname, int maxVal)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::setTrackbarMax(*trackbarName, *winname, maxVal);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveSetTrackbarMin(cv::String* trackbarName, cv::String* winname, int minVal)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_HIGHGUI
+		cv::setTrackbarMin(*trackbarName, *winname, minVal);
+#else
+		throw_no_highgui();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
