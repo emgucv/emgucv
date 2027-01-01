@@ -22,6 +22,7 @@ typedef void (CV_CDECL *MatDeallocateCallback)(void* freeDataActionPtr);
 CVAPI(cv::Mat*) cveMatCreate();
 //CVAPI(cv::MatAllocator*) cveMatUseCustomAllocator(cv::Mat* mat, MatAllocateCallback allocator, MatDeallocateCallback deallocator, void* allocateDataActionPtr, void* freeDataActionPtr);
 CVAPI(void) cveMatCreateData(cv::Mat* mat, int row, int cols, int type);
+CVAPI(void) cveMatCreateMultiDimData(cv::Mat* mat, int ndims, const int* sizes, int depth, int channels);
 CVAPI(cv::Mat*) cveMatCreateWithData(int rows, int cols, int type, void* data, size_t step);
 CVAPI(cv::Mat*) cveMatCreateMultiDimWithData(int ndims, const int* sizes, int type, void* data, size_t* steps);
 CVAPI(cv::Mat*) cveMatCreateFromRect(cv::Mat* mat, cv::Rect* roi);

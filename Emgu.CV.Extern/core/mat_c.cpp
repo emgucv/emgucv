@@ -113,6 +113,19 @@ void cveMatCreateData(cv::Mat* mat, int row, int cols, int type)
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveMatCreateMultiDimData(cv::Mat* mat, int ndims, const int* sizes, int depth, int channels)
+{
+	try
+	{
+		CV_Assert(ndims > 0);
+		CV_Assert(channels > 0 && channels <= CV_CN_MAX);
+		for (int i = 0; i < ndims; i++)
+			CV_Assert(sizes[i] >= 0);
+		mat->create(ndims, sizes, CV_MAKETYPE(depth, channels));
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
 cv::Mat* cveMatCreateWithData(int rows, int cols, int type, void* data, size_t step)
 {
 	try

@@ -527,6 +527,51 @@ namespace Emgu.CV.Test
         }
 
         [Test]
+        public void TestCreateMultiDim()
+        {
+            short[] values = new short[2 * 3 * 4 * 2];
+            for (int i = 0; i < values.Length; i++)
+                values[i] = (short)i;
+
+            //The last argument must be the number of channels, not a pointer to the data
+            using (Mat m = new Mat(new int[] { 2, 3, 4 }, DepthType.Cv16S, 2))
+            {
+                EmguAssert.AreEqual("2,3,4", String.Join(",", m.SizeOfDimension), "Wrong shape");
+                EmguAssert.AreEqual(DepthType.Cv16S, m.Depth, "Wrong type");
+                EmguAssert.AreEqual(2, m.NumberOfChannels, "Wrong number of channels");
+                m.SetTo(values);
+                EmguAssert.AreEqual(String.Join(",", values), GetValues<short>(m), "Wrong values");
+
+                IntPtr data = m.DataPointer;
+                m.Create(new int[] { 2, 3, 4 }, DepthType.Cv16S, 2);
+                EmguAssert.AreEqual(data, m.DataPointer, "The same size and type should not allocate new memory");
+
+                m.Create(new int[] { 5, 1, 2, 3 }, DepthType.Cv8U, 1);
+                EmguAssert.AreEqual("5,1,2,3", String.Join(",", m.SizeOfDimension), "Wrong shape after Create");
+                EmguAssert.AreEqual(DepthType.Cv8U, m.Depth, "Wrong type after Create");
+                EmguAssert.AreEqual(1, m.NumberOfChannels, "Wrong number of channels after Create");
+
+                Assert.Throws<CvException>(() => m.Create(new int[] { 2, -3, 4 }, DepthType.Cv8U, 1));
+                Assert.Throws<CvException>(() => m.Create(new int[0], DepthType.Cv8U, 1));
+                Assert.Throws<CvException>(() => m.Create(new int[100], DepthType.Cv8U, 1));
+                Assert.Throws<CvException>(() => m.Create(new int[] { 2, 3, 4 }, DepthType.Cv8U, 0));
+                Assert.Throws<CvException>(() => new Mat(new int[] { 2, 3, 4 }, DepthType.Cv8U, 100000));
+            }
+
+            //The constructor for existing data must still be chosen for a pointer
+            GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+            try
+            {
+                using (Mat m = new Mat(new int[] { 2, 3, 8 }, DepthType.Cv16S, handle.AddrOfPinnedObject()))
+                    EmguAssert.AreEqual(handle.AddrOfPinnedObject(), m.DataPointer, "The existing data should be used");
+            }
+            finally
+            {
+                handle.Free();
+            }
+        }
+
+        [Test]
         public void TestTransposeND()
         {
             short[] values = new short[2 * 3 * 4];

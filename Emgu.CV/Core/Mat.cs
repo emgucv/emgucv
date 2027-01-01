@@ -420,6 +420,18 @@ namespace Emgu.CV
         }
 
         /// <summary>
+        /// Create a Mat with any number of dimensions, and allocate its memory. The values are not initialized.
+        /// </summary>
+        /// <param name="sizes">The size of each dimension</param>
+        /// <param name="type">Mat element type</param>
+        /// <param name="channels">Number of channels</param>
+        public Mat(int[] sizes, CvEnum.DepthType type, int channels)
+           : this()
+        {
+            Create(sizes, type, channels);
+        }
+
+        /// <summary>
         /// Create multi-dimension mat using existing data.
         /// </summary>
         /// <param name="sizes">The sizes of each dimension</param>
@@ -550,6 +562,18 @@ namespace Emgu.CV
         public void Create(int rows, int cols, CvEnum.DepthType type, int channels)
         {
             MatInvoke.cveMatCreateData(_ptr, rows, cols, CvInvoke.MakeType(type, channels));
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Allocates new array data with any number of dimensions if needed.
+        /// </summary>
+        /// <param name="sizes">The new size of each dimension</param>
+        /// <param name="type">New matrix element depth type.</param>
+        /// <param name="channels">New matrix number of channels</param>
+        public void Create(int[] sizes, CvEnum.DepthType type, int channels)
+        {
+            MatInvoke.cveMatCreateMultiDimData(_ptr, sizes.Length, sizes, type, channels);
             CvInvoke.CheckError();
         }
 
@@ -1825,6 +1849,9 @@ namespace Emgu.CV
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveMatCreateData(IntPtr mat, int row, int cols, int type);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveMatCreateMultiDimData(IntPtr mat, int ndims, int[] sizes, CvEnum.DepthType depth, int channels);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern IntPtr cveMatCreateWithData(int rows, int cols, int type, IntPtr data, IntPtr step);
