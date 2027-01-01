@@ -16,7 +16,7 @@ namespace Emgu.CV.XImgproc
     /// <summary>
     /// Class implementing EdgeBoxes algorithm from C. Lawrence Zitnick and Piotr Dollár. Edge boxes: Locating object proposals from edges. In ECCV, 2014.
     /// </summary>
-    public class EdgeBoxes : SharedPtrObject, IAlgorithm
+    public partial class EdgeBoxes : SharedPtrObject, IAlgorithm
     {
         private IntPtr _algorithm;
 
@@ -80,14 +80,16 @@ namespace Emgu.CV.XImgproc
         /// </summary>
         /// <param name="edgeMap">edge image.</param>
         /// <param name="orientationMap">orientation map.</param>
+        /// <param name="scores">The optional output scores of the boxes, one floating point value for each</param>
         /// <returns>Proposal boxes.</returns>
-        public Rectangle[] GetBoundingBoxes(IInputArray edgeMap, IInputArray orientationMap)
+        public Rectangle[] GetBoundingBoxes(IInputArray edgeMap, IInputArray orientationMap, IOutputArray scores = null)
         {
             using (InputArray iaEdgeMap = edgeMap.GetInputArray())
             using (InputArray iaOrientationMap = orientationMap.GetInputArray())
+            using (OutputArray oaScores = scores == null ? OutputArray.GetEmpty() : scores.GetOutputArray())
             using (VectorOfRect vr = new VectorOfRect())
             {
-                XImgprocInvoke.cveEdgeBoxesGetBoundingBoxes(_ptr, iaEdgeMap, iaOrientationMap, vr);
+                XImgprocInvoke.cveEdgeBoxesGetBoundingBoxes(_ptr, iaEdgeMap, iaOrientationMap, vr, oaScores);
                 CvInvoke.CheckError();
                 return vr.ToArray();
             }
@@ -130,7 +132,8 @@ namespace Emgu.CV.XImgproc
             IntPtr edgeBoxes, 
             IntPtr edgeMap, 
             IntPtr orientationMap, 
-            IntPtr boxes);
+            IntPtr boxes,
+            IntPtr scores);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveEdgeBoxesRelease(ref IntPtr sharedPtr);

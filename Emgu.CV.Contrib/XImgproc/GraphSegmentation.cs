@@ -17,7 +17,7 @@ namespace Emgu.CV.XImgproc
     /// <summary>
     /// Graph Based Segmentation Algorithm. The class implements the algorithm described in Pedro F Felzenszwalb and Daniel P Huttenlocher. Efficient graph-based image segmentation. volume 59, pages 167 - 181. Springer, 2004.
     /// </summary>
-    public class GraphSegmentation : UnmanagedObject
+    public partial class GraphSegmentation : UnmanagedObject
     {
         private IntPtr _sharedPtr;
         /// <summary>
@@ -43,6 +43,14 @@ namespace Emgu.CV.XImgproc
             using (OutputArray oaDst = dst.GetOutputArray())
                 XImgprocInvoke.cveGraphSegmentationProcessImage(_ptr, iaSrc, oaDst);
             CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// The pointer to the shared pointer of the segmentation
+        /// </summary>
+        internal IntPtr SharedPtr
+        {
+            get { return _sharedPtr; }
         }
 
         /// <summary>

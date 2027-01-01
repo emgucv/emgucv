@@ -2428,6 +2428,179 @@ ENDIF()
 	""
 	${HAVE_opencv_structured_light})
 
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/contour_fitting"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/ContourFitting.g.cs"
+    "cv::ximgproc::ContourFitting"
+    "ContourFitting"
+    "CtrSize;FDSize"
+    "int;int"
+    "prop;prop"
+    "CtrSize;FDSize"
+    "int;int"
+    "The number of points that each contour is resampled to;
+    The number of Fourier descriptors to use. At most CtrSize / 2 - 1."
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "ContourFitting"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/graph_segmentation"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/GraphSegmentation.g.cs"
+    "cv::ximgproc::segmentation::GraphSegmentation"
+    "GraphSegmentation"
+    "Sigma;K;MinSize"
+    "double;float;int"
+    "prop;prop;prop"
+    "Sigma;K;MinSize"
+    "double;float;int"
+    "The sigma of the Gaussian filter that smooths the image;
+    The K parameter of the algorithm. A larger value gives larger regions.;
+    The minimum size of a region, in pixels"
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "GraphSegmentation"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/disparity_wls_filter"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/DisparityWLSFilter.g.cs"
+    "cv::ximgproc::DisparityWLSFilter"
+    "DisparityWLSFilter"
+    "Lambda;SigmaColor;LRCthresh;DepthDiscontinuityRadius"
+    "double;double;int;int"
+    "prop;prop;prop;prop"
+    "Lambda;SigmaColor;LRCthresh;DepthDiscontinuityRadius"
+    "double;double;int;int"
+    "The amount of regularization. With a larger value, the edges of the result follow the edges of the image more. A typical value is 8000.;
+    How sensitive the filter is to edges in the image. Typical values are from 0.8 to 2.0.;
+    The largest difference between the left and the right disparity of a pixel for it to be used. The unit is 1/16 pixel. Only used with confidence.;
+    The size of the area around a depth discontinuity that has a low confidence. Only used with confidence."
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "DisparityWLSFilter"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/edge_boxes"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/EdgeBoxes.g.cs"
+    "cv::ximgproc::EdgeBoxes"
+    "EdgeBoxes"
+    "Alpha;Beta;Eta;MinScore;MaxBoxes;EdgeMinMag;EdgeMergeThr;ClusterMinMag;MaxAspectRatio;MinBoxArea;Gamma;Kappa"
+    "float;float;float;float;int;float;float;float;float;float;float;float"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "Alpha;Beta;Eta;MinScore;MaxBoxes;EdgeMinMag;EdgeMergeThr;ClusterMinMag;MaxAspectRatio;MinBoxArea;Gamma;Kappa"
+    "float;float;float;float;int;float;float;float;float;float;float;float"
+    "The step size of the sliding window search;
+    The overlap threshold of the non maximum suppression;
+    The adaptation rate of the overlap threshold;
+    The minimum score of the boxes to find;
+    The maximum number of boxes to find;
+    The minimum magnitude of an edge. A larger value is faster but less accurate.;
+    The threshold to merge edges. A larger value is faster but less accurate.;
+    The minimum magnitude of a cluster. A larger value is faster but less accurate.;
+    The maximum aspect ratio of the boxes;
+    The minimum area of the boxes;
+    The affinity sensitivity;
+    The scale sensitivity"
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "EdgeBoxes"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/adaptive_manifold_filter"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/AdaptiveManifoldFilter.g.cs"
+    "cv::ximgproc::AdaptiveManifoldFilter"
+    "AdaptiveManifoldFilter"
+    "SigmaS;SigmaR;TreeHeight;PCAIterations;AdjustOutliers;UseRNG"
+    "double;double;int;int;bool;bool"
+    "prop;prop;prop;prop;prop;prop"
+    "SigmaS;SigmaR;TreeHeight;PCAIterations;AdjustOutliers;UseRNG"
+    "double;double;int;int;bool;bool"
+    "The spatial standard deviation;
+    The color space standard deviation. It must be greater than 0 and at most 1.;
+    The height of the manifold tree. -1 means that it is computed from the sigmas.;
+    The number of iterations to compute the eigenvector;
+    If true, adjust the outliers with the original pixel values;
+    If true, start the computation of the eigenvector from random numbers"
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "AdaptiveManifoldFilter"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/edge_aware_interpolator"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/EdgeAwareInterpolator.g.cs"
+    "cv::ximgproc::EdgeAwareInterpolator"
+    "EdgeAwareInterpolator"
+    "K;Sigma;Lambda;UsePostProcessing;FGSLambda;FGSSigma"
+    "int;float;float;bool;float;float"
+    "prop;prop;prop;prop;prop;prop"
+    "K;Sigma;Lambda;UsePostProcessing;FGSLambda;FGSSigma"
+    "int;float;float;bool;float;float"
+    "The number of the nearest matches to use for each pixel, at least 3. If there are fewer matches, all of them are used.;
+    How fast the weight of a match decreases with the distance;
+    How much an edge in the image increases the distance, from 0 to 1000;
+    If true, apply the fast global smoother filter to the result;
+    The lambda of the fast global smoother filter;
+    The sigma of the fast global smoother filter"
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "EdgeAwareInterpolator"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ximgproc/ric_interpolator"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/XImgproc/RICInterpolator.g.cs"
+    "cv::ximgproc::RICInterpolator"
+    "RICInterpolator"
+    "K;SuperpixelSize;SuperpixelNNCnt;SuperpixelRuler;SuperpixelMode;Alpha;ModelIter;RefineModels;MaxFlow;UseVariationalRefinement;UseGlobalSmootherFilter;FGSLambda;FGSSigma"
+    "int;int;int;float;int;float;int;bool;float;bool;bool;float;float"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "K;SuperpixelSize;SuperpixelNNCnt;SuperpixelRuler;SuperpixelMode;Alpha;ModelIter;RefineModels;MaxFlow;UseVariationalRefinement;UseGlobalSmootherFilter;FGSLambda;FGSSigma"
+    "int;int;int;float;int;float;int;bool;float;bool;bool;float;float"
+    "The number of the nearest matches to keep for each match, at least 2. If SuperpixelNNCnt is larger, that value is used.;
+    The size of the superpixels, at least 2;
+    The number of the nearest matches to use for each superpixel. If there are fewer matches, all of them are used.;
+    How much the superpixels prefer a compact shape;
+    The superpixel algorithm. 100 is SLIC, 101 is SLICO and 102 is MSLIC.;
+    How fast the weight of a match decreases with the distance;
+    The number of iterations to find the models;
+    If true, refine the models with a least squares fit;
+    The largest flow. If a model gives more, a translation is used instead.;
+    If true, apply the variational refinement to the result. This needs both images.;
+    If true, apply the fast global smoother filter to the result;
+    The lambda of the fast global smoother filter;
+    The sigma of the fast global smoother filter"
+    "Emgu.CV.XImgproc"
+    "XImgprocInvoke"
+    "RICInterpolator"
+    ""
+    "#include \"ximgproc_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ximgproc})
+
 ############################### ximgproc code gen END ##############################
 
 ############################### sureface matching code gen START ##############################

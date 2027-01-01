@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Text;
 using System.Runtime.InteropServices;
 using Emgu.CV.CvEnum;
@@ -17,7 +18,7 @@ namespace Emgu.CV.XImgproc
     /// <summary>
     /// Disparity map filter based on Weighted Least Squares filter (in form of Fast Global Smoother that is a lot faster than traditional Weighted Least Squares filter implementations) and optional use of left-right-consistency-based confidence to refine the results in half-occlusions and uniform areas.
     /// </summary>
-    public class DisparityWLSFilter : SharedPtrObject, IAlgorithm, IDisparityFilter
+    public partial class DisparityWLSFilter : SharedPtrObject, IAlgorithm, IDisparityFilter
     {
         private IntPtr _algorithm;
         private IntPtr _disparityFilterPtr;
@@ -64,6 +65,31 @@ namespace Emgu.CV.XImgproc
                 ref _algorithm,
                 ref _sharedPtr);
             CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Get the confidence of the last filtered disparity map. It is empty if the filter does not use a confidence.
+        /// </summary>
+        /// <param name="confidenceMap">The confidence of each pixel, a floating point value from 0 to 255</param>
+        public void GetConfidenceMap(IOutputArray confidenceMap)
+        {
+            using (OutputArray oaConfidenceMap = confidenceMap.GetOutputArray())
+                XImgprocInvoke.cveDisparityWLSFilterGetConfidenceMap(_ptr, oaConfidenceMap);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// The area that the last call of Filter used
+        /// </summary>
+        public Rectangle ROI
+        {
+            get
+            {
+                Rectangle roi = new Rectangle();
+                XImgprocInvoke.cveDisparityWLSFilterGetROI(_ptr, ref roi);
+                CvInvoke.CheckError();
+                return roi;
+            }
         }
 
         /// <summary>
@@ -135,5 +161,11 @@ namespace Emgu.CV.XImgproc
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveDisparityWLSFilterRelease(ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDisparityWLSFilterGetConfidenceMap(IntPtr filter, IntPtr confidenceMap);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDisparityWLSFilterGetROI(IntPtr filter, ref Rectangle roi);
     }
 }

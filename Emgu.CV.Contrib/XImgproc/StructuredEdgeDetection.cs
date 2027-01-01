@@ -108,6 +108,22 @@ namespace Emgu.CV.XImgproc
         }
 
         /// <summary>
+        /// Compute the features of an image, for a structured edge detection
+        /// </summary>
+        /// <param name="src">The image. Floating point values from 0 to 1 with 3 channels.</param>
+        /// <param name="features">The features. Floating point values with <paramref name="outNum"/> channels.</param>
+        /// <param name="gnrmRad">The radius of the gradient normalization</param>
+        /// <param name="gsmthRad">The radius of the gradient smoothing</param>
+        /// <param name="shrink">The features are smaller than the image by this factor</param>
+        /// <param name="outNum">The number of channels of the result. At most 2 * gradNum + 5.</param>
+        /// <param name="gradNum">The number of gradient orientations</param>
+        public void GetFeatures(Mat src, Mat features, int gnrmRad, int gsmthRad, int shrink, int outNum, int gradNum)
+        {
+            XImgprocInvoke.cveRFFeatureGetterGetFeatures(_ptr, src, features, gnrmRad, gsmthRad, shrink, outNum, gradNum);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Release the unmanaged memory associated with this RFFeatureGetter.
         /// </summary>
         protected override void DisposeObject()
@@ -154,5 +170,8 @@ namespace Emgu.CV.XImgproc
             float m, 
             [MarshalAs(CvInvoke.BoolMarshalType)]
             bool isParallel);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveRFFeatureGetterGetFeatures(IntPtr getter, IntPtr src, IntPtr features, int gnrmRad, int gsmthRad, int shrink, int outNum, int gradNum);
     }
 }

@@ -173,17 +173,18 @@ namespace Emgu.CV.XImgproc
         /// <param name="radius">radius of Guided Filter.</param>
         /// <param name="eps">regularization term of Guided Filter. eps^2 is similar to the sigma in the color space into bilateralFilter.</param>
         /// <param name="dDepth">optional depth of the output image.</param>
+        /// <param name="scale">The size of the images that the filter uses internally, as a part of the original size. Less than 1 is faster but less accurate.</param>
         public static void GuidedFilter(IInputArray guide, IInputArray src, IOutputArray dst, int radius, double eps,
-           CvEnum.DepthType dDepth = DepthType.Default)
+           CvEnum.DepthType dDepth = DepthType.Default, double scale = 1.0)
         {
             using (InputArray iaGuide = guide.GetInputArray())
             using (InputArray iaSrc = src.GetInputArray())
             using (OutputArray oaDst = dst.GetOutputArray())
-                cveGuidedFilter(iaGuide, iaSrc, oaDst, radius, eps, dDepth);
+                cveGuidedFilter(iaGuide, iaSrc, oaDst, radius, eps, dDepth, scale);
             CvInvoke.CheckError();
         }
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        private static extern void cveGuidedFilter(IntPtr guide, IntPtr src, IntPtr dst, int radius, double eps, DepthType dDepth);
+        private static extern void cveGuidedFilter(IntPtr guide, IntPtr src, IntPtr dst, int radius, double eps, DepthType dDepth, double scale);
 
         /// <summary>
         /// Simple one-line Domain Transform filter call. 
@@ -209,26 +210,42 @@ namespace Emgu.CV.XImgproc
         private static extern void cveDtFilter(IntPtr guide, IntPtr src, IntPtr dst, double sigmaSpatial, double sigmaColor, DtFilterType mode, int numIters);
 
         /// <summary>
-        /// Niblack threshold
+        /// Apply a local threshold with the threshold type Binary
         /// </summary>
-        /// <param name="src">The source image</param>
-        /// <param name="dst">The output result</param>
-        /// <param name="type">Value that defines which local binarization algorithm should be used.</param>
-        /// <param name="blockSize">Block size</param>
-        /// <param name="delta">delta</param>
-        /// <param name="maxValue">Maximum value to use with CV_THRESH_BINARY and CV_THRESH_BINARY_INV thresholding types</param>
+        /// <param name="src">The source image, 8-bit with one channel</param>
+        /// <param name="dst">The result</param>
+        /// <param name="maxValue">The value of the foreground pixels, for the threshold types Binary and BinaryInv</param>
+        /// <param name="type">The method that computes the threshold</param>
+        /// <param name="blockSize">The size of the neighborhood of a pixel, an odd number greater than 1</param>
+        /// <param name="delta">The parameter of the method. For Niblack, the standard deviation is multiplied by it and added to the mean.</param>
         public static void NiBlackThreshold(IInputArray src, IOutputArray dst, double maxValue, LocalBinarizationMethods type, int blockSize,
            double delta)
         {
+            NiBlackThreshold(src, dst, maxValue, ThresholdType.Binary, blockSize, delta, type);
+        }
+
+        /// <summary>
+        /// Apply a local threshold
+        /// </summary>
+        /// <param name="src">The source image, 8-bit with one channel</param>
+        /// <param name="dst">The result</param>
+        /// <param name="maxValue">The value of the foreground pixels, for the threshold types Binary and BinaryInv</param>
+        /// <param name="type">The threshold type</param>
+        /// <param name="blockSize">The size of the neighborhood of a pixel, an odd number greater than 1</param>
+        /// <param name="k">The parameter of the method. For Niblack, the standard deviation is multiplied by it and added to the mean.</param>
+        /// <param name="binarizationMethod">The method that computes the threshold</param>
+        /// <param name="r">The dynamic range of the standard deviation. Only used by the Sauvola method.</param>
+        public static void NiBlackThreshold(IInputArray src, IOutputArray dst, double maxValue, ThresholdType type, int blockSize,
+           double k, LocalBinarizationMethods binarizationMethod = LocalBinarizationMethods.Niblack, double r = 128)
+        {
             using (InputArray iaSrc = src.GetInputArray())
             using (OutputArray oaDst = dst.GetOutputArray())
-            {
-                cveNiBlackThreshold(iaSrc, oaDst, maxValue, type, blockSize, delta);
-            }
+                cveNiBlackThreshold(iaSrc, oaDst, maxValue, type, blockSize, k, binarizationMethod, r);
             CvInvoke.CheckError();
         }
+
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        private static extern void cveNiBlackThreshold(IntPtr src, IntPtr dst, double maxValue, LocalBinarizationMethods type, int blockSize, double delta);
+        private static extern void cveNiBlackThreshold(IntPtr src, IntPtr dst, double maxValue, ThresholdType type, int blockSize, double k, LocalBinarizationMethods binarizationMethod, double r);
 
         /// <summary>
         /// Computes the estimated covariance matrix of an image using the sliding window forumlation.

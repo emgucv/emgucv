@@ -104,6 +104,53 @@ namespace Emgu.CV.XImgproc
         }
 
         /// <summary>
+        /// Remove all the images
+        /// </summary>
+        public void ClearImages()
+        {
+            XImgprocInvoke.cveSelectiveSearchSegmentationClearImages(_ptr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Add a graph segmentation. Each of them gives start regions for each image. It can be disposed after this call.
+        /// </summary>
+        /// <param name="graphSegmentation">The graph segmentation</param>
+        public void AddGraphSegmentation(GraphSegmentation graphSegmentation)
+        {
+            XImgprocInvoke.cveSelectiveSearchSegmentationAddGraphSegmentation(_ptr, graphSegmentation.SharedPtr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Remove all the graph segmentations
+        /// </summary>
+        public void ClearGraphSegmentations()
+        {
+            XImgprocInvoke.cveSelectiveSearchSegmentationClearGraphSegmentations(_ptr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Add a strategy to merge regions. It can be disposed after this call.
+        /// </summary>
+        /// <param name="strategy">The strategy</param>
+        public void AddStrategy(SelectiveSearchSegmentationStrategy strategy)
+        {
+            XImgprocInvoke.cveSelectiveSearchSegmentationAddStrategy(_ptr, strategy.SharedPtr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Remove all the strategies
+        /// </summary>
+        public void ClearStrategies()
+        {
+            XImgprocInvoke.cveSelectiveSearchSegmentationClearStrategies(_ptr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Release the unmanaged memory associated with this object.
         /// </summary>
         protected override void DisposeObject()
@@ -135,5 +182,20 @@ namespace Emgu.CV.XImgproc
         internal static extern void cveSelectiveSearchSegmentationProcess(IntPtr segmentation, IntPtr rects);
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveSelectiveSearchSegmentationRelease(ref IntPtr segmentation, ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSelectiveSearchSegmentationClearImages(IntPtr segmentation);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSelectiveSearchSegmentationAddGraphSegmentation(IntPtr segmentation, IntPtr graphSegmentation);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSelectiveSearchSegmentationClearGraphSegmentations(IntPtr segmentation);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSelectiveSearchSegmentationAddStrategy(IntPtr segmentation, IntPtr strategy);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSelectiveSearchSegmentationClearStrategies(IntPtr segmentation);
     }
 }

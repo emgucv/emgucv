@@ -32,9 +32,17 @@ namespace cv {
 		class EdgeBoxes {};
 		class EdgeDrawing {};
 		class ScanSegment {};
+		class ContourFitting {};
+		class GuidedFilter {};
+		class AdaptiveManifoldFilter {};
+		class FastBilateralSolverFilter {};
+		class FastGlobalSmootherFilter {};
+		class EdgeAwareInterpolator {};
+		class RICInterpolator {};
 		namespace  segmentation {
 			class GraphSegmentation {};
 				class SelectiveSearchSegmentation {};
+				class SelectiveSearchSegmentationStrategy {};
 		}
 	}
 class StereoMatcher {};
@@ -43,7 +51,7 @@ class StereoMatcher {};
 
 CVAPI(void) cveDtFilter(cv::_InputArray* guide, cv::_InputArray* src, cv::_OutputArray* dst, double sigmaSpatial, double sigmaColor, int mode, int numIters);
 
-CVAPI(void) cveGuidedFilter(cv::_InputArray* guide, cv::_InputArray* src, cv::_OutputArray* dst, int radius, double eps, int dDepth);
+CVAPI(void) cveGuidedFilter(cv::_InputArray* guide, cv::_InputArray* src, cv::_OutputArray* dst, int radius, double eps, int dDepth, double scale);
 
 CVAPI(void) cveAmFilter(cv::_InputArray* joint, cv::_InputArray* src, cv::_OutputArray* dst, double sigmaS, double sigmaR, bool adjustOutliers);
 
@@ -57,7 +65,7 @@ CVAPI(void) cveFastGlobalSmootherFilter(cv::_InputArray* guide, cv::_InputArray*
 
 CVAPI(void) cveL0Smooth(cv::_InputArray* src, cv::_OutputArray* dst, double lambda, double kappa);
 
-CVAPI(void) cveNiBlackThreshold(cv::_InputArray* src, cv::_OutputArray* dst, double maxValue, int type, int blockSize, double delta);
+CVAPI(void) cveNiBlackThreshold(cv::_InputArray* src, cv::_OutputArray* dst, double maxValue, int type, int blockSize, double k, int binarizationMethod, double r);
 
 CVAPI(void) cveCovarianceEstimation(cv::_InputArray* src, cv::_OutputArray* dst, int windowRows, int windowCols);
 
@@ -181,7 +189,7 @@ CVAPI(cv::ximgproc::EdgeBoxes*) cveEdgeBoxesCreate(
 	float kappa,
 	cv::Algorithm** algorithm,
 	cv::Ptr<cv::ximgproc::EdgeBoxes>** sharedPtr);
-CVAPI(void) cveEdgeBoxesGetBoundingBoxes(cv::ximgproc::EdgeBoxes* edgeBoxes, cv::_InputArray* edgeMap, cv::_InputArray* orientationMap, std::vector<cv::Rect>* boxes);
+CVAPI(void) cveEdgeBoxesGetBoundingBoxes(cv::ximgproc::EdgeBoxes* edgeBoxes, cv::_InputArray* edgeMap, cv::_InputArray* orientationMap, std::vector<cv::Rect>* boxes, cv::_OutputArray* scores);
 CVAPI(void) cveEdgeBoxesRelease(cv::Ptr<cv::ximgproc::EdgeBoxes>** sharedPtr);
 
 
@@ -216,4 +224,73 @@ CVAPI(void) cveRadonTransform(
 	double endAngle,
 	bool crop,
 	bool norm);
+
+CVAPI(void) cveFindEllipses(cv::_InputArray* image, cv::_OutputArray* ellipses, float scoreThreshold, float reliabilityThreshold, float centerDistanceThreshold);
+CVAPI(void) cveFastHoughTransform(cv::_InputArray* src, cv::_OutputArray* dst, int dstMatDepth, int angleRange, int op, int makeSkew);
+CVAPI(void) cveHoughPoint2Line(cv::Point* houghPoint, cv::Size* srcSize, int angleRange, int makeSkew, int rules, cv::Point* p1, cv::Point* p2);
+CVAPI(void) cveContourSampling(cv::_InputArray* src, cv::_OutputArray* dst, int nbElt);
+CVAPI(void) cveFourierDescriptor(cv::_InputArray* src, cv::_OutputArray* dst, int nbElt, int nbFD);
+CVAPI(void) cveTransformFD(cv::_InputArray* src, cv::_InputArray* t, cv::_OutputArray* dst, bool fdContour);
+CVAPI(cv::ximgproc::ContourFitting*) cveContourFittingCreate(int ctr, int fd, cv::Ptr<cv::ximgproc::ContourFitting>** sharedPtr);
+CVAPI(double) cveContourFittingEstimateTransformation(cv::ximgproc::ContourFitting* contourFitting, cv::_InputArray* src, cv::_InputArray* dst, cv::_OutputArray* alphaPhiST, bool fdContour);
+CVAPI(void) cveContourFittingRelease(cv::Ptr<cv::ximgproc::ContourFitting>** sharedPtr);
+CVAPI(void) cveCreateQuaternionImage(cv::_InputArray* img, cv::_OutputArray* qimg);
+CVAPI(void) cveQconj(cv::_InputArray* qimg, cv::_OutputArray* qcimg);
+CVAPI(void) cveQunitary(cv::_InputArray* qimg, cv::_OutputArray* qnimg);
+CVAPI(void) cveQmultiply(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArray* dst);
+CVAPI(void) cveQdft(cv::_InputArray* img, cv::_OutputArray* qimg, int flags, bool sideLeft);
+CVAPI(void) cveColorMatchTemplate(cv::_InputArray* img, cv::_InputArray* templ, cv::_OutputArray* result);
+CVAPI(void) cveXimgprocEdgePreservingFilter(cv::_InputArray* src, cv::_OutputArray* dst, int d, double threshold);
+CVAPI(void) cvePeiLinNormalization(cv::_InputArray* image, cv::_OutputArray* t);
+CVAPI(void) cveFastBilateralSolverFilter(cv::_InputArray* guide, cv::_InputArray* src, cv::_InputArray* confidence, cv::_OutputArray* dst, double sigmaSpatial, double sigmaLuma, double sigmaChroma, double lambda, int numIter, double maxTol);
+CVAPI(cv::ximgproc::FastBilateralSolverFilter*) cveFastBilateralSolverFilterCreate(cv::_InputArray* guide, double sigmaSpatial, double sigmaLuma, double sigmaChroma, double lambda, int numIter, double maxTol, cv::Ptr<cv::ximgproc::FastBilateralSolverFilter>** sharedPtr);
+CVAPI(void) cveFastBilateralSolverFilterFilter(cv::ximgproc::FastBilateralSolverFilter* filter, cv::_InputArray* src, cv::_InputArray* confidence, cv::_OutputArray* dst);
+CVAPI(void) cveFastBilateralSolverFilterRelease(cv::Ptr<cv::ximgproc::FastBilateralSolverFilter>** sharedPtr);
+CVAPI(cv::ximgproc::FastGlobalSmootherFilter*) cveFastGlobalSmootherFilterCreate(cv::_InputArray* guide, double lambda, double sigmaColor, double lambdaAttenuation, int numIter, cv::Ptr<cv::ximgproc::FastGlobalSmootherFilter>** sharedPtr);
+CVAPI(void) cveFastGlobalSmootherFilterFilter(cv::ximgproc::FastGlobalSmootherFilter* filter, cv::_InputArray* src, cv::_OutputArray* dst);
+CVAPI(void) cveFastGlobalSmootherFilterRelease(cv::Ptr<cv::ximgproc::FastGlobalSmootherFilter>** sharedPtr);
+CVAPI(cv::ximgproc::GuidedFilter*) cveGuidedFilterCreate(cv::_InputArray* guide, int radius, double eps, double scale, cv::Ptr<cv::ximgproc::GuidedFilter>** sharedPtr);
+CVAPI(void) cveGuidedFilterFilter(cv::ximgproc::GuidedFilter* filter, cv::_InputArray* src, cv::_OutputArray* dst, int dDepth);
+CVAPI(void) cveGuidedFilterRelease(cv::Ptr<cv::ximgproc::GuidedFilter>** sharedPtr);
+CVAPI(cv::ximgproc::AdaptiveManifoldFilter*) cveAdaptiveManifoldFilterCreate(double sigmaS, double sigmaR, bool adjustOutliers, cv::Ptr<cv::ximgproc::AdaptiveManifoldFilter>** sharedPtr);
+CVAPI(void) cveAdaptiveManifoldFilterFilter(cv::ximgproc::AdaptiveManifoldFilter* filter, cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* joint);
+CVAPI(void) cveAdaptiveManifoldFilterCollectGarbage(cv::ximgproc::AdaptiveManifoldFilter* filter);
+CVAPI(void) cveAdaptiveManifoldFilterRelease(cv::Ptr<cv::ximgproc::AdaptiveManifoldFilter>** sharedPtr);
+CVAPI(cv::ximgproc::EdgeAwareInterpolator*) cveEdgeAwareInterpolatorCreate(cv::Ptr<cv::ximgproc::EdgeAwareInterpolator>** sharedPtr);
+CVAPI(void) cveEdgeAwareInterpolatorSetCostMap(cv::ximgproc::EdgeAwareInterpolator* interpolator, cv::_InputArray* costMap);
+CVAPI(void) cveEdgeAwareInterpolatorInterpolate(cv::ximgproc::EdgeAwareInterpolator* interpolator, cv::_InputArray* fromImage, cv::_InputArray* fromPoints, cv::_InputArray* toPoints, cv::_OutputArray* denseFlow);
+CVAPI(void) cveEdgeAwareInterpolatorRelease(cv::Ptr<cv::ximgproc::EdgeAwareInterpolator>** sharedPtr);
+CVAPI(cv::ximgproc::RICInterpolator*) cveRICInterpolatorCreate(cv::Ptr<cv::ximgproc::RICInterpolator>** sharedPtr);
+CVAPI(void) cveRICInterpolatorSetCostMap(cv::ximgproc::RICInterpolator* interpolator, cv::_InputArray* costMap);
+CVAPI(void) cveRICInterpolatorInterpolate(cv::ximgproc::RICInterpolator* interpolator, cv::_InputArray* fromImage, cv::_InputArray* fromPoints, cv::_InputArray* toImage, cv::_InputArray* toPoints, cv::_OutputArray* denseFlow);
+CVAPI(void) cveRICInterpolatorRelease(cv::Ptr<cv::ximgproc::RICInterpolator>** sharedPtr);
+CVAPI(void) cveSelectiveSearchSegmentationClearImages(cv::ximgproc::segmentation::SelectiveSearchSegmentation* segmentation);
+CVAPI(void) cveSelectiveSearchSegmentationAddGraphSegmentation(cv::ximgproc::segmentation::SelectiveSearchSegmentation* segmentation, cv::Ptr<cv::ximgproc::segmentation::GraphSegmentation>* graphSegmentation);
+CVAPI(void) cveSelectiveSearchSegmentationClearGraphSegmentations(cv::ximgproc::segmentation::SelectiveSearchSegmentation* segmentation);
+CVAPI(void) cveSelectiveSearchSegmentationAddStrategy(cv::ximgproc::segmentation::SelectiveSearchSegmentation* segmentation, cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy>* strategy);
+CVAPI(void) cveSelectiveSearchSegmentationClearStrategies(cv::ximgproc::segmentation::SelectiveSearchSegmentation* segmentation);
+CVAPI(cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy*) cveSelectiveSearchSegmentationStrategyCreate(int type, cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy>** sharedPtr);
+CVAPI(void) cveSelectiveSearchSegmentationStrategyMultipleAddStrategy(cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy* multiple, cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy>* strategy, float weight);
+CVAPI(void) cveSelectiveSearchSegmentationStrategyMultipleClearStrategies(cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy* multiple);
+CVAPI(void) cveSelectiveSearchSegmentationStrategyRelease(cv::Ptr<cv::ximgproc::segmentation::SelectiveSearchSegmentationStrategy>** sharedPtr);
+CVAPI(void) cveEdgeDrawingGetParams(cv::ximgproc::EdgeDrawing* edgeDrawing, int* intParams, double* doubleParams);
+CVAPI(void) cveEdgeDrawingSetParams(cv::ximgproc::EdgeDrawing* edgeDrawing, int* intParams, double* doubleParams);
+CVAPI(void) cveEdgeDrawingGetSegments(cv::ximgproc::EdgeDrawing* edgeDrawing, std::vector<std::vector<cv::Point> >* segments);
+CVAPI(void) cveEdgeDrawingGetSegmentIndicesOfLines(cv::ximgproc::EdgeDrawing* edgeDrawing, std::vector<int>* indices);
+CVAPI(void) cveDisparityWLSFilterGetConfidenceMap(cv::ximgproc::DisparityWLSFilter* filter, cv::_OutputArray* confidenceMap);
+CVAPI(void) cveDisparityWLSFilterGetROI(cv::ximgproc::DisparityWLSFilter* filter, cv::Rect* roi);
+CVAPI(bool) cveReadGT(cv::String* srcPath, cv::_OutputArray* dst);
+CVAPI(double) cveComputeMSE(cv::_InputArray* gt, cv::_InputArray* src, cv::Rect* roi);
+CVAPI(double) cveComputeBadPixelPercent(cv::_InputArray* gt, cv::_InputArray* src, cv::Rect* roi, int thresh);
+CVAPI(void) cveGetDisparityVis(cv::_InputArray* src, cv::_OutputArray* dst, double scale);
+CVAPI(void) cveRFFeatureGetterGetFeatures(cv::ximgproc::RFFeatureGetter* getter, cv::Mat* src, cv::Mat* features, int gnrmRad, int gsmthRad, int shrink, int outNum, int gradNum);
+CVAPI(void) cveRlThreshold(cv::_InputArray* src, cv::_OutputArray* rlDest, double thresh, int type);
+CVAPI(void) cveRlDilate(cv::_InputArray* rlSrc, cv::_OutputArray* rlDest, cv::_InputArray* rlKernel, cv::Point* anchor);
+CVAPI(void) cveRlErode(cv::_InputArray* rlSrc, cv::_OutputArray* rlDest, cv::_InputArray* rlKernel, bool boundaryOn, cv::Point* anchor);
+CVAPI(void) cveRlMorphologyEx(cv::_InputArray* rlSrc, cv::_OutputArray* rlDest, int op, cv::_InputArray* rlKernel, bool boundaryOnForErosion, cv::Point* anchor);
+CVAPI(void) cveRlGetStructuringElement(int shape, cv::Size* ksize, cv::_OutputArray* rlDest);
+CVAPI(void) cveRlPaint(cv::_InputOutputArray* image, cv::_InputArray* rlSrc, cv::Scalar* value);
+CVAPI(bool) cveRlIsRLMorphologyPossible(cv::_InputArray* rlStructuringElement);
+CVAPI(void) cveRlCreateRLEImage(cv::Point3i* runs, int runCount, cv::_OutputArray* rlDest, cv::Size* size);
+
 #endif
