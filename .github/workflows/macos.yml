@@ -38,7 +38,7 @@ jobs:
         echo "IOS_TFM=net11.0-ios$V" >> "$GITHUB_ENV"
         echo "CATALYST_TFM=net11.0-maccatalyst$V" >> "$GITHUB_ENV"
     - name: Setup JDK 17
-      uses: actions/setup-java@v5
+      uses: actions/setup-java@v6
       with:
         distribution: 'temurin'
         java-version: '17'

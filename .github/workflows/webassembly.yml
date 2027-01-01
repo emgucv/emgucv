@@ -57,9 +57,11 @@ jobs:
         # SPA fallback so a direct link/refresh doesn't 404.
         cp publish-demo/wwwroot/index.html publish-demo/wwwroot/404.html
       working-directory: ${{ github.workspace }}
-    - uses: actions/upload-pages-artifact@v3
+    - uses: actions/upload-pages-artifact@v5
       with:
         path: ${{ github.workspace }}/publish-demo/wwwroot
+        # Since v4 the action leaves out dotfiles unless asked; keep .nojekyll.
+        include-hidden-files: true
 
   deploy-demo:
     needs: build
@@ -82,4 +84,4 @@ jobs:
     steps:
     - name: Deploy Blazor WebAssembly demo to GitHub Pages
       id: deployment
-      uses: actions/deploy-pages@v4
+      uses: actions/deploy-pages@v5
