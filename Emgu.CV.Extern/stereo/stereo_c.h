@@ -19,6 +19,7 @@ static inline CV_NORETURN void throw_no_stereo() { CV_Error(cv::Error::StsBadFun
 
 namespace cv {
 	class StereoSGBM {};
+	class StereoBM {};
 	class StereoMatcher {};
 }
 
@@ -36,7 +37,8 @@ CVAPI(cv::StereoSGBM*) cveStereoSGBMCreate(
 CVAPI(void) cveStereoSGBMRelease(cv::Ptr<cv::StereoSGBM>** sharedPtr);
 
 //StereoBM
-CVAPI(cv::StereoMatcher*) cveStereoBMCreate(int mode, int numberOfDisparities, cv::Ptr<cv::StereoMatcher>** sharedPtr);
+CVAPI(cv::StereoBM*) cveStereoBMCreate(int numberOfDisparities, int blockSize, cv::StereoMatcher** stereoMatcher, cv::Ptr<cv::StereoBM>** sharedPtr);
+CVAPI(void) cveStereoBMRelease(cv::Ptr<cv::StereoBM>** sharedPtr);
 
 //StereoMatcher
 CVAPI(void) cveStereoMatcherCompute(cv::StereoMatcher* disparitySolver, cv::_InputArray* left, cv::_InputArray* right, cv::_OutputArray* disparity);
@@ -53,5 +55,9 @@ CVAPI(void) cveStereoRectify(
 	cv::_OutputArray* q, int flags,
 	double alpha, cv::Size* newImageSize,
 	cv::Rect* validPixROI1, cv::Rect* validPixROI2);
+
+CVAPI(void) cveGetValidDisparityROI(cv::Rect* roi1, cv::Rect* roi2, int minDisparity, int numberOfDisparities, int blockSize, cv::Rect* result);
+
+CVAPI(void) cveValidateDisparity(cv::_InputOutputArray* disparity, cv::_InputArray* cost, int minDisparity, int numberOfDisparities, int disp12MaxDiff);
 
 #endif

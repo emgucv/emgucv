@@ -1968,6 +1968,74 @@ ENDIF()
 	${HAVE_opencv_dnn})
 ############################### dnn code gen END ##############################
 
+############################### stereo code gen START ##############################
+IF (NOT HAVE_opencv_stereo)
+  SET(HAVE_opencv_stereo FALSE)
+ENDIF()
+
+  CREATE_OCV_CLASS_PROPERTY(
+    "stereo/StereoBM"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Stereo/StereoBM.g.cs"
+    "cv::StereoBM"
+    "StereoBM"
+    "MinDisparity;NumDisparities;BlockSize;SpeckleWindowSize;SpeckleRange;Disp12MaxDiff;PreFilterType;PreFilterSize;PreFilterCap;TextureThreshold;UniquenessRatio;ROI1;ROI2"
+    "int;int;int;int;int;int;int;int;int;int;int;cv::Rect;cv::Rect"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;struct;struct"
+    "MinDisparity;NumDisparities;BlockSize;SpeckleWindowSize;SpeckleRange;Disp12MaxDiff;PreFilterType;PreFilterSize;PreFilterCap;TextureThreshold;UniquenessRatio;Roi1;Roi2"
+    "int;int;int;int;int;int;StereoBM.PreFilter;int;int;int;int;System.Drawing.Rectangle;System.Drawing.Rectangle"
+    "The smallest disparity to search for, in pixels. It can be negative.;
+    The number of disparities to search for, in pixels. It must be positive and divisible by 16.;
+    The size of the blocks to compare. It must be odd, from 5 to 255, and smaller than the image.;
+    The largest size, in pixels, of a small region of the disparity map to remove as noise. Use 0 to keep all regions.;
+    The largest disparity change between neighboring pixels of the same region, in units of 1/16 pixel;
+    The largest difference, in pixels, allowed between the disparities from left to right and from right to left. Pixels above it are marked as invalid. A negative value disables the check.;
+    The filter to apply to the images first;
+    The window size of the NormalizedResponse filter. It must be odd, from 5 to 255.;
+    The filtered pixel values are limited to this value, from 1 to 63;
+    Pixels in an area with less texture than this are marked as invalid;
+    How much better the best match must be than the second best one, in percent. Other pixels are marked as invalid.;
+    The valid area of the left image, from StereoRectify. Pixels without a match in both areas are marked as invalid. An empty rectangle means the whole image.;
+    The valid area of the right image, from StereoRectify. Pixels without a match in both areas are marked as invalid. An empty rectangle means the whole image."
+    "Emgu.CV"
+    "CvInvoke"
+    "StereoBM"
+    ""
+    "#include \"stereo_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_stereo})
+
+  CREATE_OCV_CLASS_PROPERTY(
+    "stereo/StereoSGBM"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Stereo/StereoSGBM.g.cs"
+    "cv::StereoSGBM"
+    "StereoSGBM"
+    "MinDisparity;NumDisparities;BlockSize;SpeckleWindowSize;SpeckleRange;Disp12MaxDiff;PreFilterCap;UniquenessRatio;P1;P2;Mode"
+    "int;int;int;int;int;int;int;int;int;int;int"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "MinDisparity;NumDisparities;BlockSize;SpeckleWindowSize;SpeckleRange;Disp12MaxDiff;PreFilterCap;UniquenessRatio;P1;P2;MatchingMode"
+    "int;int;int;int;int;int;int;int;int;int;StereoSGBM.Mode"
+    "The smallest disparity to search for, in pixels. It can be negative.;
+    The number of disparities to search for, in pixels. It must be positive and divisible by 16.;
+    The size of the blocks to compare. It must be odd. Normally from 3 to 11.;
+    The largest size, in pixels, of a small region of the disparity map to remove as noise. Use 0 to keep all regions.;
+    The largest disparity change between neighboring pixels of the same region, in pixels. Normally 1 or 2.;
+    The largest difference, in pixels, allowed between the disparities from left to right and from right to left. Pixels above it are marked as invalid. OpenCV uses 1 if the value is 0 or less.;
+    The image derivatives are limited to the range from -PreFilterCap to PreFilterCap;
+    How much better the best match must be than the second best one, in percent. Other pixels are marked as invalid. Normally from 5 to 15.;
+    The penalty for a disparity change of 1 between neighboring pixels;
+    The penalty for a larger disparity change between neighboring pixels. It must be greater than P1. A larger value gives a smoother disparity map.;
+    The mode of the algorithm"
+    "Emgu.CV"
+    "CvInvoke"
+    "StereoSGBM"
+    ""
+    "#include \"stereo_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_stereo})
+############################### stereo code gen END ##############################
+
 ############################### xstereo code gen START ##############################
 IF (NOT HAVE_opencv_xstereo)
   SET(HAVE_opencv_xstereo FALSE)

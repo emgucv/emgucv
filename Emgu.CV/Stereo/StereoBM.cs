@@ -13,8 +13,25 @@ namespace Emgu.CV
    /// <summary>
    /// Class for computing stereo correspondence using the block matching algorithm, introduced and contributed to OpenCV by K. Konolige.
    /// </summary>
-   public class StereoBM : SharedPtrObject, IStereoMatcher
+   public partial class StereoBM : SharedPtrObject, IStereoMatcher
    {
+      /// <summary>
+      /// The filter that is applied to the images before they are compared
+      /// </summary>
+      public enum PreFilter
+      {
+         /// <summary>
+         /// Normalize the brightness
+         /// </summary>
+         NormalizedResponse = 0,
+         /// <summary>
+         /// Horizontal Sobel filter
+         /// </summary>
+         XSobel = 1
+      }
+
+      private IntPtr _stereoMatcherPtr;
+
       /// <summary>
       /// Create a stereoBM object
       /// </summary>
@@ -22,7 +39,7 @@ namespace Emgu.CV
       /// <param name="numberOfDisparities">the disparity search range. For each pixel algorithm will find the best disparity from 0 (default minimum disparity) to <paramref name="numberOfDisparities"/>. The search range can then be shifted by changing the minimum disparity.</param>
       public StereoBM(int numberOfDisparities = 0, int blockSize = 21)
       {
-         _ptr = CvInvoke.cveStereoBMCreate(numberOfDisparities, blockSize, ref _sharedPtr);
+         _ptr = CvInvoke.cveStereoBMCreate(numberOfDisparities, blockSize, ref _stereoMatcherPtr, ref _sharedPtr);
          CvInvoke.CheckError();
       }
 
@@ -33,8 +50,9 @@ namespace Emgu.CV
       {
           if (_sharedPtr != IntPtr.Zero)
           {
-              CvInvoke.cveStereoMatcherRelease(ref _sharedPtr);
+              CvInvoke.cveStereoBMRelease(ref _sharedPtr);
               _ptr = IntPtr.Zero;
+              _stereoMatcherPtr = IntPtr.Zero;
           }
       }
 
@@ -43,7 +61,7 @@ namespace Emgu.CV
       /// </summary>
       public IntPtr StereoMatcherPtr
       {
-         get { return _ptr; }
+         get { return _stereoMatcherPtr; }
       }
    }
 }

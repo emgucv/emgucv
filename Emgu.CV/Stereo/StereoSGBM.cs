@@ -17,7 +17,7 @@ namespace Emgu.CV
     /// We match blocks rather than individual pixels, thus the algorithm is called
     /// SGBM (Semi-global block matching)
     /// </summary>
-    public class StereoSGBM : SharedPtrObject, IStereoMatcher
+    public partial class StereoSGBM : SharedPtrObject, IStereoMatcher
     {
         /// <summary>
         /// The SGBM mode
@@ -52,7 +52,7 @@ namespace Emgu.CV
         /// <param name="blockSize">Matched block size. It must be an odd number &gt;=1 . Normally, it should be somewhere in the 3..11 range. Use 0 for default. </param>
         /// <param name="p1">The first parameter controlling the disparity smoothness. It is the penalty on the disparity change by plus or minus 1 between neighbor pixels. Reasonably good value is 8*number_of_image_channels*SADWindowSize*SADWindowSize. Use 0 for default</param>
         /// <param name="p2">The second parameter controlling the disparity smoothness. It is the penalty on the disparity change by more than 1 between neighbor pixels. The algorithm requires <paramref name="p2"/> &gt; <paramref name="p1"/>. Reasonably good value is 32*number_of_image_channels*SADWindowSize*SADWindowSize. Use 0 for default</param>
-        /// <param name="disp12MaxDiff">Maximum allowed difference (in integer pixel units) in the left-right disparity check. Set it to a non-positive value to disable the check.</param>
+        /// <param name="disp12MaxDiff">Maximum allowed difference (in integer pixel units) in the left-right disparity check. OpenCV uses 1 if the value is 0 or less.</param>
         /// <param name="preFilterCap">Truncation value for the prefiltered image pixels. The algorithm first computes x-derivative at each pixel and clips its value by [-preFilterCap, preFilterCap] interval. The result values are passed to the Birchfield-Tomasi pixel cost function.</param>
         /// <param name="uniquenessRatio">Margin in percentage by which the best (minimum) computed cost function value should “win” the second best value to consider the found match correct. Normally, a value within the 5-15 range is good enough.</param>
         /// <param name="speckleWindowSize">Maximum size of smooth disparity regions to consider their noise speckles and invalidate. Set it to 0 to disable speckle filtering. Otherwise, set it somewhere in the 50-200 range</param>

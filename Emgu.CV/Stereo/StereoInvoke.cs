@@ -37,7 +37,10 @@ namespace Emgu.CV
         internal static extern void cveStereoMatcherRelease(ref IntPtr sharedPtr);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
-        internal static extern IntPtr cveStereoBMCreate(int numberOfDisparities, int blockSize, ref IntPtr sharedPtr);
+        internal static extern IntPtr cveStereoBMCreate(int numberOfDisparities, int blockSize, ref IntPtr stereoMatcher, ref IntPtr sharedPtr);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveStereoBMRelease(ref IntPtr sharedPtr);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern IntPtr cveStereoSGBMCreate(
@@ -165,5 +168,46 @@ namespace Emgu.CV
            ref Rectangle validPixRoi1,
            ref Rectangle validPixRoi2
            );
+
+        /// <summary>
+        /// Get the area of the disparity map that can hold valid values, from the valid areas of the two rectified images
+        /// </summary>
+        /// <param name="roi1">The valid area of the left image, from StereoRectify</param>
+        /// <param name="roi2">The valid area of the right image, from StereoRectify</param>
+        /// <param name="minDisparity">The smallest disparity of the stereo matcher</param>
+        /// <param name="numberOfDisparities">The number of disparities of the stereo matcher</param>
+        /// <param name="blockSize">The block size of the stereo matcher</param>
+        /// <returns>The valid area of the disparity map, or an empty rectangle if there is none</returns>
+        public static Rectangle GetValidDisparityROI(Rectangle roi1, Rectangle roi2, int minDisparity, int numberOfDisparities, int blockSize)
+        {
+            Rectangle result = new Rectangle();
+            cveGetValidDisparityROI(ref roi1, ref roi2, minDisparity, numberOfDisparities, blockSize, ref result);
+            CvInvoke.CheckError();
+            return result;
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveGetValidDisparityROI(
+            ref Rectangle roi1, ref Rectangle roi2, int minDisparity, int numberOfDisparities, int blockSize, ref Rectangle result);
+
+        /// <summary>
+        /// Check a disparity map for pixels of the left image that match the same pixel of the right image.
+        /// Where their disparities differ too much, the one with the higher cost is set to (<paramref name="minDisparity"/> - 1) * 16, which means invalid.
+        /// </summary>
+        /// <param name="disparity">The disparity map to check and change, of type CV_16S with 4 fractional bits, as computed by StereoBM and StereoSGBM</param>
+        /// <param name="cost">The matching cost of each pixel, of type CV_16S or CV_32S and with the same size as the disparity map. A lower cost means a better match.</param>
+        /// <param name="minDisparity">The smallest disparity of the stereo matcher</param>
+        /// <param name="numberOfDisparities">The number of disparities of the stereo matcher</param>
+        /// <param name="disp12MaxDiff">The largest difference allowed, in pixels</param>
+        public static void ValidateDisparity(IInputOutputArray disparity, IInputArray cost, int minDisparity, int numberOfDisparities, int disp12MaxDiff = 1)
+        {
+            using (InputOutputArray ioaDisparity = disparity.GetInputOutputArray())
+            using (InputArray iaCost = cost.GetInputArray())
+                cveValidateDisparity(ioaDisparity, iaCost, minDisparity, numberOfDisparities, disp12MaxDiff);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveValidateDisparity(IntPtr disparity, IntPtr cost, int minDisparity, int numberOfDisparities, int disp12MaxDiff);
     }
 }

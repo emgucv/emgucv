@@ -38,19 +38,33 @@ void cveStereoSGBMRelease(cv::Ptr<cv::StereoSGBM>** sharedPtr)
 }
 
 //StereoBM
-cv::StereoMatcher* cveStereoBMCreate(int numberOfDisparities, int blockSize, cv::Ptr<cv::StereoMatcher>** sharedPtr)
+cv::StereoBM* cveStereoBMCreate(int numberOfDisparities, int blockSize, cv::StereoMatcher** stereoMatcher, cv::Ptr<cv::StereoBM>** sharedPtr)
 {
 	try
 	{
 	#ifdef HAVE_OPENCV_STEREO
-		cv::Ptr<cv::StereoMatcher> ptr = cv::StereoBM::create(numberOfDisparities, blockSize);
-		*sharedPtr = new cv::Ptr<cv::StereoMatcher>(ptr);
+		cv::Ptr<cv::StereoBM> ptr = cv::StereoBM::create(numberOfDisparities, blockSize);
+		*sharedPtr = new cv::Ptr<cv::StereoBM>(ptr);
+		*stereoMatcher = dynamic_cast<cv::StereoMatcher*>(ptr.get());
 		return ptr.get();
 	#else
 		throw_no_stereo();
 	#endif
 	}
 	CVAPI_CATCH_CV_ERRORS(0)
+}
+void cveStereoBMRelease(cv::Ptr<cv::StereoBM>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_STEREO
+		delete* sharedPtr;
+		*sharedPtr = 0;
+	#else
+		throw_no_stereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 //StereoMatcher
@@ -111,6 +125,32 @@ void cveStereoRectify(
 			*p1, *p2, *q, flags, alpha, *newImageSize, &rect1, &rect2);
 		*validPixROI1 = rect1;
 		*validPixROI2 = rect2;
+	#else
+		throw_no_stereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGetValidDisparityROI(cv::Rect* roi1, cv::Rect* roi2, int minDisparity, int numberOfDisparities, int blockSize, cv::Rect* result)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_STEREO
+		*result = cv::getValidDisparityROI(*roi1, *roi2, minDisparity, numberOfDisparities, blockSize);
+	#else
+		throw_no_stereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveValidateDisparity(cv::_InputOutputArray* disparity, cv::_InputArray* cost, int minDisparity, int numberOfDisparities, int disp12MaxDiff)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_STEREO
+		cv::validateDisparity(*disparity, *cost, minDisparity, numberOfDisparities, disp12MaxDiff);
 	#else
 		throw_no_stereo();
 	#endif

@@ -116,6 +116,182 @@ namespace Emgu.CV.Test
             }
         }
 
+        //The right image is the left one shifted by the disparity
+        private static void CreateStereoPair(Size size, int disparity, Mat left, Mat right)
+        {
+            byte[] values = new byte[size.Width * size.Height];
+            new Random(12345).NextBytes(values);
+            left.Create(size.Height, size.Width, DepthType.Cv8U, 1);
+            left.SetTo(values);
+            right.Create(size.Height, size.Width, DepthType.Cv8U, 1);
+            right.SetTo(new MCvScalar(0));
+            using (Mat source = new Mat(left, new Rectangle(disparity, 0, size.Width - disparity, size.Height)))
+            using (Mat target = new Mat(right, new Rectangle(0, 0, size.Width - disparity, size.Height)))
+                source.CopyTo(target);
+        }
+
+        private static double GetMeanDisparity(Mat disparity, Rectangle area)
+        {
+            using (Mat m = new Mat(disparity, area))
+                return CvInvoke.Mean(m).V0 / 16;
+        }
+
+        [Test]
+        public void TestStereoBMProperties()
+        {
+            using (StereoBM bm = new StereoBM(16, 15))
+            {
+                EmguAssert.AreEqual(16, bm.NumDisparities, "NumDisparities");
+                EmguAssert.AreEqual(15, bm.BlockSize, "BlockSize");
+                EmguAssert.AreEqual(Rectangle.Empty, bm.Roi1, "Roi1");
+
+                bm.MinDisparity = 3;
+                bm.NumDisparities = 48;
+                bm.BlockSize = 11;
+                bm.SpeckleWindowSize = 50;
+                bm.SpeckleRange = 32;
+                bm.Disp12MaxDiff = 2;
+                bm.PreFilterType = StereoBM.PreFilter.NormalizedResponse;
+                bm.PreFilterSize = 7;
+                bm.PreFilterCap = 21;
+                bm.TextureThreshold = 13;
+                bm.UniquenessRatio = 17;
+                bm.Roi1 = new Rectangle(1, 2, 30, 40);
+                bm.Roi2 = new Rectangle(5, 6, 70, 80);
+
+                EmguAssert.AreEqual(3, bm.MinDisparity, "MinDisparity");
+                EmguAssert.AreEqual(48, bm.NumDisparities, "NumDisparities");
+                EmguAssert.AreEqual(11, bm.BlockSize, "BlockSize");
+                EmguAssert.AreEqual(50, bm.SpeckleWindowSize, "SpeckleWindowSize");
+                EmguAssert.AreEqual(32, bm.SpeckleRange, "SpeckleRange");
+                EmguAssert.AreEqual(2, bm.Disp12MaxDiff, "Disp12MaxDiff");
+                EmguAssert.AreEqual(StereoBM.PreFilter.NormalizedResponse, bm.PreFilterType, "PreFilterType");
+                EmguAssert.AreEqual(7, bm.PreFilterSize, "PreFilterSize");
+                EmguAssert.AreEqual(21, bm.PreFilterCap, "PreFilterCap");
+                EmguAssert.AreEqual(13, bm.TextureThreshold, "TextureThreshold");
+                EmguAssert.AreEqual(17, bm.UniquenessRatio, "UniquenessRatio");
+                EmguAssert.AreEqual(new Rectangle(1, 2, 30, 40), bm.Roi1, "Roi1");
+                EmguAssert.AreEqual(new Rectangle(5, 6, 70, 80), bm.Roi2, "Roi2");
+            }
+        }
+
+        [Test]
+        public void TestStereoSGBMProperties()
+        {
+            using (StereoSGBM sgbm = new StereoSGBM(1, 32, 5, 100, 400, 2, 31, 10, 60, 3, StereoSGBM.Mode.HH))
+            {
+                EmguAssert.AreEqual(1, sgbm.MinDisparity, "MinDisparity");
+                EmguAssert.AreEqual(32, sgbm.NumDisparities, "NumDisparities");
+                EmguAssert.AreEqual(5, sgbm.BlockSize, "BlockSize");
+                EmguAssert.AreEqual(100, sgbm.P1, "P1");
+                EmguAssert.AreEqual(400, sgbm.P2, "P2");
+                EmguAssert.AreEqual(2, sgbm.Disp12MaxDiff, "Disp12MaxDiff");
+                EmguAssert.AreEqual(31, sgbm.PreFilterCap, "PreFilterCap");
+                EmguAssert.AreEqual(10, sgbm.UniquenessRatio, "UniquenessRatio");
+                EmguAssert.AreEqual(60, sgbm.SpeckleWindowSize, "SpeckleWindowSize");
+                EmguAssert.AreEqual(3, sgbm.SpeckleRange, "SpeckleRange");
+                EmguAssert.AreEqual(StereoSGBM.Mode.HH, sgbm.MatchingMode, "MatchingMode");
+
+                sgbm.P1 = 50;
+                sgbm.P2 = 200;
+                sgbm.MatchingMode = StereoSGBM.Mode.HH4;
+                EmguAssert.AreEqual(50, sgbm.P1, "P1");
+                EmguAssert.AreEqual(200, sgbm.P2, "P2");
+                EmguAssert.AreEqual(StereoSGBM.Mode.HH4, sgbm.MatchingMode, "MatchingMode");
+            }
+        }
+
+        [Test]
+        public void TestStereoPropertiesChangeResult()
+        {
+            //A disparity of 24 is outside of the range from 0 to 15, so the matchers can only find it after the range is changed
+            const int disparity = 24;
+            Rectangle center = new Rectangle(120, 50, 100, 100);
+            using (Mat left = new Mat())
+            using (Mat right = new Mat())
+            using (Mat result = new Mat())
+            using (StereoBM bm = new StereoBM(16, 15))
+            using (StereoSGBM sgbm = new StereoSGBM(0, 16, 5))
+            {
+                CreateStereoPair(new Size(320, 200), disparity, left, right);
+
+                bm.Compute(left, right, result);
+                EmguAssert.IsTrue(GetMeanDisparity(result, center) < 16, "StereoBM should not find the disparity yet");
+                bm.NumDisparities = 32;
+                bm.Compute(left, right, result);
+                EmguAssert.IsTrue(Math.Abs(GetMeanDisparity(result, center) - disparity) < 0.1, "StereoBM didn't find the disparity");
+
+                //Only the pixels that are valid in both images get a disparity
+                bm.Roi1 = new Rectangle(0, 0, 320, 90);
+                bm.Roi2 = new Rectangle(0, 0, 320, 200);
+                bm.Compute(left, right, result);
+                Rectangle valid = CvInvoke.GetValidDisparityROI(bm.Roi1, bm.Roi2, bm.MinDisparity, bm.NumDisparities, bm.BlockSize);
+                EmguAssert.AreEqual(new Rectangle(38, 7, 275, 76), valid, "Wrong valid area");
+                EmguAssert.IsTrue(Math.Abs(GetMeanDisparity(result, new Rectangle(120, 20, 100, 60)) - disparity) < 0.1, "The valid area should not change");
+                EmguAssert.AreEqual(-1.0, GetMeanDisparity(result, new Rectangle(0, valid.Bottom, 320, 200 - valid.Bottom)), "Pixels outside of the valid area should be invalid");
+
+                bm.BlockSize = 4;
+                Assert.Throws<CvException>(() => bm.Compute(left, right, result));
+
+                sgbm.Compute(left, right, result);
+                EmguAssert.IsTrue(GetMeanDisparity(result, center) < 16, "StereoSGBM should not find the disparity yet");
+                sgbm.MinDisparity = 16;
+                sgbm.Compute(left, right, result);
+                EmguAssert.IsTrue(Math.Abs(GetMeanDisparity(result, center) - disparity) < 0.1, "StereoSGBM didn't find the disparity");
+            }
+        }
+
+        [Test]
+        public void TestGetValidDisparityROI()
+        {
+            Rectangle left = new Rectangle(10, 5, 300, 190);
+            Rectangle right = new Rectangle(0, 8, 320, 180);
+            EmguAssert.AreEqual(new Rectangle(73, 18, 227, 160), CvInvoke.GetValidDisparityROI(left, right, 0, 64, 21), "Wrong valid area");
+            EmguAssert.AreEqual(Rectangle.Empty, CvInvoke.GetValidDisparityROI(left, right, 0, 320, 21), "There should be no valid area");
+        }
+
+        [Test]
+        public void TestValidateDisparity([Values(DepthType.Cv16S, DepthType.Cv32S)] DepthType costType)
+        {
+            const int width = 64;
+            short[] values = new short[width];
+            for (int i = 0; i < width; i++)
+                values[i] = -16;
+            //The pixels 30 and 33 both match pixel 28 of the right image
+            values[30] = 2 * 16;
+            values[33] = 5 * 16;
+            values[40] = 3 * 16;
+            short[] expected = (short[])values.Clone();
+            expected[33] = -16;
+
+            using (Mat disparity = new Mat(1, width, DepthType.Cv16S, 1))
+            using (Mat cost = new Mat(1, width, costType, 1))
+            using (Mat costRight = new Mat(cost, new Rectangle(32, 0, 32, 1)))
+            {
+                cost.SetTo(new MCvScalar(5));
+                costRight.SetTo(new MCvScalar(10));
+
+                short[] result = new short[width];
+                disparity.SetTo(values);
+                CvInvoke.ValidateDisparity(disparity, cost, 0, 16, 3);
+                disparity.CopyTo(result);
+                EmguAssert.AreEqual(String.Join(",", values), String.Join(",", result), "A difference of 3 is allowed");
+
+                CvInvoke.ValidateDisparity(disparity, cost, 0, 16);
+                disparity.CopyTo(result);
+                EmguAssert.AreEqual(String.Join(",", expected), String.Join(",", result), "Only the match with the higher cost should be removed");
+
+                using (Mat wrongSize = new Mat(1, 32, costType, 1))
+                using (Mat wrongType = new Mat(1, width, DepthType.Cv8U, 1))
+                {
+                    Assert.Throws<CvException>(() => CvInvoke.ValidateDisparity(disparity, wrongSize, 0, 16));
+                    Assert.Throws<CvException>(() => CvInvoke.ValidateDisparity(disparity, wrongType, 0, 16));
+                    Assert.Throws<CvException>(() => CvInvoke.ValidateDisparity(wrongType, cost, 0, 16));
+                    Assert.Throws<CvException>(() => CvInvoke.ValidateDisparity(disparity, cost, 0, 0));
+                }
+            }
+        }
+
         [Test]
         public void TestStereoSGBMCorrespondence()
         {

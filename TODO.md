@@ -30,7 +30,6 @@ Found by comparing names, so check each one before starting.
 - [ ] **HighGUI:** `moveWindow`, `resizeWindow`, `getWindowImageRect`, trackbars, `waitKeyEx`
 - [ ] **Point clouds:** `VisualOdometry`, `SACSegmentation`, `RegionGrowing3D`, `normalEstimate`,
       `findPlanes`, and the `show*` viewer functions
-- [ ] **Stereo:** `validateDisparity`, `getValidDisparityROI`, more `StereoBM` properties
 - [ ] **Object detection:** missing members of `ArucoDetector`, `CharucoBoard`, `Dictionary`,
       `BarcodeDetector`, `QRCodeDetector` and `CCheckerDetector`
 - [ ] **CUDA:** `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar arithmetic
