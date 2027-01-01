@@ -12,6 +12,44 @@ namespace Emgu.CV
     public static partial class CvInvoke
     {
         /// <summary>
+        /// Find the planes in an organized point cloud, such as one from a depth image
+        /// </summary>
+        /// <param name="points3d">The 3D point of each pixel, for example from DepthTo3d. Invalid points must be NaN.</param>
+        /// <param name="normals">The optional normal of each pixel, for example from <see cref="RgbdNormals"/></param>
+        /// <param name="mask">The 8-bit index of the plane of each pixel. 255 means that the pixel belongs to no plane.</param>
+        /// <param name="planeCoefficients">The a, b, c, d of each plane, with ax + by + cz + d = 0. It is empty if there is no plane.</param>
+        /// <param name="blockSize">The size of the blocks to start from, in pixels</param>
+        /// <param name="minSize">The smallest number of pixels of a plane</param>
+        /// <param name="threshold">The largest distance of a point from its plane, in the unit of the points</param>
+        /// <param name="sensorErrorA">The quadratic coefficient of the depth error of the sensor</param>
+        /// <param name="sensorErrorB">The linear coefficient of the depth error of the sensor</param>
+        /// <param name="sensorErrorC">The constant coefficient of the depth error of the sensor</param>
+        public static void FindPlanes(
+            IInputArray points3d,
+            IInputArray normals,
+            IOutputArray mask,
+            IOutputArray planeCoefficients,
+            int blockSize = 40,
+            int minSize = 40 * 40,
+            double threshold = 0.01,
+            double sensorErrorA = 0,
+            double sensorErrorB = 0,
+            double sensorErrorC = 0)
+        {
+            using (InputArray iaPoints3d = points3d.GetInputArray())
+            using (InputArray iaNormals = normals == null ? InputArray.GetEmpty() : normals.GetInputArray())
+            using (OutputArray oaMask = mask.GetOutputArray())
+            using (OutputArray oaPlaneCoefficients = planeCoefficients.GetOutputArray())
+            {
+                cveFindPlanes(iaPoints3d, iaNormals, oaMask, oaPlaneCoefficients, blockSize, minSize, threshold, sensorErrorA, sensorErrorB, sensorErrorC);
+                CvInvoke.CheckError();
+            }
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveFindPlanes(IntPtr points3d, IntPtr normals, IntPtr mask, IntPtr planeCoefficients, int blockSize, int minSize, double threshold, double sensorErrorA, double sensorErrorB, double sensorErrorC);
+
+        /// <summary>
         /// The function loads point cloud from the specified file and returns it. If the cloud cannot be read, throws an error. Vertex coordinates, normals and colors are returned as they are saved in the file even if these arrays have different sizes and their elements do not correspond to each other (which is typical for OBJ files for example)
         /// </summary>
         /// <param name="filename">Name of the file</param>

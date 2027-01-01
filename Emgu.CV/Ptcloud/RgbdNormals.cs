@@ -19,7 +19,7 @@ namespace Emgu.CV
     /// <summary>
     /// Object that can compute the normals in an image. It is an object as it can cache data for speed efficiency
     /// </summary>
-    public class RgbdNormals : SharedPtrObject
+    public partial class RgbdNormals : SharedPtrObject
     {
         /// <summary>
         /// Rgbd method
@@ -99,6 +99,58 @@ namespace Emgu.CV
         }
 
         /// <summary>
+        /// Set the camera matrix
+        /// </summary>
+        /// <param name="k">The 3x3 camera matrix</param>
+        public void SetK(IInputArray k)
+        {
+            using (InputArray iaK = k.GetInputArray())
+            {
+                CvInvoke.cveRgbdNormalsSetK(_ptr, iaK);
+                CvInvoke.CheckError();
+            }
+        }
+
+        /// <summary>
+        /// Get the camera matrix
+        /// </summary>
+        /// <param name="k">The 3x3 camera matrix</param>
+        public void GetK(IOutputArray k)
+        {
+            using (OutputArray oaK = k.GetOutputArray())
+            {
+                CvInvoke.cveRgbdNormalsGetK(_ptr, oaK);
+                CvInvoke.CheckError();
+            }
+        }
+
+        /// <summary>
+        /// The depth of the normals
+        /// </summary>
+        public DepthType Depth
+        {
+            get
+            {
+                DepthType result = (DepthType)CvInvoke.cveRgbdNormalsGetDepth(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// The method for the normals
+        /// </summary>
+        public Method NormalMethod
+        {
+            get
+            {
+                Method result = (Method)CvInvoke.cveRgbdNormalsGetMethod(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        /// <summary>
         /// Release the unmanaged memory associated with this object
         /// </summary>
         protected override void DisposeObject()
@@ -137,5 +189,17 @@ namespace Emgu.CV
             IntPtr rgbdNormals,
             IntPtr points,
             IntPtr normals);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveRgbdNormalsGetK(IntPtr rgbdNormals, IntPtr val);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveRgbdNormalsSetK(IntPtr rgbdNormals, IntPtr val);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveRgbdNormalsGetDepth(IntPtr rgbdNormals);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveRgbdNormalsGetMethod(IntPtr rgbdNormals);
     }
 }

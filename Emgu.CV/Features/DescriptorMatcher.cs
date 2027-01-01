@@ -22,6 +22,14 @@ namespace Emgu.CV.Features
         protected IntPtr _descriptorMatcherPtr;
 
         /// <summary>
+        /// The pointer to the native DescriptorMatcher object
+        /// </summary>
+        public IntPtr DescriptorMatcherPtr
+        {
+            get { return _descriptorMatcherPtr; }
+        }
+
+        /// <summary>
         /// Finds the k best matches for each descriptor from a query set.
         /// </summary>
         /// <param name="queryDescriptors">Query set of descriptors.</param>

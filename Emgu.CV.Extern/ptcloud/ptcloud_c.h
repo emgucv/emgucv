@@ -46,6 +46,13 @@ namespace cv {
 	};
 	class VolumeSettings {};
 	class Volume {};
+	class OdometrySettings {};
+	class Feature2D;
+	class DescriptorMatcher;
+	namespace slam {
+		class VisualOdometry {};
+		struct OdometryParams {};
+	}
 }
 #endif
 
@@ -73,7 +80,7 @@ CVAPI(cv::RgbdNormals*) cveRgbdNormalsCreate(int rows, int cols, int depth, cv::
 CVAPI(void) cveRgbdNormalsRelease(cv::Ptr<cv::RgbdNormals>** sharedPtr);
 CVAPI(void) cveRgbdNormalsApply(cv::RgbdNormals* rgbdNormals, cv::_InputArray* points, cv::_OutputArray* normals);
 
-CVAPI(cv::Octree*) cveOctreeCreate(std::vector<cv::Point3f>* pointCloud, int maxDepth, cv::Ptr<cv::Octree>** sharedPtr);
+CVAPI(cv::Octree*) cveOctreeCreate(cv::_InputArray* pointCloud, int maxDepth, double resolution, cv::_InputArray* colors, cv::Ptr<cv::Octree>** sharedPtr, int* pointCount);
 CVAPI(void) cveOctreeRelease(cv::Ptr<cv::Octree>** sharedPtr);
 
 CVAPI(void) cveLoadPointCloud(
@@ -298,5 +305,45 @@ CVAPI(void) cveTriangleRasterizeColor(
 	int shadingType,
 	int cullingMode,
 	int glCompatibleMode);
+
+CVAPI(cv::Odometry*) cveOdometryCreate2(int odometryType, cv::OdometrySettings* settings, int algoType);
+CVAPI(void) cveOdometryPrepareFrame(cv::Odometry* odometry, cv::OdometryFrame* frame);
+CVAPI(void) cveOdometryPrepareFrames(cv::Odometry* odometry, cv::OdometryFrame* srcFrame, cv::OdometryFrame* dstFrame);
+CVAPI(bool) cveOdometryComputeFrames(cv::Odometry* odometry, cv::OdometryFrame* srcFrame, cv::OdometryFrame* dstFrame, cv::_OutputArray* rt);
+CVAPI(cv::OdometrySettings*) cveOdometrySettingsCreate();
+CVAPI(void) cveOdometrySettingsRelease(cv::OdometrySettings** settings);
+CVAPI(void) cveOdometrySettingsSetCameraMatrix(cv::OdometrySettings* settings, cv::_InputArray* val);
+CVAPI(void) cveOdometrySettingsGetCameraMatrix(cv::OdometrySettings* settings, cv::_OutputArray* val);
+CVAPI(void) cveOdometrySettingsSetIterCounts(cv::OdometrySettings* settings, std::vector<int>* val);
+CVAPI(void) cveOdometrySettingsGetIterCounts(cv::OdometrySettings* settings, std::vector<int>* val);
+CVAPI(void) cveOdometrySettingsSetMinGradientMagnitudes(cv::OdometrySettings* settings, std::vector<float>* val);
+CVAPI(void) cveOdometrySettingsGetMinGradientMagnitudes(cv::OdometrySettings* settings, std::vector<float>* val);
+CVAPI(int) cveOdometrySettingsGetNormalMethod(cv::OdometrySettings* settings);
+CVAPI(void) cveOdometrySettingsSetNormalMethod(cv::OdometrySettings* settings, int val);
+CVAPI(bool) cveOctreeInsertPoint(cv::Octree* octree, cv::Point3f* point, cv::Point3f* color);
+CVAPI(bool) cveOctreeIsPointInBound(cv::Octree* octree, cv::Point3f* point);
+CVAPI(void) cveOctreeGetPointCloud(cv::Octree* octree, cv::_OutputArray* points, cv::_OutputArray* colors);
+CVAPI(int) cveOctreeRadiusNNSearch(cv::Octree* octree, cv::Point3f* query, float radius, cv::_OutputArray* points, cv::_OutputArray* colors, cv::_OutputArray* squareDists);
+CVAPI(void) cveOctreeKNNSearch(cv::Octree* octree, cv::Point3f* query, int k, cv::_OutputArray* points, cv::_OutputArray* squareDists);
+CVAPI(void) cveFindPlanes(cv::_InputArray* points3d, cv::_InputArray* normals, cv::_OutputArray* mask, cv::_OutputArray* planeCoefficients, int blockSize, int minSize, double threshold, double sensorErrorA, double sensorErrorB, double sensorErrorC);
+CVAPI(void) cveRgbdNormalsGetK(cv::RgbdNormals* rgbdNormals, cv::_OutputArray* val);
+CVAPI(void) cveRgbdNormalsSetK(cv::RgbdNormals* rgbdNormals, cv::_InputArray* val);
+CVAPI(cv::slam::OdometryParams*) cveOdometryParamsCreate();
+CVAPI(void) cveOdometryParamsRelease(cv::slam::OdometryParams** params);
+CVAPI(cv::slam::VisualOdometry*) cveVisualOdometryCreate(cv::Feature2D* detector, cv::DescriptorMatcher* matcher, cv::_InputArray* cameraMatrix, cv::_InputArray* distCoeffs, cv::slam::OdometryParams* params, cv::Ptr<cv::slam::VisualOdometry>** sharedPtr);
+CVAPI(void) cveVisualOdometryRelease(cv::Ptr<cv::slam::VisualOdometry>** sharedPtr);
+CVAPI(bool) cveVisualOdometryProcessFrame(cv::slam::VisualOdometry* odometry, cv::_InputArray* image);
+CVAPI(void) cveVisualOdometryReset(cv::slam::VisualOdometry* odometry);
+CVAPI(int) cveVisualOdometryGetState(cv::slam::VisualOdometry* odometry);
+CVAPI(int) cveVisualOdometryGetNumKeyframes(cv::slam::VisualOdometry* odometry);
+CVAPI(int) cveVisualOdometryGetNumMapPoints(cv::slam::VisualOdometry* odometry);
+CVAPI(void) cveVisualOdometryGetLastPose(cv::slam::VisualOdometry* odometry, cv::_OutputArray* pose);
+CVAPI(void) cveVisualOdometryGetTrajectory(cv::slam::VisualOdometry* odometry, std::vector<cv::Mat>* poses);
+CVAPI(void) cveVisualOdometryGetMapPoints(cv::slam::VisualOdometry* odometry, std::vector<cv::Point3f>* points);
+CVAPI(void) cveVisualOdometryGetParams(cv::slam::VisualOdometry* odometry, cv::slam::OdometryParams* params);
+CVAPI(void) cveVisualOdometrySetParams(cv::slam::VisualOdometry* odometry, cv::slam::OdometryParams* params);
+CVAPI(int) cveOctreeDeletePoint(cv::Octree* octree, cv::Point3f* point, int pointCount, cv::Point3f* placeholder);
+CVAPI(int) cveRgbdNormalsGetDepth(cv::RgbdNormals* rgbdNormals);
+CVAPI(int) cveRgbdNormalsGetMethod(cv::RgbdNormals* rgbdNormals);
 
 #endif

@@ -18,7 +18,7 @@ namespace Emgu.CV
     /// <summary>
     /// Settings for a <see cref="Volume"/>.
     /// </summary>
-    public class VolumeSettings : UnmanagedObject
+    public partial class VolumeSettings : UnmanagedObject
     {
         /// <summary>
         /// Create settings for a custom Volume type.

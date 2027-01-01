@@ -103,6 +103,7 @@
     <Compile Include="AutoTestObjDetect.cs" />
     <Compile Include="AutoTestOpticalFlow.cs" />
     <Compile Include="AutoTestPhoto.cs" />
+    <Compile Include="AutoTestPointCloud.cs" />
     <Compile Include="AutoTestPtcloud.cs" />
     <Compile Include="AutoTestRetina.cs" />
     <Compile Include="AutoTestSerialization.cs" />

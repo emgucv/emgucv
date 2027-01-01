@@ -24,8 +24,8 @@ tracked on GitHub and are not repeated here.
 
 Found by comparing names, so check each one before starting.
 
-- [ ] **Point clouds:** `VisualOdometry`, `SACSegmentation`, `RegionGrowing3D`, `normalEstimate`,
-      `findPlanes`, and the `show*` viewer functions
+- [ ] **Point cloud viewer:** the `cv::viz3d` functions (`showPoints`, `showMesh` and others). They need OpenGL,
+      and every Emgu CV build turns it off, so they would only throw an error. Decide on OpenGL first.
 - [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
       arithmetic functions
 - [ ] **Contrib:** most of `fuzzy`, the `text` OCR decoders, the rest of `ximgproc` (`findEllipses`,

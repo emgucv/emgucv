@@ -2174,6 +2174,181 @@ ENDIF()
     ${HAVE_opencv_stereo})
 ############################### stereo code gen END ##############################
 
+############################### geometry code gen START ##############################
+IF (NOT HAVE_opencv_geometry)
+  SET(HAVE_opencv_geometry FALSE)
+ENDIF()
+  CREATE_OCV_CLASS_PROPERTY(
+    "geometry/SACSegmentation"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Geometry/SACSegmentation.g.cs"
+    "cv::SACSegmentation"
+    "SACSegmentation"
+    "DistanceThreshold;MaxIterations;Confidence;NumberOfModelsExpected;RandomGeneratorState"
+    "double;int;double;int;uint64"
+    "prop;prop;prop;prop;prop"
+    "DistanceThreshold;MaxIterations;Confidence;NumberOfModelsExpected;RandomGeneratorState"
+    "double;int;double;int;UInt64"
+    "A point belongs to a model if its distance to the model is less than this;
+    The maximum number of iterations;
+    The required probability that the best model was found from points without errors. From 0 to 1.;
+    The largest number of models to find;
+    The start value of the random numbers. The same value gives the same result."
+    "Emgu.CV"
+    "CvInvoke"
+    "SACSegmentation"
+    ""
+    "#include \"geometry_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_geometry})
+  CREATE_OCV_CLASS_PROPERTY(
+    "geometry/RegionGrowing3D"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Geometry/RegionGrowing3D.g.cs"
+    "cv::RegionGrowing3D"
+    "RegionGrowing3D"
+    "MinSize;MaxSize;SmoothModeFlag;SmoothnessThreshold;CurvatureThreshold;MaxNumberOfNeighbors;NumberOfRegions;NeedSort"
+    "int;int;bool;double;double;int;int;bool"
+    "prop;prop;prop;prop;prop;prop;prop;prop"
+    "MinSize;MaxSize;SmoothModeFlag;SmoothnessThreshold;CurvatureThreshold;MaxNumberOfNeighbors;NumberOfRegions;NeedSort"
+    "int;int;bool;double;double;int;int;bool"
+    "The smallest number of points in a region. 0 means no limit.;
+    The largest number of points in a region. The search stops at a region that is larger. 0 means no limit.;
+    If true, compare the normal of each point with the one of its neighbor. Otherwise compare it with the one of the first point of the region.;
+    The largest angle between two normals, in radians. It must be less than PI / 2.;
+    Points with a larger curvature are not added to a region. Only used after SetCurvatures.;
+    The largest number of neighbors to use for each point, including the point itself. 0 means no limit.;
+    The largest number of regions to find. 0 means no limit.;
+    If true, the largest region is the first one"
+    "Emgu.CV"
+    "CvInvoke"
+    "RegionGrowing3D"
+    ""
+    "#include \"geometry_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_geometry})
+############################### geometry code gen END ##############################
+
+############################### ptcloud code gen START ##############################
+IF (NOT HAVE_opencv_ptcloud)
+  SET(HAVE_opencv_ptcloud FALSE)
+ENDIF()
+  CREATE_OCV_CLASS_PROPERTY(
+    "ptcloud/OdometrySettings"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Ptcloud/OdometrySettings.g.cs"
+    "cv::OdometrySettings"
+    "OdometrySettings"
+    "MinDepth;MaxDepth;MaxDepthDiff;MaxPointsPart;SobelSize;SobelScale;NormalWinSize;NormalDiffThreshold;AngleThreshold;MaxTranslation;MaxRotation;MinGradientMagnitude"
+    "float;float;float;float;int;double;int;float;float;float;float;float"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "MinDepth;MaxDepth;MaxDepthDiff;MaxPointsPart;SobelSize;SobelScale;NormalWinSize;NormalDiffThreshold;AngleThreshold;MaxTranslation;MaxRotation;MinGradientMagnitude"
+    "float;float;float;float;int;double;int;float;float;float;float;float"
+    "Pixels with a smaller depth are ignored, in meters;
+    Pixels with a larger depth are ignored, in meters;
+    The largest depth difference between two matching pixels, in meters;
+    The part of the pixels to use, greater than 0 and at most 1;
+    The size of the Sobel filter;
+    The scale of the Sobel filter;
+    The window size for the normals;
+    The depth difference threshold for the normals;
+    The largest angle between the normals of two matching pixels, in degrees;
+    The result is rejected if the movement is larger, in meters;
+    The result is rejected if the rotation is larger, in degrees;
+    The smallest image gradient of a pixel to use"
+    "Emgu.CV"
+    "CvInvoke"
+    "OdometrySettings"
+    ""
+    "#include \"ptcloud_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ptcloud})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ptcloud/RgbdNormals"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Ptcloud/RgbdNormals.g.cs"
+    "cv::RgbdNormals"
+    "RgbdNormals"
+    "Rows;Cols;WindowSize"
+    "int;int;int"
+    "prop;prop;prop"
+    "Rows;Cols;WindowSize"
+    "int;int;int"
+    "The number of rows of the depth image;
+    The number of columns of the depth image;
+    The window size for the normals"
+    "Emgu.CV"
+    "CvInvoke"
+    "RgbdNormals"
+    ""
+    "#include \"ptcloud_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ptcloud})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ptcloud/OdometryParams"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Ptcloud/OdometryParams.g.cs"
+    "cv::slam::OdometryParams"
+    "OdometryParams"
+    "minInitInliers;minInitParallaxDeg;minInitPoints;hfRatioThresh;minGrowthParallaxDeg;essentialRansacThresh;essentialRansacConfidence;pnpReprojThresh;pnpMinInliers;pnpRansacIters;pnpConfidence;motionModelRadius;motionModelRadiusWide;motionModelMinMatches;descProjThresh;opticalFlowMinInliers;kfMinFrames;kfMaxFrames;kfInlierRatio;kfMinInliers;kfRotThreshDeg;kfTransThresh;localMapTopK;localMapNeighborK;localMapRadius"
+    "int;double;int;double;double;double;double;double;int;int;double;double;double;int;double;int;int;int;double;int;double;double;int;int;double"
+    "element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element;element"
+    "MinInitInliers;MinInitParallaxDeg;MinInitPoints;HfRatioThresh;MinGrowthParallaxDeg;EssentialRansacThresh;EssentialRansacConfidence;PnpReprojThresh;PnpMinInliers;PnpRansacIters;PnpConfidence;MotionModelRadius;MotionModelRadiusWide;MotionModelMinMatches;DescProjThresh;OpticalFlowMinInliers;KfMinFrames;KfMaxFrames;KfInlierRatio;KfMinInliers;KfRotThreshDeg;KfTransThresh;LocalMapTopK;LocalMapNeighborK;LocalMapRadius"
+    "int;double;int;double;double;double;double;double;int;int;double;double;double;int;double;int;int;int;double;int;double;double;int;int;double"
+    "The smallest number of inliers to start;
+    The smallest median parallax to start, in degrees;
+    The smallest number of 3D points to start;
+    Above this score ratio, start with a homography instead of an essential matrix;
+    The smallest parallax for new map points, in degrees;
+    The RANSAC threshold for the essential matrix, in pixels;
+    The RANSAC confidence for the essential matrix;
+    The largest reprojection error for the camera position, in pixels;
+    The smallest number of inliers for the camera position;
+    The number of RANSAC iterations for the camera position;
+    The RANSAC confidence for the camera position;
+    The search radius around the expected position, in pixels;
+    The search radius if the first search finds too few matches, in pixels;
+    Use the wide radius below this number of matches;
+    The largest descriptor distance for a match with a map point. The default of 1 fits float descriptors with a length of 1. Binary descriptors such as ORB need a larger value, for example 50.;
+    The smallest number of inliers for optical flow;
+    The smallest number of frames between two keyframes;
+    Add a keyframe after this number of frames;
+    Add a keyframe if the ratio of inliers falls below this value;
+    Add a keyframe if the number of inliers falls below this value;
+    Add a keyframe after this rotation, in degrees;
+    Add a keyframe after this movement;
+    The number of neighbor keyframes in the local map;
+    The number of second neighbors for each of these keyframes;
+    The search radius for the points of the local map, in pixels"
+    "Emgu.CV.Slam"
+    "SlamInvoke"
+    "OdometryParams"
+    ""
+    "#include \"ptcloud_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ptcloud})
+  CREATE_OCV_CLASS_PROPERTY(
+    "ptcloud/VolumeSettings"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Ptcloud/VolumeSettings.g.cs"
+    "cv::VolumeSettings"
+    "VolumeSettings"
+    "GradientDeltaFactor;VolumeUnitHideThreshold"
+    "float;int"
+    "prop;prop"
+    "GradientDeltaFactor;VolumeUnitHideThreshold"
+    "float;int"
+    "The step for the normals of a TSDF volume, as a part of the voxel size;
+    A hash volume removes its units that were not visible for this number of frames"
+    "Emgu.CV"
+    "CvInvoke"
+    "VolumeSettings"
+    ""
+    "#include \"ptcloud_c.h\""
+    ""
+    ""
+    ${HAVE_opencv_ptcloud})
+############################### ptcloud code gen END ##############################
+
 ############################### xstereo code gen START ##############################
 IF (NOT HAVE_opencv_xstereo)
   SET(HAVE_opencv_xstereo FALSE)
