@@ -28,7 +28,7 @@ Found by comparing names, so check each one before starting.
       and every Emgu CV build turns it off, so they would only throw an error. Decide on OpenGL first.
 - [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
       arithmetic functions
-- [ ] **Contrib:** most of `fuzzy`, the `text` OCR decoders, more `ml` accessors
+- [ ] **Contrib:** the `text` OCR decoders, more `ml` accessors
 
 ## Cleanup
 
