@@ -21,6 +21,7 @@ static inline CV_NORETURN void throw_no_imgcodecs() { CV_Error(cv::Error::StsBad
 
 CVAPI(bool) cveHaveImageReader(cv::String* filename);
 CVAPI(bool) cveHaveImageWriter(cv::String* filename);
+CVAPI(int) cveImcount(cv::String* filename, int flags);
 
 CVAPI(bool) cveImwrite(cv::String* filename, cv::_InputArray* img, std::vector<int>* params);
 CVAPI(bool) cveImwritemulti(cv::String* filename, cv::_InputArray* img, std::vector<int>* params);

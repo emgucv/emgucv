@@ -31,6 +31,19 @@ bool cveHaveImageWriter(cv::String* filename)
 	CVAPI_CATCH_CV_ERRORS(false)
 }
 
+int cveImcount(cv::String* filename, int flags)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_IMGCODECS
+		return static_cast<int>(cv::imcount(*filename, flags));
+	#else
+		throw_no_imgcodecs();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
 bool cveImwrite(cv::String* filename, cv::_InputArray* img, std::vector<int>* params)
 {
 	try

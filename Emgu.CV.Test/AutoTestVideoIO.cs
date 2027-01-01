@@ -423,6 +423,17 @@ namespace Emgu.CV.Test
             Mat[] mats = CvInvoke.Imreadmulti(EmguAssert.GetFile("multipage.tif"));
         }
 
+        [TestAttribute]
+        public void TestImcount()
+        {
+            String tiff = EmguAssert.GetFile("multipage.tif");
+            int pages = CvInvoke.Imreadmulti(tiff).Length;
+            EmguAssert.IsTrue(pages > 1, "The test needs a file with more than one page");
+            EmguAssert.AreEqual(pages, CvInvoke.Imcount(tiff), "Wrong number of pages");
+            EmguAssert.AreEqual(1, CvInvoke.Imcount(EmguAssert.GetFile("pedestrian.png")), "An ordinary file has one image");
+            EmguAssert.AreEqual(0, CvInvoke.Imcount("does_not_exist.png"), "A missing file has no images");
+        }
+
 #endif
 
 #if !NETFX_CORE

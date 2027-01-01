@@ -79,6 +79,24 @@ namespace Emgu.CV
         internal static extern bool cveHaveImageWriter(IntPtr filename);
 
         /// <summary>
+        /// Returns the number of images in a file: the pages of a multi-page image (e.g. TIFF) or the frames of an animation.
+        /// </summary>
+        /// <param name="fileName">File name of the image</param>
+        /// <param name="flags">The image loading type</param>
+        /// <returns>The number of images, 1 for an ordinary image, or 0 if the file can't be read.</returns>
+        public static int Imcount(String fileName, CvEnum.ImreadModes flags = ImreadModes.ColorBgr)
+        {
+            int result;
+            using (CvString csFileName = new CvString(fileName))
+                result = cveImcount(csFileName, flags);
+            CheckError();
+            return result;
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveImcount(IntPtr filename, CvEnum.ImreadModes flags);
+
+        /// <summary>
         /// Save multiple images to a specified file (e.g. ".tiff" that support multiple images).
         /// </summary>
         /// <param name="filename">Name of the file.</param>

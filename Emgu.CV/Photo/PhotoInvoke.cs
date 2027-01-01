@@ -5,6 +5,7 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Drawing;
+using Emgu.CV.Util;
 
 namespace Emgu.CV
 {
@@ -70,6 +71,160 @@ namespace Emgu.CV
       }
       [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
       private static extern void cveFastNlMeansDenoisingColored(IntPtr src, IntPtr dst, float h, float hColor, int templateWindowSize, int searchWindowSize);
+
+      /// <summary>
+      /// Denoise one image of a sequence, such as the frames of a video, using the images around it. This works better than using one image alone.
+      /// </summary>
+      /// <param name="srcImgs">Input 8-bit images with 1 to 4 channels, all with the same size and type (e.g. VectorOfMat)</param>
+      /// <param name="dst">Output image with the same size and type as the input images</param>
+      /// <param name="imgToDenoiseIndex">The index of the image to denoise</param>
+      /// <param name="temporalWindowSize">The number of images to use. Should be odd. Half of them come before the image to denoise, and half of them after it, so all of these must exist.</param>
+      /// <param name="h">Filter strength. A big value removes noise but also image details, a smaller value preserves details but also some noise.</param>
+      /// <param name="templateWindowSize">Size in pixels of the template patch that is used to compute weights. Should be odd.</param>
+      /// <param name="searchWindowSize">Size in pixels of the window that is used to compute weighted average for given pixel. Should be odd. Larger values take longer.</param>
+      public static void FastNlMeansDenoisingMulti(
+         IInputArrayOfArrays srcImgs,
+         IOutputArray dst,
+         int imgToDenoiseIndex,
+         int temporalWindowSize,
+         float h = 3,
+         int templateWindowSize = 7,
+         int searchWindowSize = 21)
+      {
+         FastNlMeansDenoisingMulti(srcImgs, dst, imgToDenoiseIndex, temporalWindowSize, new float[] { h }, templateWindowSize, searchWindowSize);
+      }
+
+      /// <summary>
+      /// Denoise one image of a sequence, such as the frames of a video, using the images around it. This works better than using one image alone.
+      /// </summary>
+      /// <param name="srcImgs">Input 8-bit or 16-bit images with 1 to 4 channels, all with the same size and type (e.g. VectorOfMat). 16-bit images need the L1 norm.</param>
+      /// <param name="dst">Output image with the same size and type as the input images</param>
+      /// <param name="imgToDenoiseIndex">The index of the image to denoise</param>
+      /// <param name="temporalWindowSize">The number of images to use. Should be odd. Half of them come before the image to denoise, and half of them after it, so all of these must exist.</param>
+      /// <param name="h">Filter strength, either one value for all channels or one for each channel. A big value removes noise but also image details, a smaller value preserves details but also some noise.</param>
+      /// <param name="templateWindowSize">Size in pixels of the template patch that is used to compute weights. Should be odd.</param>
+      /// <param name="searchWindowSize">Size in pixels of the window that is used to compute weighted average for given pixel. Should be odd. Larger values take longer.</param>
+      /// <param name="normType">The norm used to calculate the weights, L1 or L2</param>
+      public static void FastNlMeansDenoisingMulti(
+         IInputArrayOfArrays srcImgs,
+         IOutputArray dst,
+         int imgToDenoiseIndex,
+         int temporalWindowSize,
+         float[] h,
+         int templateWindowSize = 7,
+         int searchWindowSize = 21,
+         CvEnum.NormType normType = CvEnum.NormType.L2)
+      {
+         using (InputArray iaSrcImgs = srcImgs.GetInputArray())
+         using (OutputArray oaDst = dst.GetOutputArray())
+         using (VectorOfFloat vh = new VectorOfFloat(h))
+            cveFastNlMeansDenoisingMulti(iaSrcImgs, oaDst, imgToDenoiseIndex, temporalWindowSize, vh, templateWindowSize, searchWindowSize, normType);
+         CvInvoke.CheckError();
+      }
+
+      [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+      private static extern void cveFastNlMeansDenoisingMulti(
+         IntPtr srcImgs,
+         IntPtr dst,
+         int imgToDenoiseIndex,
+         int temporalWindowSize,
+         IntPtr h,
+         int templateWindowSize,
+         int searchWindowSize,
+         CvEnum.NormType normType);
+
+      /// <summary>
+      /// Denoise one color image of a sequence, such as the frames of a video, using the images around it.
+      /// The images are converted to the CIELAB color space, and the brightness and the colors are denoised separately.
+      /// </summary>
+      /// <param name="srcImgs">Input 8-bit images with 3 channels, all with the same size (e.g. VectorOfMat)</param>
+      /// <param name="dst">Output image with the same size and type as the input images</param>
+      /// <param name="imgToDenoiseIndex">The index of the image to denoise</param>
+      /// <param name="temporalWindowSize">The number of images to use. Should be odd. Half of them come before the image to denoise, and half of them after it, so all of these must exist.</param>
+      /// <param name="h">Filter strength for the brightness. A big value removes noise but also image details, a smaller value preserves details but also some noise.</param>
+      /// <param name="hColor">The same as h but for the colors</param>
+      /// <param name="templateWindowSize">Size in pixels of the template patch that is used to compute weights. Should be odd.</param>
+      /// <param name="searchWindowSize">Size in pixels of the window that is used to compute weighted average for given pixel. Should be odd. Larger values take longer.</param>
+      public static void FastNlMeansDenoisingColoredMulti(
+         IInputArrayOfArrays srcImgs,
+         IOutputArray dst,
+         int imgToDenoiseIndex,
+         int temporalWindowSize,
+         float h = 3,
+         float hColor = 3,
+         int templateWindowSize = 7,
+         int searchWindowSize = 21)
+      {
+         using (InputArray iaSrcImgs = srcImgs.GetInputArray())
+         using (OutputArray oaDst = dst.GetOutputArray())
+            cveFastNlMeansDenoisingColoredMulti(iaSrcImgs, oaDst, imgToDenoiseIndex, temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize);
+         CvInvoke.CheckError();
+      }
+
+      [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+      private static extern void cveFastNlMeansDenoisingColoredMulti(
+         IntPtr srcImgs,
+         IntPtr dst,
+         int imgToDenoiseIndex,
+         int temporalWindowSize,
+         float h,
+         float hColor,
+         int templateWindowSize,
+         int searchWindowSize);
+
+      /// <summary>
+      /// Load the calibration data for CorrectChromaticAberration. Create the file with OpenCV's script apps/chromatic-aberration-calibration/chromatic_calibration.py.
+      /// </summary>
+      /// <param name="node">The node with the calibration data, usually the root of the FileStorage</param>
+      /// <param name="coefficients">Output coefficients, a matrix of type CV_32F with 4 rows</param>
+      /// <param name="calibSize">The size of the images that the calibration is for</param>
+      /// <param name="degree">The degree of the polynomial</param>
+      public static void LoadChromaticAberrationParams(FileNode node, IOutputArray coefficients, out Size calibSize, out int degree)
+      {
+         calibSize = new Size();
+         degree = 0;
+         using (OutputArray oaCoefficients = coefficients.GetOutputArray())
+            cveLoadChromaticAberrationParams(node, oaCoefficients, ref calibSize, ref degree);
+         CvInvoke.CheckError();
+      }
+
+      [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+      private static extern void cveLoadChromaticAberrationParams(IntPtr node, IntPtr coefficients, ref Size calibSize, ref int degree);
+
+      /// <summary>
+      /// Correct the lateral chromatic aberration of a lens: the color fringes around objects, mostly near the edges of an image.
+      /// The red and blue channels are moved to match the green one.
+      /// </summary>
+      /// <param name="inputImage">A BGR image, or a raw Bayer image with 1 channel</param>
+      /// <param name="coefficients">The coefficients from LoadChromaticAberrationParams</param>
+      /// <param name="outputImage">The corrected BGR image</param>
+      /// <param name="calibSize">The size of the images that the calibration is for. The input image must have this size.</param>
+      /// <param name="degree">The degree of the polynomial</param>
+      /// <param name="bayerPattern">How to convert a raw Bayer image to BGR, e.g. BayerBg2Bgr. Ignored for BGR images.</param>
+      public static void CorrectChromaticAberration(
+         IInputArray inputImage,
+         IInputArray coefficients,
+         IOutputArray outputImage,
+         Size calibSize,
+         int degree,
+         CvEnum.ColorConversion? bayerPattern = null)
+      {
+         using (InputArray iaInputImage = inputImage.GetInputArray())
+         using (InputArray iaCoefficients = coefficients.GetInputArray())
+         using (OutputArray oaOutputImage = outputImage.GetOutputArray())
+            cveCorrectChromaticAberration(
+               iaInputImage, iaCoefficients, oaOutputImage, ref calibSize, degree, bayerPattern.HasValue ? (int)bayerPattern.Value : -1);
+         CvInvoke.CheckError();
+      }
+
+      [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+      private static extern void cveCorrectChromaticAberration(
+         IntPtr inputImage,
+         IntPtr coefficients,
+         IntPtr outputImage,
+         ref Size calibSize,
+         int degree,
+         int bayerPattern);
 
       /// <summary>
       /// Filtering is the fundamental operation in image and video processing. Edge-preserving smoothing filters are used in many different applications.

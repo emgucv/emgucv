@@ -44,6 +44,72 @@ void cveFastNlMeansDenoisingColored(cv::_InputArray* src, cv::_OutputArray* dst,
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveFastNlMeansDenoisingMulti(cv::_InputArray* srcImgs, cv::_OutputArray* dst, int imgToDenoiseIndex, int temporalWindowSize, std::vector<float>* h, int templateWindowSize, int searchWindowSize, int normType)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_PHOTO
+		//OpenCV does not check for negative sizes, and would access invalid memory
+		CV_Assert(temporalWindowSize > 0 && templateWindowSize > 0 && searchWindowSize > 0);
+		cv::fastNlMeansDenoisingMulti(*srcImgs, *dst, imgToDenoiseIndex, temporalWindowSize, *h, templateWindowSize, searchWindowSize, normType);
+	#else
+		throw_no_photo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveFastNlMeansDenoisingColoredMulti(cv::_InputArray* srcImgs, cv::_OutputArray* dst, int imgToDenoiseIndex, int temporalWindowSize, float h, float hColor, int templateWindowSize, int searchWindowSize)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_PHOTO
+		//OpenCV does not check for negative sizes, and would access invalid memory
+		CV_Assert(temporalWindowSize > 0 && templateWindowSize > 0 && searchWindowSize > 0);
+		cv::fastNlMeansDenoisingColoredMulti(*srcImgs, *dst, imgToDenoiseIndex, temporalWindowSize, h, hColor, templateWindowSize, searchWindowSize);
+	#else
+		throw_no_photo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveLoadChromaticAberrationParams(cv::FileNode* node, cv::_OutputArray* coefficients, cv::Size* calibSize, int* degree)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_PHOTO
+		cv::loadChromaticAberrationParams(*node, *coefficients, *calibSize, *degree);
+	#else
+		throw_no_photo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveCorrectChromaticAberration(cv::_InputArray* inputImage, cv::_InputArray* coefficients, cv::_OutputArray* outputImage, cv::Size* calibSize, int degree, int bayerPattern)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_PHOTO
+		//OpenCV uses the first 3 channels without checking how many there are, so the Bayer image is converted here
+		cv::Mat image = inputImage->getMat();
+		if (image.channels() == 1 && bayerPattern >= 0)
+		{
+			cv::Mat color;
+			cv::demosaicing(image, color, bayerPattern);
+			image = color;
+			CV_CheckEQ(image.channels(), 3, "The Bayer pattern must convert to a BGR image");
+		}
+		CV_Assert(image.channels() == 1 || image.channels() == 3);
+		cv::correctChromaticAberration(image, *coefficients, *outputImage, *calibSize, degree, bayerPattern);
+	#else
+		throw_no_photo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
 /*
 void cudaNonLocalMeans(const cv::cuda::GpuMat* src, cv::cuda::GpuMat* dst, float h, int searchWindow, int blockSize, int borderMode, cv::cuda::Stream* stream)
 {

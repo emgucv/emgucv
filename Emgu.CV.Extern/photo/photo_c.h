@@ -56,6 +56,14 @@ CVAPI(void) cveFastNlMeansDenoising(cv::_InputArray* src, cv::_OutputArray* dst,
 
 CVAPI(void) cveFastNlMeansDenoisingColored(cv::_InputArray* src, cv::_OutputArray* dst, float h, float hColor, int templateWindowSize, int searchWindowSize);
 
+CVAPI(void) cveFastNlMeansDenoisingMulti(cv::_InputArray* srcImgs, cv::_OutputArray* dst, int imgToDenoiseIndex, int temporalWindowSize, std::vector<float>* h, int templateWindowSize, int searchWindowSize, int normType);
+
+CVAPI(void) cveFastNlMeansDenoisingColoredMulti(cv::_InputArray* srcImgs, cv::_OutputArray* dst, int imgToDenoiseIndex, int temporalWindowSize, float h, float hColor, int templateWindowSize, int searchWindowSize);
+
+CVAPI(void) cveLoadChromaticAberrationParams(cv::FileNode* node, cv::_OutputArray* coefficients, cv::Size* calibSize, int* degree);
+
+CVAPI(void) cveCorrectChromaticAberration(cv::_InputArray* inputImage, cv::_InputArray* coefficients, cv::_OutputArray* outputImage, cv::Size* calibSize, int degree, int bayerPattern);
+
 //CVAPI(void) cudaNonLocalMeans(const cv::cuda::GpuMat* src, cv::cuda::GpuMat* dst, float h, int searchWindow, int blockSize, int borderMode, cv::cuda::Stream* stream);
 
 CVAPI(void) cveEdgePreservingFilter(cv::_InputArray* src, cv::_OutputArray* dst, int flags, float sigmaS, float sigmaR);
