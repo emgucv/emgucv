@@ -425,6 +425,82 @@ ENDIF()
     
 
 
+  CREATE_OCV_CLASS_PROPERTY(
+    "imgproc/GeneralizedHough"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Imgproc/GeneralizedHough.g.cs"
+    "cv::GeneralizedHough"
+    "GeneralizedHough"
+    "CannyLowThresh;CannyHighThresh;MinDist;Dp;MaxBufferSize"
+    "int;int;double;double;int"
+    "prop;prop;prop;prop;prop"
+    "CannyLowThresh;CannyHighThresh;MinDist;Dp;MaxBufferSize"
+    "int;int;double;double;int"
+    "Canny low threshold;
+    Canny high threshold;
+    Minimum distance between the centers of the detected objects;
+    Inverse ratio of the accumulator resolution to the image resolution;
+    Maximal size of inner buffers"
+    "Emgu.CV"
+    "CvInvoke"
+    "GeneralizedHough"
+	""
+    "#include \"imgproc_c.h\""
+	""
+	""
+	${HAVE_opencv_imgproc})
+
+  CREATE_OCV_CLASS_PROPERTY(
+    "imgproc/GeneralizedHoughBallard"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Imgproc/GeneralizedHoughBallard.g.cs"
+    "cv::GeneralizedHoughBallard"
+    "GeneralizedHoughBallard"
+    "Levels;VotesThreshold"
+    "int;int"
+    "prop;prop"
+    "Levels;VotesThreshold"
+    "int;int"
+    "R-Table levels. Set it before the template.;
+    The accumulator threshold for the template centers at the detection stage. The smaller it is, the more false positions may be detected."
+    "Emgu.CV"
+    "CvInvoke"
+    "GeneralizedHoughBallard"
+	""
+    "#include \"imgproc_c.h\""
+	""
+	""
+	${HAVE_opencv_imgproc})
+
+  CREATE_OCV_CLASS_PROPERTY(
+    "imgproc/GeneralizedHoughGuil"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Imgproc/GeneralizedHoughGuil.g.cs"
+    "cv::GeneralizedHoughGuil"
+    "GeneralizedHoughGuil"
+    "Xi;Levels;AngleEpsilon;MinAngle;MaxAngle;AngleStep;AngleThresh;MinScale;MaxScale;ScaleStep;ScaleThresh;PosThresh"
+    "double;int;double;double;double;double;int;double;double;double;int;int"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "Xi;Levels;AngleEpsilon;MinAngle;MaxAngle;AngleStep;AngleThresh;MinScale;MaxScale;ScaleStep;ScaleThresh;PosThresh"
+    "double;int;double;double;double;double;int;double;double;double;int;int"
+    "Angle difference in degrees between two points in feature. Set it before the template.;
+    Feature table levels. Set it before the template.;
+    Maximal difference between angles that treated as equal;
+    Minimal rotation angle to detect in degrees;
+    Maximal rotation angle to detect in degrees;
+    Angle step in degrees;
+    Angle votes threshold;
+    Minimal scale to detect;
+    Maximal scale to detect;
+    Scale step;
+    Scale votes threshold;
+    Position votes threshold"
+    "Emgu.CV"
+    "CvInvoke"
+    "GeneralizedHoughGuil"
+	""
+    "#include \"imgproc_c.h\""
+	""
+	""
+	${HAVE_opencv_imgproc})
+
 ############################### imgproc code gen END ################################
 
 ############################### features code gen START ##############################

@@ -10,6 +10,7 @@
 
 #include "opencv2/opencv_modules.hpp"
 #include "opencv2/core.hpp"
+#include "opencv2/imgproc.hpp"
 #include "cvapi_compat.h"
 #include "emgu_error.h"
 
@@ -126,6 +127,14 @@ CVAPI(void) cudaTemplateMatchingMatch(cv::cuda::TemplateMatching* tm, cv::_Input
 CVAPI(cv::cuda::HoughLinesDetector*) cudaHoughLinesDetectorCreate(float rho, float theta, int threshold, bool doSort, int maxLines, cv::Ptr<cv::cuda::HoughLinesDetector>** sharedPtr);
 CVAPI(void) cudaHoughLinesDetectorDetect(cv::cuda::HoughLinesDetector* detector, cv::_InputArray* src, cv::_OutputArray* lines, cv::cuda::Stream* stream);
 CVAPI(void) cudaHoughLinesDetectorRelease(cv::Ptr<cv::cuda::HoughLinesDetector>** detector);
+
+//----------------------------------------------------------------------------
+//
+//  CudaGeneralizedHough
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::GeneralizedHough*) cudaGeneralizedHoughBallardCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr);
+CVAPI(cv::GeneralizedHough*) cudaGeneralizedHoughGuilCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr);
 
 //----------------------------------------------------------------------------
 //

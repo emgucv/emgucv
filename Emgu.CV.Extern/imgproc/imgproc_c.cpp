@@ -206,6 +206,24 @@ void cveCornerHarris(cv::_InputArray* src, cv::_OutputArray* dst, int blockSize,
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveCornerMinEigenVal(cv::_InputArray* src, cv::_OutputArray* dst, int blockSize, int ksize, int borderType)
+{
+	try
+	{
+		cv::cornerMinEigenVal(*src, *dst, blockSize, ksize, borderType);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cvePreCornerDetect(cv::_InputArray* src, cv::_OutputArray* dst, int ksize, int borderType)
+{
+	try
+	{
+		cv::preCornerDetect(*src, *dst, ksize, borderType);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
 double cveThreshold(
 	cv::_InputArray* src, 
 	cv::_OutputArray* dst, 
@@ -397,6 +415,16 @@ void cvePhaseCorrelate(cv::_InputArray* src1, cv::_InputArray* src2, cv::_InputA
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
+
+void cvePhaseCorrelateIterative(cv::_InputArray* src1, cv::_InputArray* src2, int l2Size, int maxIters, cv::Point2d* result)
+{
+	try
+	{
+		cv::Point2d pt = cv::phaseCorrelateIterative(*src1, *src2, l2Size, maxIters);
+		result->x = pt.x; result->y = pt.y;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
 void cveCreateHanningWindow(cv::_OutputArray* dst, cv::Size* winSize, int type)
 {
 	try
@@ -419,6 +447,15 @@ void cveWarpAffine(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray*
 	try
 	{
 		cv::warpAffine(*src, *dst, *m, *dsize, flags, borderMode, *borderValue);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveWarpPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dsize, cv::Point2f* center, double maxRadius, int flags)
+{
+	try
+	{
+		cv::warpPolar(*src, *dst, *dsize, *center, maxRadius, flags);
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
@@ -479,6 +516,18 @@ void cveHoughLinesP(cv::_InputArray* image, cv::_OutputArray* lines, double rho,
 	try
 	{
 		cv::HoughLinesP(*image, *lines, rho, theta, threshold, minLineLength, maxGap);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveHoughLinesPointSet(
+	cv::_InputArray* points, cv::_OutputArray* lines, int linesMax, int threshold,
+	double minRho, double maxRho, double rhoStep,
+	double minTheta, double maxTheta, double thetaStep)
+{
+	try
+	{
+		cv::HoughLinesPointSet(*points, *lines, linesMax, threshold, minRho, maxRho, rhoStep, minTheta, maxTheta, thetaStep);
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
@@ -1094,3 +1143,136 @@ void cveGetTextSizeFontFace(
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+//Generalized Hough transform
+cv::GeneralizedHough* cveGeneralizedHoughBallardCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr)
+{
+	try
+	{
+		cv::Ptr<cv::GeneralizedHoughBallard> ptr = cv::createGeneralizedHoughBallard();
+		*sharedPtr = new cv::Ptr<cv::GeneralizedHough>(ptr);
+		*algorithm = static_cast<cv::Algorithm*>(ptr.get());
+		//The managed code uses the same pointer for the base class and the derived class
+		CV_Assert(static_cast<void*>(static_cast<cv::GeneralizedHough*>(ptr.get())) == static_cast<void*>(ptr.get()));
+		return (*sharedPtr)->get();
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::GeneralizedHough* cveGeneralizedHoughGuilCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr)
+{
+	try
+	{
+		cv::Ptr<cv::GeneralizedHoughGuil> ptr = cv::createGeneralizedHoughGuil();
+		*sharedPtr = new cv::Ptr<cv::GeneralizedHough>(ptr);
+		*algorithm = static_cast<cv::Algorithm*>(ptr.get());
+		//The managed code uses the same pointer for the base class and the derived class
+		CV_Assert(static_cast<void*>(static_cast<cv::GeneralizedHough*>(ptr.get())) == static_cast<void*>(ptr.get()));
+		return (*sharedPtr)->get();
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveGeneralizedHoughRelease(cv::Ptr<cv::GeneralizedHough>** sharedPtr)
+{
+	try
+	{
+		delete* sharedPtr;
+		*sharedPtr = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGeneralizedHoughSetTemplate(cv::GeneralizedHough* detector, cv::_InputArray* templ, cv::Point* templCenter)
+{
+	try
+	{
+		detector->setTemplate(*templ, *templCenter);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGeneralizedHoughSetTemplateEdges(cv::GeneralizedHough* detector, cv::_InputArray* edges, cv::_InputArray* dx, cv::_InputArray* dy, cv::Point* templCenter)
+{
+	try
+	{
+		detector->setTemplate(*edges, *dx, *dy, *templCenter);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGeneralizedHoughDetect(cv::GeneralizedHough* detector, cv::_InputArray* image, cv::_OutputArray* positions, cv::_OutputArray* votes)
+{
+	try
+	{
+		detector->detect(*image, *positions, votes ? *votes : static_cast<cv::OutputArray>(cv::noArray()));
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveGeneralizedHoughDetectEdges(cv::GeneralizedHough* detector, cv::_InputArray* edges, cv::_InputArray* dx, cv::_InputArray* dy, cv::_OutputArray* positions, cv::_OutputArray* votes)
+{
+	try
+	{
+		detector->detect(*edges, *dx, *dy, *positions, votes ? *votes : static_cast<cv::OutputArray>(cv::noArray()));
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+//Line segment detector
+cv::LineSegmentDetector* cveLineSegmentDetectorCreate(
+	int refine, double scale, double sigmaScale, double quant, double angTh, double logEps, double densityTh, int nBins,
+	cv::Algorithm** algorithm, cv::Ptr<cv::LineSegmentDetector>** sharedPtr)
+{
+	try
+	{
+		cv::Ptr<cv::LineSegmentDetector> ptr = cv::createLineSegmentDetector(
+			static_cast<cv::LineSegmentDetectorModes>(refine), scale, sigmaScale, quant, angTh, logEps, densityTh, nBins);
+		*sharedPtr = new cv::Ptr<cv::LineSegmentDetector>(ptr);
+		*algorithm = static_cast<cv::Algorithm*>(ptr.get());
+		return (*sharedPtr)->get();
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveLineSegmentDetectorRelease(cv::Ptr<cv::LineSegmentDetector>** sharedPtr)
+{
+	try
+	{
+		delete* sharedPtr;
+		*sharedPtr = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveLineSegmentDetectorDetect(cv::LineSegmentDetector* detector, cv::_InputArray* image, cv::_OutputArray* lines, cv::_OutputArray* width, cv::_OutputArray* prec, cv::_OutputArray* nfa)
+{
+	try
+	{
+		detector->detect(
+			*image, *lines,
+			width ? *width : static_cast<cv::OutputArray>(cv::noArray()),
+			prec ? *prec : static_cast<cv::OutputArray>(cv::noArray()),
+			nfa ? *nfa : static_cast<cv::OutputArray>(cv::noArray()));
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveLineSegmentDetectorDrawSegments(cv::LineSegmentDetector* detector, cv::_InputOutputArray* image, cv::_InputArray* lines)
+{
+	try
+	{
+		detector->drawSegments(*image, *lines);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveLineSegmentDetectorCompareSegments(cv::LineSegmentDetector* detector, cv::Size* size, cv::_InputArray* lines1, cv::_InputArray* lines2, cv::_InputOutputArray* image)
+{
+	try
+	{
+		return detector->compareSegments(
+			*size, *lines1, *lines2,
+			image ? *image : static_cast<cv::InputOutputArray>(cv::noArray()));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}

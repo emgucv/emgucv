@@ -367,6 +367,46 @@ void cudaHoughLinesDetectorRelease(cv::Ptr<cv::cuda::HoughLinesDetector>** detec
 
 //----------------------------------------------------------------------------
 //
+//  CudaGeneralizedHough
+//
+//----------------------------------------------------------------------------
+cv::GeneralizedHough* cudaGeneralizedHoughBallardCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		cv::Ptr<cv::GeneralizedHoughBallard> ptr = cv::cuda::createGeneralizedHoughBallard();
+		*sharedPtr = new cv::Ptr<cv::GeneralizedHough>(ptr);
+		*algorithm = static_cast<cv::Algorithm*>(ptr.get());
+		//The managed code uses the same pointer for the base class and the derived class
+		CV_Assert(static_cast<void*>(static_cast<cv::GeneralizedHough*>(ptr.get())) == static_cast<void*>(ptr.get()));
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+cv::GeneralizedHough* cudaGeneralizedHoughGuilCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		cv::Ptr<cv::GeneralizedHoughGuil> ptr = cv::cuda::createGeneralizedHoughGuil();
+		*sharedPtr = new cv::Ptr<cv::GeneralizedHough>(ptr);
+		*algorithm = static_cast<cv::Algorithm*>(ptr.get());
+		//The managed code uses the same pointer for the base class and the derived class
+		CV_Assert(static_cast<void*>(static_cast<cv::GeneralizedHough*>(ptr.get())) == static_cast<void*>(ptr.get()));
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+//----------------------------------------------------------------------------
+//
 //  CudaHoughSegmentDetector
 //
 //----------------------------------------------------------------------------

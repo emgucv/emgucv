@@ -963,5 +963,345 @@ namespace Emgu.CV.Test
             Mat hue = new Mat();
             CvInvoke.Canny(resultGray, hue, 30, 20);
         }
+
+        private static Mat CreateBlackImage(int rows, int cols)
+        {
+            Mat image = new Mat(rows, cols, DepthType.Cv8U, 1);
+            image.SetTo(new MCvScalar(0));
+            return image;
+        }
+
+        //Draws a shape without any symmetry around the center
+        private static void DrawHoughShape(Mat image, double x, double y, double angle)
+        {
+            Point[] shape = new Point[] { new Point(-20, -22), new Point(-4, -22), new Point(-4, 6), new Point(21, 14), new Point(14, 23), new Point(-20, 18) };
+            double c = Math.Cos(angle * Math.PI / 180), s = Math.Sin(angle * Math.PI / 180);
+            using (VectorOfPoint points = new VectorOfPoint(
+                shape.Select(p => new Point((int)Math.Round(x + c * p.X - s * p.Y), (int)Math.Round(y + s * p.X + c * p.Y))).ToArray()))
+                CvInvoke.FillPoly(image, points, new MCvScalar(255));
+        }
+
+        private static void GetDerivatives(Mat image, Mat edges, Mat dx, Mat dy)
+        {
+            CvInvoke.Canny(image, edges, 50, 100);
+            CvInvoke.Sobel(image, dx, DepthType.Cv32F, 1, 0);
+            CvInvoke.Sobel(image, dy, DepthType.Cv32F, 0, 1);
+        }
+
+        [Test]
+        public void TestGeneralizedHoughBallard()
+        {
+            PointF[] expected = new PointF[] { new PointF(70, 60), new PointF(200, 150) };
+            using (Mat templ = CreateBlackImage(60, 60))
+            using (Mat image = CreateBlackImage(220, 280))
+            using (GeneralizedHoughBallard detector = new GeneralizedHoughBallard())
+            using (Mat positions = new Mat())
+            using (Mat votes = new Mat())
+            {
+                DrawHoughShape(templ, 30, 30, 0);
+                foreach (PointF p in expected)
+                    DrawHoughShape(image, p.X, p.Y, 0);
+                //This one is rotated, so it should not be found
+                DrawHoughShape(image, 70, 170, 90);
+
+                detector.MinDist = 20;
+                detector.VotesThreshold = 60;
+                EmguAssert.AreEqual(20.0, detector.MinDist, "MinDist mismatch");
+                EmguAssert.AreEqual(60, detector.VotesThreshold, "VotesThreshold mismatch");
+                EmguAssert.AreEqual(360, detector.Levels, "Unexpected default for Levels");
+                EmguAssert.AreEqual(100, detector.CannyHighThresh, "Unexpected default for CannyHighThresh");
+
+                Assert.Throws<CvException>(() => detector.Detect(image, positions));
+                detector.SetTemplate(templ);
+
+                Action<String> check = message =>
+                {
+                    EmguAssert.AreEqual(expected.Length, positions.Total.ToInt32(), message + ": wrong number of objects");
+                    float[] values = new float[expected.Length * 4];
+                    positions.CopyTo(values);
+                    foreach (PointF p in expected)
+                        EmguAssert.IsTrue(
+                            Enumerable.Range(0, expected.Length).Any(i => Math.Abs(values[i * 4] - p.X) <= 1 && Math.Abs(values[i * 4 + 1] - p.Y) <= 1),
+                            String.Format("{0}: nothing found at {1}", message, p));
+                    EmguAssert.IsTrue(values[2] == 1 && values[3] == 0, message + ": the scale and angle should not change");
+                };
+                detector.Detect(image, positions, votes);
+                check("With votes");
+                int[] v = new int[expected.Length * 3];
+                votes.CopyTo(v);
+                EmguAssert.IsTrue(v[0] > 60 && v[3] > 60, "Not enough votes");
+
+                detector.Detect(image, positions);
+                check("Without votes");
+
+                using (Mat edges = new Mat())
+                using (Mat dx = new Mat())
+                using (Mat dy = new Mat())
+                {
+                    GetDerivatives(templ, edges, dx, dy);
+                    detector.SetTemplate(edges, dx, dy, new Point(30, 30));
+                    GetDerivatives(image, edges, dx, dy);
+                    detector.Detect(edges, dx, dy, positions, votes);
+                    check("With edges");
+                }
+
+                using (Mat empty = CreateBlackImage(100, 100))
+                    detector.Detect(empty, positions, votes);
+                EmguAssert.IsTrue(positions.IsEmpty && votes.IsEmpty, "Nothing should be found in an empty image");
+            }
+        }
+
+        [Test]
+        public void TestGeneralizedHoughGuil()
+        {
+            using (Mat templ = CreateBlackImage(60, 60))
+            using (Mat image = CreateBlackImage(150, 180))
+            using (GeneralizedHoughGuil detector = new GeneralizedHoughGuil())
+            using (Mat positions = new Mat())
+            using (Mat votes = new Mat())
+            {
+                DrawHoughShape(templ, 30, 30, 0);
+                //The edges of a small shape are only accurate for multiples of 90 degrees
+                DrawHoughShape(image, 100, 70, 90);
+
+                detector.MinDist = 50;
+                detector.MinAngle = 0;
+                detector.MaxAngle = 180;
+                detector.AngleStep = 1;
+                detector.AngleThresh = 5000;
+                detector.MinScale = 0.8;
+                detector.MaxScale = 1.2;
+                detector.ScaleStep = 0.1;
+                detector.ScaleThresh = 1000;
+                detector.PosThresh = 500;
+                EmguAssert.AreEqual(180.0, detector.MaxAngle, "MaxAngle mismatch");
+                EmguAssert.AreEqual(50.0, detector.MinDist, "MinDist mismatch");
+                EmguAssert.AreEqual(500, detector.PosThresh, "PosThresh mismatch");
+
+                detector.SetTemplate(templ);
+                detector.Detect(image, positions, votes);
+                EmguAssert.IsTrue(!positions.IsEmpty, "Nothing was found");
+                EmguAssert.AreEqual(positions.Total.ToInt32(), votes.Total.ToInt32(), "One set of votes for each object is expected");
+                //The object with the most votes is first
+                float[] values = new float[positions.Total.ToInt32() * 4];
+                positions.CopyTo(values);
+                EmguAssert.IsTrue(
+                    Math.Abs(values[0] - 100) <= 3 && Math.Abs(values[1] - 70) <= 3 && Math.Abs(values[2] - 1) <= 0.11 && Math.Abs(values[3] - 90) <= 3,
+                    String.Format("Found at {0}, {1}, scale {2}, angle {3}", values[0], values[1], values[2], values[3]));
+            }
+        }
+
+        [Test]
+        public void TestLineSegmentDetector()
+        {
+            Rectangle box = new Rectangle(50, 40, 120, 80);
+            PointF[] corners = new PointF[] { new PointF(50, 40), new PointF(170, 40), new PointF(170, 120), new PointF(50, 120) };
+            using (Mat image = CreateBlackImage(200, 240))
+            using (LineSegmentDetector detector = new LineSegmentDetector())
+            using (LineSegmentDetector advanced = new LineSegmentDetector(LineSegmentDetector.RefineMode.Advanced))
+            using (Mat lines = new Mat())
+            using (Mat width = new Mat())
+            using (Mat precision = new Mat())
+            using (Mat nfa = new Mat())
+            using (Mat canvas = new Mat())
+            {
+                CvInvoke.Rectangle(image, box, new MCvScalar(255), -1);
+
+                LineSegment2DF[] segments = detector.Detect(image);
+                EmguAssert.AreEqual(4, segments.Length, "A rectangle has 4 sides");
+                Func<PointF, PointF, double> distance = (a, b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
+                for (int i = 0; i < 4; i++)
+                {
+                    PointF a = corners[i], b = corners[(i + 1) % 4];
+                    EmguAssert.IsTrue(
+                        segments.Any(s => (distance(s.P1, a) < 4 && distance(s.P2, b) < 4) || (distance(s.P1, b) < 4 && distance(s.P2, a) < 4)),
+                        String.Format("Side {0} was not found", i));
+                }
+
+                detector.Detect(image, lines);
+                EmguAssert.AreEqual(4, lines.Total.ToInt32(), "Wrong number of lines");
+                detector.Detect(image, lines, width, precision, nfa);
+                EmguAssert.AreEqual(4, width.Total.ToInt32(), "Wrong number of widths");
+                EmguAssert.IsTrue(nfa.IsEmpty, "The number of false alarms needs the advanced refinement");
+                advanced.Detect(image, lines, width, precision, nfa);
+                int count = lines.Total.ToInt32();
+                EmguAssert.IsTrue(count >= 4, "Lines are missing with the advanced refinement");
+                EmguAssert.IsTrue(
+                    width.Total.ToInt32() == count && precision.Total.ToInt32() == count && nfa.Total.ToInt32() == count,
+                    "One value for each line is expected");
+
+                EmguAssert.AreEqual(0, detector.CompareSegments(image.Size, lines, lines), "The same lines should not differ");
+                using (Mat otherLines = new Mat(1, 1, DepthType.Cv32F, 4))
+                using (Mat color = new Mat(image.Size, DepthType.Cv8U, 3))
+                {
+                    otherLines.SetTo(new float[] { 10, 180, 29, 180 });
+                    color.SetTo(new MCvScalar(0, 0, 0));
+                    int all = detector.CompareSegments(image.Size, lines, otherLines);
+                    EmguAssert.IsTrue(all > 2 * (120 + 80) - 40, String.Format("Only {0} pixels differ", all));
+                    EmguAssert.AreEqual(all, detector.CompareSegments(image.Size, lines, otherLines, color), "The image should not change the result");
+                    using (Mat drawn = new Mat(color, new Rectangle(10, 180, 20, 1)))
+                    {
+                        MCvScalar mean = CvInvoke.Mean(drawn);
+                        EmguAssert.IsTrue(mean.V0 == 0 && mean.V2 == 255, "The second group should be red");
+                    }
+                }
+
+                image.CopyTo(canvas);
+                detector.DrawSegments(canvas, lines);
+                EmguAssert.AreEqual(3, canvas.NumberOfChannels, "The image should be converted to color");
+                EmguAssert.IsTrue(CvInvoke.Mean(canvas).V2 != CvInvoke.Mean(canvas).V0, "Nothing was drawn");
+
+                using (Mat empty = CreateBlackImage(100, 100))
+                    EmguAssert.AreEqual(0, detector.Detect(empty).Length, "There are no lines in an empty image");
+                //Very small images must not crash
+                Random random = new Random(12345);
+                for (int rows = 1; rows < 6; rows++)
+                    for (int cols = 1; cols < 6; cols++)
+                        using (Mat small = CreateBlackImage(rows, cols))
+                        {
+                            byte[] data = new byte[rows * cols];
+                            random.NextBytes(data);
+                            small.SetTo(data);
+                            detector.Detect(small);
+                            advanced.Detect(small);
+                        }
+                using (Mat color = new Mat(50, 50, DepthType.Cv8U, 3))
+                    Assert.Throws<CvException>(() => detector.Detect(color));
+            }
+        }
+
+        [Test]
+        public void TestWarpPolar()
+        {
+            PointF center = new PointF(100, 100);
+            using (Mat image = CreateBlackImage(200, 200))
+            using (Mat polar = new Mat())
+            using (Mat back = new Mat())
+            {
+                //50 pixels from the center, straight down. That is a quarter of a turn.
+                CvInvoke.Circle(image, new Point(100, 150), 4, new MCvScalar(255), -1);
+                Func<Mat, Point> brightest = m =>
+                {
+                    double min = 0, max = 0;
+                    Point minLoc = new Point(), maxLoc = new Point();
+                    using (Mat blurred = new Mat())
+                    {
+                        CvInvoke.GaussianBlur(m, blurred, new Size(9, 9), 0);
+                        CvInvoke.MinMaxLoc(blurred, ref min, ref max, ref minLoc, ref maxLoc);
+                    }
+                    return maxLoc;
+                };
+
+                CvInvoke.WarpPolar(image, polar, new Size(100, 360), center, 100);
+                EmguAssert.AreEqual(new Size(100, 360), polar.Size, "Size mismatch");
+                Point p = brightest(polar);
+                EmguAssert.IsTrue(Math.Abs(p.X - 50) <= 3 && Math.Abs(p.Y - 90) <= 3, String.Format("Linear: found at {0}", p));
+
+                CvInvoke.WarpPolar(polar, back, image.Size, center, 100, Inter.Linear, Warp.InverseMap | Warp.FillOutliers);
+                p = brightest(back);
+                EmguAssert.IsTrue(Math.Abs(p.X - 100) <= 2 && Math.Abs(p.Y - 150) <= 2, String.Format("Inverse: found at {0}", p));
+                using (Mat corner = new Mat(back, new Rectangle(0, 0, 20, 20)))
+                    EmguAssert.AreEqual(0, CvInvoke.CountNonZero(corner), "Pixels outside of the circle should be filled");
+
+                CvInvoke.WarpPolar(image, polar, new Size(100, 360), center, 100, mode: WarpPolarMode.Log);
+                p = brightest(polar);
+                double expected = 100 * Math.Log(51) / Math.Log(100);
+                EmguAssert.IsTrue(Math.Abs(p.X - expected) <= 4 && Math.Abs(p.Y - 90) <= 3, String.Format("Log: found at {0}", p));
+
+                CvInvoke.WarpPolar(image, polar, Size.Empty, center, 100);
+                EmguAssert.AreEqual(new Size(100, 314), polar.Size, "Default size mismatch");
+            }
+        }
+
+        [Test]
+        public void TestCornerMinEigenValAndPreCornerDetect()
+        {
+            using (Mat image = CreateBlackImage(100, 100))
+            using (Mat result = new Mat())
+            using (Mat absolute = new Mat())
+            {
+                CvInvoke.Rectangle(image, new Rectangle(30, 30, 41, 41), new MCvScalar(255), -1);
+                Action<Mat, String> check = (m, message) =>
+                {
+                    EmguAssert.AreEqual(image.Size, m.Size, message + ": size mismatch");
+                    EmguAssert.AreEqual(DepthType.Cv32F, m.Depth, message + ": type mismatch");
+                    double min = 0, max = 0;
+                    Point minLoc = new Point(), maxLoc = new Point();
+                    CvInvoke.MinMaxLoc(m, ref min, ref max, ref minLoc, ref maxLoc);
+                    EmguAssert.IsTrue(
+                        Math.Min(Math.Abs(maxLoc.X - 30), Math.Abs(maxLoc.X - 70)) <= 2 && Math.Min(Math.Abs(maxLoc.Y - 30), Math.Abs(maxLoc.Y - 70)) <= 2,
+                        String.Format("{0}: the maximum is at {1}, not at a corner", message, maxLoc));
+                    //The middle of an edge is not a corner
+                    using (Mat edge = new Mat(m, new Rectangle(45, 25, 10, 10)))
+                        EmguAssert.IsTrue(CvInvoke.Norm(edge, NormType.C) < 1e-3 * max, message + ": an edge looks like a corner");
+                };
+                CvInvoke.CornerMinEigenVal(image, result, 3);
+                check(result, "CornerMinEigenVal");
+                CvInvoke.PreCornerDetect(image, result, 3);
+                CvInvoke.AbsDiff(result, new ScalarArray(0), absolute);
+                check(absolute, "PreCornerDetect");
+            }
+        }
+
+        [Test]
+        public void TestHoughLinesPointSet()
+        {
+            //Points on the line x * cos(theta) + y * sin(theta) = rho, and a few others
+            const double rho = 50, theta = Math.PI / 3;
+            List<PointF> points = new List<PointF>();
+            for (int i = -20; i <= 20; i++)
+                points.Add(new PointF(
+                    (float)(rho * Math.Cos(theta) - 3 * i * Math.Sin(theta)),
+                    (float)(rho * Math.Sin(theta) + 3 * i * Math.Cos(theta))));
+            points.Add(new PointF(10, 90));
+            points.Add(new PointF(80, 75));
+            using (VectorOfPointF floatPoints = new VectorOfPointF(points.ToArray()))
+            using (VectorOfPoint intPoints = new VectorOfPoint(points.Select(Point.Round).ToArray()))
+            using (Mat lines = new Mat())
+            {
+                CvInvoke.HoughLinesPointSet(floatPoints, lines, 5, 10, 0, 100, 1, 0, Math.PI, Math.PI / 180);
+                EmguAssert.IsTrue(!lines.IsEmpty && lines.Total.ToInt32() <= 5, "Wrong number of lines");
+                double[] values = new double[lines.Total.ToInt32() * 3];
+                lines.CopyTo(values);
+                EmguAssert.IsTrue(values[0] >= 40, String.Format("Only {0} votes", values[0]));
+                EmguAssert.IsTrue(Math.Abs(values[1] - rho) <= 1 && Math.Abs(values[2] - theta) < 0.03, String.Format("Found rho {0}, theta {1}", values[1], values[2]));
+
+                CvInvoke.HoughLinesPointSet(intPoints, lines, 1, 10, 0, 100, 1, 0, Math.PI, Math.PI / 180);
+                EmguAssert.AreEqual(1, lines.Total.ToInt32(), "Only one line was asked for");
+                values = new double[3];
+                lines.CopyTo(values);
+                EmguAssert.IsTrue(Math.Abs(values[1] - rho) <= 2 && Math.Abs(values[2] - theta) < 0.05, String.Format("Integers: found rho {0}, theta {1}", values[1], values[2]));
+
+                CvInvoke.HoughLinesPointSet(floatPoints, lines, 5, 1000, 0, 100, 1, 0, Math.PI, Math.PI / 180);
+                EmguAssert.IsTrue(lines.IsEmpty, "No line has that many votes");
+                Assert.Throws<CvException>(() => CvInvoke.HoughLinesPointSet(floatPoints, lines, 0, 10, 0, 100, 1, 0, Math.PI, Math.PI / 180));
+            }
+        }
+
+        [Test]
+        public void TestPhaseCorrelateIterative([Values(DepthType.Cv32F, DepthType.Cv64F)] DepthType depth)
+        {
+            const double dx = 4.3, dy = -2.6;
+            byte[] noise = new byte[200 * 200];
+            new Random(12345).NextBytes(noise);
+            using (Mat noiseMat = new Mat(200, 200, DepthType.Cv8U, 1))
+            using (Mat image = new Mat())
+            using (Mat shifted = new Mat())
+            using (Mat m = new Mat(2, 3, DepthType.Cv64F, 1))
+            {
+                noiseMat.SetTo(noise);
+                noiseMat.ConvertTo(image, depth);
+                CvInvoke.GaussianBlur(image, image, new Size(0, 0), 2);
+                m.SetTo(new double[] { 1, 0, dx, 0, 1, dy });
+                CvInvoke.WarpAffine(image, shifted, m, image.Size, Inter.Cubic);
+                using (Mat a = new Mat(image, new Rectangle(20, 20, 160, 160)))
+                using (Mat b = new Mat(shifted, new Rectangle(20, 20, 160, 160)))
+                {
+                    MCvPoint2D64f shift = CvInvoke.PhaseCorrelateIterative(a, b);
+                    EmguAssert.IsTrue(Math.Abs(shift.X - dx) < 0.1 && Math.Abs(shift.Y - dy) < 0.1, String.Format("Shift: {0}, {1}", shift.X, shift.Y));
+                    Assert.Throws<CvException>(() => CvInvoke.PhaseCorrelateIterative(a, b, 0));
+                }
+            }
+        }
     }
 }

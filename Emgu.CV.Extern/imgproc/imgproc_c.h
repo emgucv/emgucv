@@ -51,6 +51,8 @@ CVAPI(void) cveCanny2(cv::_InputArray* dx, cv::_InputArray* dy, cv::_OutputArray
 CVAPI(void) cveCornerEigenValsAndVecs(cv::_InputArray* src, cv::_OutputArray* dst, int blockSize, int ksize, int borderType);
 
 CVAPI(void) cveCornerHarris(cv::_InputArray* src, cv::_OutputArray* dst, int blockSize, int ksize, double k, int borderType);
+CVAPI(void) cveCornerMinEigenVal(cv::_InputArray* src, cv::_OutputArray* dst, int blockSize, int ksize, int borderType);
+CVAPI(void) cvePreCornerDetect(cv::_InputArray* src, cv::_OutputArray* dst, int ksize, int borderType);
 CVAPI(double) cveThreshold(cv::_InputArray* src, cv::_OutputArray* dst, double thresh, double maxval, int type);
 CVAPI(double) cveThresholdWithMask(
 	cv::_InputArray* src, 
@@ -87,10 +89,12 @@ CVAPI(void) cveAccumulateSquare(cv::_InputArray* src, cv::_InputOutputArray* dst
 CVAPI(void) cveAccumulateProduct(cv::_InputArray* src1, cv::_InputArray* src2, cv::_InputOutputArray* dst, cv::_InputArray* mask);
 CVAPI(void) cveAccumulateWeighted(cv::_InputArray* src, cv::_InputOutputArray* dst, double alpha, cv::_InputArray* mask);
 CVAPI(void) cvePhaseCorrelate(cv::_InputArray* src1, cv::_InputArray* src2, cv::_InputArray* window, double* response, cv::Point2d* result);
+CVAPI(void) cvePhaseCorrelateIterative(cv::_InputArray* src1, cv::_InputArray* src2, int l2Size, int maxIters, cv::Point2d* result);
 CVAPI(void) cveCreateHanningWindow(cv::_OutputArray* dst, cv::Size* winSize, int type);
 
 CVAPI(void) cveResize(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dsize, double fx, double fy, int interpolation);
 CVAPI(void) cveWarpAffine(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* m, cv::Size* dsize, int flags, int borderMode, cv::Scalar* borderValue);
+CVAPI(void) cveWarpPolar(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dsize, cv::Point2f* center, double maxRadius, int flags);
 CVAPI(void) cveWarpPerspective(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* m, cv::Size* dsize, int flags, int borderMode, cv::Scalar* borderValue);
 
 CVAPI(void) cveRemap(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* map1, cv::_InputArray* map2, int interpolation, int borderMode, cv::Scalar* borderValue);
@@ -109,6 +113,10 @@ CVAPI(void) cveHoughLines(
 		bool useEdgeVal
 		);
 CVAPI(void) cveHoughLinesP(cv::_InputArray* image, cv::_OutputArray* lines, double rho, double theta, int threshold, double minLineLength, double maxGap);
+CVAPI(void) cveHoughLinesPointSet(
+	cv::_InputArray* points, cv::_OutputArray* lines, int linesMax, int threshold,
+	double minRho, double maxRho, double rhoStep,
+	double minTheta, double maxTheta, double thetaStep);
 
 CVAPI(void) cveMatchTemplate(cv::_InputArray* image, cv::_InputArray* templ, cv::_OutputArray* result, int method, cv::_InputArray* mask);
 CVAPI(void) cveCornerSubPix(cv::_InputArray* image, cv::_InputOutputArray* corners, cv::Size* winSize, cv::Size* zeroZone, cv::TermCriteria* criteria);
@@ -286,5 +294,23 @@ CVAPI(void) cveGetTextSizeFontFace(
 	int flags,
 	cv::Range* wrap,
 	cv::Rect* result);
+
+//Generalized Hough transform
+CVAPI(cv::GeneralizedHough*) cveGeneralizedHoughBallardCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr);
+CVAPI(cv::GeneralizedHough*) cveGeneralizedHoughGuilCreate(cv::Algorithm** algorithm, cv::Ptr<cv::GeneralizedHough>** sharedPtr);
+CVAPI(void) cveGeneralizedHoughRelease(cv::Ptr<cv::GeneralizedHough>** sharedPtr);
+CVAPI(void) cveGeneralizedHoughSetTemplate(cv::GeneralizedHough* detector, cv::_InputArray* templ, cv::Point* templCenter);
+CVAPI(void) cveGeneralizedHoughSetTemplateEdges(cv::GeneralizedHough* detector, cv::_InputArray* edges, cv::_InputArray* dx, cv::_InputArray* dy, cv::Point* templCenter);
+CVAPI(void) cveGeneralizedHoughDetect(cv::GeneralizedHough* detector, cv::_InputArray* image, cv::_OutputArray* positions, cv::_OutputArray* votes);
+CVAPI(void) cveGeneralizedHoughDetectEdges(cv::GeneralizedHough* detector, cv::_InputArray* edges, cv::_InputArray* dx, cv::_InputArray* dy, cv::_OutputArray* positions, cv::_OutputArray* votes);
+
+//Line segment detector
+CVAPI(cv::LineSegmentDetector*) cveLineSegmentDetectorCreate(
+	int refine, double scale, double sigmaScale, double quant, double angTh, double logEps, double densityTh, int nBins,
+	cv::Algorithm** algorithm, cv::Ptr<cv::LineSegmentDetector>** sharedPtr);
+CVAPI(void) cveLineSegmentDetectorRelease(cv::Ptr<cv::LineSegmentDetector>** sharedPtr);
+CVAPI(void) cveLineSegmentDetectorDetect(cv::LineSegmentDetector* detector, cv::_InputArray* image, cv::_OutputArray* lines, cv::_OutputArray* width, cv::_OutputArray* prec, cv::_OutputArray* nfa);
+CVAPI(void) cveLineSegmentDetectorDrawSegments(cv::LineSegmentDetector* detector, cv::_InputOutputArray* image, cv::_InputArray* lines);
+CVAPI(int) cveLineSegmentDetectorCompareSegments(cv::LineSegmentDetector* detector, cv::Size* size, cv::_InputArray* lines1, cv::_InputArray* lines2, cv::_InputOutputArray* image);
 
 #endif

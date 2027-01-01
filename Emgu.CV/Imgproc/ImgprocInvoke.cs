@@ -127,6 +127,37 @@ namespace Emgu.CV
             CvEnum.BorderType borderMode,
             ref MCvScalar fillval);
 
+        /// <summary>
+        /// Remaps an image to polar or semilog polar coordinates, or back.
+        /// In the result, each row is an angle, starting from the positive x axis and going clockwise, and each column is a distance from the center.
+        /// </summary>
+        /// <param name="src">Source image</param>
+        /// <param name="dst">Destination image, of the same type as src. It can't be the same as src.</param>
+        /// <param name="dsize">Size of the output image. If both values are 0, it is (maxRadius, maxRadius * pi). If only the height is 0, it is width * pi.</param>
+        /// <param name="center">The center of the transformation</param>
+        /// <param name="maxRadius">The radius of the circle to transform</param>
+        /// <param name="interpolationType">Interpolation method</param>
+        /// <param name="warpType">Use InverseMap to go back from polar coordinates. Without FillOutliers, pixels that are outside the source image are not set.</param>
+        /// <param name="mode">Linear or semilog mapping</param>
+        public static void WarpPolar(
+            IInputArray src,
+            IOutputArray dst,
+            Size dsize,
+            PointF center,
+            double maxRadius,
+            CvEnum.Inter interpolationType = CvEnum.Inter.Linear,
+            CvEnum.Warp warpType = CvEnum.Warp.FillOutliers,
+            CvEnum.WarpPolarMode mode = CvEnum.WarpPolarMode.Linear)
+        {
+            using (InputArray iaSrc = src.GetInputArray())
+            using (OutputArray oaDst = dst.GetOutputArray())
+                cveWarpPolar(iaSrc, oaDst, ref dsize, ref center, maxRadius, (int)interpolationType | (int)warpType | (int)mode);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveWarpPolar(IntPtr src, IntPtr dst, ref Size dsize, ref PointF center, double maxRadius, int flags);
+
 
         /// <summary>
         /// Applies a perspective transformation to an image
@@ -1220,6 +1251,50 @@ namespace Emgu.CV
         private static extern void cveHoughLinesP(IntPtr image, IntPtr lines, double rho, double theta, int threshold, double minLineLength, double maxGap);
 
         /// <summary>
+        /// Finds lines in a set of points using the standard Hough transform
+        /// </summary>
+        /// <param name="points">The points, of type CV_32FC2 or CV_32SC2 (e.g. VectorOfPointF or VectorOfPoint)</param>
+        /// <param name="lines">The lines found, a vector of 3 double values for each line: votes, rho, theta. The lines with the most votes are first.</param>
+        /// <param name="linesMax">The maximum number of lines to return</param>
+        /// <param name="threshold">Only lines with more votes than this are returned</param>
+        /// <param name="minRho">The minimum value of rho. It can be negative. Its absolute value is the distance from the line to the origin.</param>
+        /// <param name="maxRho">The maximum value of rho</param>
+        /// <param name="rhoStep">Distance resolution of the accumulator</param>
+        /// <param name="minTheta">The minimum angle in radians</param>
+        /// <param name="maxTheta">The upper bound for the angle in radians</param>
+        /// <param name="thetaStep">Angle resolution of the accumulator in radians</param>
+        public static void HoughLinesPointSet(
+            IInputArray points,
+            IOutputArray lines,
+            int linesMax,
+            int threshold,
+            double minRho,
+            double maxRho,
+            double rhoStep,
+            double minTheta,
+            double maxTheta,
+            double thetaStep)
+        {
+            using (InputArray iaPoints = points.GetInputArray())
+            using (OutputArray oaLines = lines.GetOutputArray())
+                cveHoughLinesPointSet(iaPoints, oaLines, linesMax, threshold, minRho, maxRho, rhoStep, minTheta, maxTheta, thetaStep);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveHoughLinesPointSet(
+            IntPtr points,
+            IntPtr lines,
+            int linesMax,
+            int threshold,
+            double minRho,
+            double maxRho,
+            double rhoStep,
+            double minTheta,
+            double maxTheta,
+            double thetaStep);
+
+        /// <summary>
         /// This function is similiar to cvCalcBackProjectPatch. It slids through image, compares overlapped patches of size wxh with templ using the specified method and stores the comparison results to result
         /// </summary>
         /// <param name="image">Image where the search is running. It should be 8-bit or 32-bit floating-point</param>
@@ -1505,6 +1580,52 @@ namespace Emgu.CV
             int blockSize,
             int apertureSize,
             double k, CvEnum.BorderType borderType);
+
+        /// <summary>
+        /// Calculates the minimal eigenvalue of the gradient covariation matrix of each pixel, for corner detection. Corners are the local maxima of the result.
+        /// </summary>
+        /// <param name="image">Single-channel image, 8-bit or floating-point</param>
+        /// <param name="result">The result, of type CV_32F and the same size as image</param>
+        /// <param name="blockSize">Neighborhood size</param>
+        /// <param name="apertureSize">Aperture parameter for the Sobel operator</param>
+        /// <param name="borderType">Pixel extrapolation method. Wrap is not supported.</param>
+        public static void CornerMinEigenVal(
+            IInputArray image,
+            IOutputArray result,
+            int blockSize,
+            int apertureSize = 3,
+            CvEnum.BorderType borderType = CvEnum.BorderType.Default)
+        {
+            using (InputArray iaImage = image.GetInputArray())
+            using (OutputArray oaResult = result.GetOutputArray())
+                cveCornerMinEigenVal(iaImage, oaResult, blockSize, apertureSize, borderType);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveCornerMinEigenVal(IntPtr image, IntPtr result, int blockSize, int apertureSize, CvEnum.BorderType borderType);
+
+        /// <summary>
+        /// Calculates a feature map for corner detection. Corners are the local maxima of the result.
+        /// </summary>
+        /// <param name="image">Single-channel image, 8-bit or floating-point</param>
+        /// <param name="result">The result, of type CV_32F and the same size as image</param>
+        /// <param name="apertureSize">Aperture parameter for the Sobel operator</param>
+        /// <param name="borderType">Pixel extrapolation method. Wrap is not supported.</param>
+        public static void PreCornerDetect(
+            IInputArray image,
+            IOutputArray result,
+            int apertureSize,
+            CvEnum.BorderType borderType = CvEnum.BorderType.Default)
+        {
+            using (InputArray iaImage = image.GetInputArray())
+            using (OutputArray oaResult = result.GetOutputArray())
+                cvePreCornerDetect(iaImage, oaResult, apertureSize, borderType);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cvePreCornerDetect(IntPtr image, IntPtr result, int apertureSize, CvEnum.BorderType borderType);
 
         /// <summary>
         /// Iterates to find the sub-pixel accurate location of corners, or radial saddle points
@@ -1796,6 +1917,27 @@ namespace Emgu.CV
         }
         [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         private static extern void cvePhaseCorrelate(IntPtr src1, IntPtr src2, IntPtr window, ref double response, ref MCvPoint2D64f result);
+
+        /// <summary>
+        /// Detects the translational shift between two images. It is more accurate than PhaseCorrelate for shifts smaller than a pixel.
+        /// </summary>
+        /// <param name="src1">Source floating point array (CV_32FC1 or CV_64FC1)</param>
+        /// <param name="src2">Source floating point array (CV_32FC1 or CV_64FC1)</param>
+        /// <param name="l2Size">The size of the correlation neighborhood used by the iterative shift refinement algorithm</param>
+        /// <param name="maxIters">The maximum number of iterations of the refinement algorithm</param>
+        /// <returns>The shift between the two images</returns>
+        public static MCvPoint2D64f PhaseCorrelateIterative(IInputArray src1, IInputArray src2, int l2Size = 7, int maxIters = 10)
+        {
+            MCvPoint2D64f resultPt = new MCvPoint2D64f();
+            using (InputArray iaSrc1 = src1.GetInputArray())
+            using (InputArray iaSrc2 = src2.GetInputArray())
+                cvePhaseCorrelateIterative(iaSrc1, iaSrc2, l2Size, maxIters, ref resultPt);
+            CvInvoke.CheckError();
+            return resultPt;
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cvePhaseCorrelateIterative(IntPtr src1, IntPtr src2, int l2Size, int maxIters, ref MCvPoint2D64f result);
 
         /// <summary>
         /// This function computes a Hanning window coefficients in two dimensions.
