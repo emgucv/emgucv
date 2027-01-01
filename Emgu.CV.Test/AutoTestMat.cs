@@ -511,5 +511,221 @@ namespace Emgu.CV.Test
 
             }
         }
+
+        private static Mat CreateFloatMat(int rows, int cols, params float[] values)
+        {
+            Mat m = new Mat(rows, cols, DepthType.Cv32F, 1);
+            m.SetTo(values);
+            return m;
+        }
+
+        private static String GetValues<T>(Mat m) where T : struct
+        {
+            T[] values = new T[m.Total.ToInt32() * m.NumberOfChannels];
+            m.CopyTo(values);
+            return String.Join(",", values);
+        }
+
+        [Test]
+        public void TestTransposeND()
+        {
+            short[] values = new short[2 * 3 * 4];
+            for (int i = 0; i < values.Length; i++)
+                values[i] = (short)i;
+
+            GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+            try
+            {
+                using (Mat src = new Mat(new int[] { 2, 3, 4 }, DepthType.Cv16S, handle.AddrOfPinnedObject()))
+                using (Mat dst = new Mat())
+                using (Mat back = new Mat())
+                {
+                    CvInvoke.Transpose(src, new int[] { 2, 0, 1 }, dst);
+                    EmguAssert.AreEqual("4,2,3", String.Join(",", dst.SizeOfDimension), "Wrong shape");
+
+                    short[] expected = new short[values.Length];
+                    for (int i = 0; i < 2; i++)
+                        for (int j = 0; j < 3; j++)
+                            for (int k = 0; k < 4; k++)
+                                expected[(k * 2 + i) * 3 + j] = values[(i * 3 + j) * 4 + k];
+                    EmguAssert.AreEqual(String.Join(",", expected), GetValues<short>(dst), "Wrong values");
+
+                    CvInvoke.Transpose(dst, new int[] { 1, 2, 0 }, back);
+                    EmguAssert.AreEqual(GetValues<short>(src), GetValues<short>(back), "The inverse order should restore the array");
+
+                    Assert.Throws<CvException>(() => CvInvoke.Transpose(src, new int[] { 0, 1 }, dst));
+                    Assert.Throws<CvException>(() => CvInvoke.Transpose(src, new int[] { 0, 1, 1 }, dst));
+                    Assert.Throws<CvException>(() => CvInvoke.Transpose(src, new int[] { 0, 1, 3 }, dst));
+                    Assert.Throws<CvException>(() => CvInvoke.Transpose(src, new int[] { 0, 1, -1 }, dst));
+                }
+            }
+            finally
+            {
+                handle.Free();
+            }
+        }
+
+        [Test]
+        public void TestEigenNonSymmetric()
+        {
+            //The eigenvalues of a triangular matrix are the values on its diagonal
+            using (Mat src = CreateFloatMat(3, 3, 2, 1, 4, 0, 5, 3, 0, 0, -1))
+            using (Mat values = new Mat())
+            using (Mat vectors = new Mat())
+            using (Mat valuesOnly = new Mat())
+            {
+                CvInvoke.EigenNonSymmetric(src, values, vectors);
+                float[] v = new float[3];
+                values.CopyTo(v);
+                float[] expected = new float[] { 5, 2, -1 };
+                for (int i = 0; i < 3; i++)
+                {
+                    EmguAssert.IsTrue(Math.Abs(v[i] - expected[i]) < 1e-4, String.Format("Eigenvalue {0} is {1}", i, v[i]));
+                    using (Mat row = vectors.Row(i))
+                    using (Mat vector = row.T())
+                    using (Mat product = new Mat())
+                    using (Mat scaled = vector * v[i])
+                    using (Mat empty = new Mat())
+                    {
+                        EmguAssert.IsTrue(CvInvoke.Norm(vector) > 1e-3, "An eigenvector should not be zero");
+                        CvInvoke.Gemm(src, vector, 1, empty, 0, product);
+                        EmguAssert.IsTrue(CvInvoke.Norm(product, scaled) < 1e-4, "Wrong eigenvector");
+                    }
+                }
+
+                CvInvoke.EigenNonSymmetric(src, valuesOnly);
+                EmguAssert.IsTrue(CvInvoke.Norm(values, valuesOnly) < 1e-4, "The eigenvectors should be optional");
+
+                using (Mat notSquare = new Mat(2, 3, DepthType.Cv32F, 1))
+                using (Mat wrongType = new Mat(3, 3, DepthType.Cv8U, 1))
+                using (Mat empty = new Mat())
+                {
+                    Assert.Throws<CvException>(() => CvInvoke.EigenNonSymmetric(notSquare, values));
+                    Assert.Throws<CvException>(() => CvInvoke.EigenNonSymmetric(wrongType, values));
+                    Assert.Throws<CvException>(() => CvInvoke.EigenNonSymmetric(empty, values));
+                }
+            }
+        }
+
+        [Test]
+        public void TestBatchDistance()
+        {
+            using (Mat a = CreateFloatMat(2, 2, 0, 0, 10, 0))
+            using (Mat b = CreateFloatMat(3, 2, 3, 4, 10, 1, 0, 1))
+            using (Mat dist = new Mat())
+            using (Mat idx = new Mat())
+            {
+                CvInvoke.BatchDistance(a, b, dist, DepthType.Default, null, DistanceType.L1);
+                EmguAssert.AreEqual("7,11,1,11,1,11", GetValues<float>(dist), "All distances");
+
+                CvInvoke.BatchDistance(a, b, dist, DepthType.Default, idx, DistanceType.L1, 2);
+                EmguAssert.AreEqual("1,7,1,11", GetValues<float>(dist), "The 2 smallest distances");
+                EmguAssert.AreEqual("2,0,1,0", GetValues<int>(idx), "The 2 nearest rows");
+
+                using (Mat mask = new Mat(2, 3, DepthType.Cv8U, 1))
+                {
+                    mask.SetTo(new byte[] { 1, 1, 0, 0, 0, 0 });
+                    CvInvoke.BatchDistance(a, b, dist, DepthType.Default, idx, DistanceType.L2, 1, mask);
+                    EmguAssert.AreEqual("0,-1", GetValues<int>(idx), "Pairs outside of the mask should be ignored");
+                }
+
+                //Search the second matrix in two parts
+                using (Mat part1 = new Mat(b, new Rectangle(0, 0, 2, 2)))
+                using (Mat part2 = new Mat(b, new Rectangle(0, 2, 2, 1)))
+                {
+                    CvInvoke.BatchDistance(a, part1, dist, DepthType.Default, idx, DistanceType.L1, 1);
+                    EmguAssert.AreEqual("0,1", GetValues<int>(idx), "The nearest rows of the first part");
+                    CvInvoke.BatchDistance(a, part2, dist, DepthType.Default, idx, DistanceType.L1, 1, null, 2);
+                    EmguAssert.AreEqual("2,1", GetValues<int>(idx), "The nearest rows of both parts");
+                    EmguAssert.AreEqual("1,1", GetValues<float>(dist), "The smallest distances of both parts");
+                }
+            }
+        }
+
+        [Test]
+        public void TestBatchDistanceHamming()
+        {
+            using (Mat a = new Mat(1, 2, DepthType.Cv8U, 1))
+            using (Mat b = new Mat(2, 2, DepthType.Cv8U, 1))
+            using (Mat dist = new Mat())
+            {
+                a.SetTo(new byte[] { 0xFF, 0x00 });
+                b.SetTo(new byte[] { 0x0F, 0x00, 0xFF, 0x01 });
+                CvInvoke.BatchDistance(a, b, dist, DepthType.Default, null, DistanceType.Hamming);
+                EmguAssert.AreEqual(DepthType.Cv32S, dist.Depth, "Wrong default type");
+                EmguAssert.AreEqual("4,1", GetValues<int>(dist), "Wrong number of different bits");
+            }
+        }
+
+        [Test]
+        public void TestBatchDistanceCrosscheck()
+        {
+            //Both rows of a are nearest to the first row of b, which is nearest to the second row of a
+            using (Mat a = CreateFloatMat(2, 1, 0, 2))
+            using (Mat b = CreateFloatMat(2, 1, 3, 50))
+            using (Mat dist = new Mat())
+            using (Mat idx = new Mat())
+            {
+                CvInvoke.BatchDistance(a, b, dist, DepthType.Default, idx, DistanceType.L2, 1, null, 0, true);
+                EmguAssert.AreEqual("-1,0", GetValues<int>(idx), "Only mutual nearest rows should be kept");
+            }
+        }
+
+        [Test]
+        public void TestBatchDistanceInvalidInput()
+        {
+            //These must be reported as errors, not crash
+            using (Mat a = CreateFloatMat(2, 2, 0, 0, 10, 0))
+            using (Mat b = CreateFloatMat(3, 2, 3, 4, 10, 1, 0, 1))
+            using (Mat nan = CreateFloatMat(2, 2, float.NaN, float.NaN, float.NaN, float.NaN))
+            using (Mat large = CreateFloatMat(2, 2, 1e30f, 1e30f, -1e30f, -1e30f))
+            using (Mat smallMask = new Mat(1, 1, DepthType.Cv8U, 1))
+            using (Mat noRows = new Mat(0, 2, DepthType.Cv32F, 1))
+            using (Mat dist = new Mat())
+            using (Mat idx = new Mat())
+            {
+                smallMask.SetTo(new MCvScalar(1));
+                Assert.Throws<CvException>(() => CvInvoke.BatchDistance(a, b, dist, DepthType.Default, null, DistanceType.L2, 0, smallMask));
+                Assert.Throws<CvException>(() => CvInvoke.BatchDistance(a, b, dist, DepthType.Default, null, DistanceType.L2, 1));
+                Assert.Throws<CvException>(() => CvInvoke.BatchDistance(a, b, dist, DepthType.Default, idx, DistanceType.L2, 1, null, 5));
+                Assert.Throws<CvException>(() => CvInvoke.BatchDistance(a, b, dist, DepthType.Default, null, DistanceType.Hamming));
+                Assert.Throws<CvException>(() => CvInvoke.BatchDistance(a, b, dist, DepthType.Default, idx, DistanceType.L2, 2, null, 0, true));
+                foreach (Mat m in new Mat[] { nan, large, noRows })
+                {
+                    Assert.Throws<CvException>(() => CvInvoke.BatchDistance(m, b, dist, DepthType.Default, idx, DistanceType.L2, 1, null, 0, true));
+                    Assert.Throws<CvException>(() => CvInvoke.BatchDistance(b, m, dist, DepthType.Default, idx, DistanceType.L2, 1, null, 0, true));
+                }
+            }
+        }
+
+        [Test]
+        public void TestTickMeter()
+        {
+            using (TickMeter meter = new TickMeter())
+            {
+                meter.Stop();
+                EmguAssert.AreEqual(0L, meter.Counter, "Stop without Start should do nothing");
+                EmguAssert.AreEqual(0.0, meter.FPS, "There is no FPS value yet");
+
+                for (int i = 0; i < 2; i++)
+                {
+                    meter.Start();
+                    System.Threading.Thread.Sleep(20);
+                    meter.Stop();
+                }
+                EmguAssert.AreEqual(2L, meter.Counter, "Wrong counter");
+                //The sleep can take longer than requested
+                EmguAssert.IsTrue(meter.TimeMilli > 30 && meter.LastTimeMilli > 15, String.Format("Total {0} ms, last {1} ms", meter.TimeMilli, meter.LastTimeMilli));
+                EmguAssert.IsTrue(meter.LastTimeTicks > 0 && meter.LastTimeTicks < meter.TimeTicks, "Wrong number of ticks");
+                EmguAssert.IsTrue(Math.Abs(meter.TimeSec * 1e3 - meter.TimeMilli) < 1e-6 && Math.Abs(meter.TimeMicro / 1e3 - meter.TimeMilli) < 1e-6, "The units don't match");
+                EmguAssert.IsTrue(Math.Abs(meter.LastTimeSec * 1e3 - meter.LastTimeMilli) < 1e-6 && Math.Abs(meter.LastTimeMicro / 1e3 - meter.LastTimeMilli) < 1e-6, "The units of the last time don't match");
+                EmguAssert.IsTrue(Math.Abs(meter.AvgTimeMilli * 2 - meter.TimeMilli) < 1e-6 && Math.Abs(meter.AvgTimeSec * 2 - meter.TimeSec) < 1e-9, "Wrong average");
+                EmguAssert.IsTrue(Math.Abs(meter.FPS * meter.TimeSec - 2) < 1e-6, "Wrong FPS");
+
+                meter.Reset();
+                EmguAssert.AreEqual(0L, meter.Counter, "Reset should clear the counter");
+                EmguAssert.AreEqual(0L, meter.TimeTicks, "Reset should clear the time");
+            }
+        }
     }
 }

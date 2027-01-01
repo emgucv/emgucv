@@ -111,6 +111,7 @@ CVAPI(void) cveFlipND(cv::_InputArray* src, cv::_OutputArray* dst, int axis);
 CVAPI(void) cveBroadcast(cv::_InputArray* src, cv::_InputArray* shape, cv::_OutputArray* dst);
 CVAPI(void) cveRotate(cv::_InputArray* src, cv::_OutputArray* dst, int rotateCode);
 CVAPI(void) cveTranspose(cv::_InputArray* src, cv::_OutputArray* dst);
+CVAPI(void) cveTransposeND(cv::_InputArray* src, std::vector<int>* order, cv::_OutputArray* dst);
 CVAPI(void) cveLUT(cv::_InputArray* src, cv::_InputArray* lut, cv::_OutputArray* dst);
 CVAPI(void) cveSum(cv::_InputArray* src, cv::Scalar* result);
 CVAPI(void) cveMean(cv::_InputArray* src, cv::_InputArray* mask, cv::Scalar* result);
@@ -176,6 +177,16 @@ CVAPI(void) cveVConcat2(cv::_InputArray* src, cv::_OutputArray* dst);
 CVAPI(double) cvePSNR(cv::_InputArray* src1, cv::_InputArray* src2);
 
 CVAPI(bool) cveEigen(cv::_InputArray* src, cv::_OutputArray* eigenValues, cv::_OutputArray* eigenVectors);
+CVAPI(void) cveEigenNonSymmetric(cv::_InputArray* src, cv::_OutputArray* eigenValues, cv::_OutputArray* eigenVectors);
+
+CVAPI(void) cveBatchDistance(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArray* dist, int dtype, cv::_OutputArray* nidx, int normType, int k, cv::_InputArray* mask, int update, bool crosscheck);
+
+//TickMeter
+CVAPI(cv::TickMeter*) cveTickMeterCreate();
+CVAPI(void) cveTickMeterStart(cv::TickMeter* tickMeter);
+CVAPI(void) cveTickMeterStop(cv::TickMeter* tickMeter);
+CVAPI(void) cveTickMeterReset(cv::TickMeter* tickMeter);
+CVAPI(void) cveTickMeterRelease(cv::TickMeter** tickMeter);
 
 //Algorithm 
 CVAPI(void) cveAlgorithmRead(cv::Algorithm* algorithm, cv::FileNode* node);

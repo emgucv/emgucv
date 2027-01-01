@@ -2286,6 +2286,76 @@ namespace Emgu.CV
         private static extern bool cveEigen(IntPtr src, IntPtr eigenValues, IntPtr eigenVectors);
 
         /// <summary>
+        /// Computes the eigenvalues and eigenvectors of a square matrix that doesn't have to be symmetric. All of its eigenvalues must be real numbers.
+        /// </summary>
+        /// <param name="src">The input square matrix, of type CV_32FC1 or CV_64FC1</param>
+        /// <param name="eigenValues">The output vector of eigenvalues, in descending order and of the same type as <paramref name="src"/></param>
+        /// <param name="eigenVectors">The optional output matrix of eigenvectors, stored as rows in the same order as the eigenvalues. Their length isn't normalized.</param>
+        public static void EigenNonSymmetric(
+            IInputArray src,
+            IOutputArray eigenValues,
+            IOutputArray eigenVectors = null)
+        {
+            using (InputArray iaSrc = src.GetInputArray())
+            using (OutputArray oaEigenValues = eigenValues.GetOutputArray())
+            using (OutputArray oaEigenVectors =
+                eigenVectors == null ? OutputArray.GetEmpty() : eigenVectors.GetOutputArray())
+                cveEigenNonSymmetric(iaSrc, oaEigenValues, oaEigenVectors);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveEigenNonSymmetric(IntPtr src, IntPtr eigenValues, IntPtr eigenVectors);
+
+        /// <summary>
+        /// Computes the distance between each row of one matrix and each row of another, or finds the nearest rows by comparing all of them
+        /// </summary>
+        /// <param name="src1">The first matrix, of type CV_8UC1 or CV_32FC1, with one vector in each row</param>
+        /// <param name="src2">The second matrix, with the same type and number of columns</param>
+        /// <param name="dist">The output distances, with one row for each row of <paramref name="src1"/>. It has one column for each row of <paramref name="src2"/>, or the <paramref name="k"/> smallest distances in ascending order.</param>
+        /// <param name="dtype">The type of the distances, CV_32S or CV_32F. By default, CV_32S for the Hamming distances and CV_32F for the others.</param>
+        /// <param name="nidx">The output row numbers in <paramref name="src2"/> of the nearest rows, or -1 if there is none. Required if <paramref name="k"/> is greater than 0, otherwise it must be null.</param>
+        /// <param name="distanceType">The type of distance. The Hamming distances need CV_8U input.</param>
+        /// <param name="k">The number of nearest rows to find, or 0 to get all distances</param>
+        /// <param name="mask">Optional matrix of type CV_8UC1, with a row for each row of <paramref name="src1"/> and a column for each row of <paramref name="src2"/>. Pairs with the value 0 are ignored.</param>
+        /// <param name="update">To search a large matrix in parts, the row number of the first row of this part. If it isn't 0, the results of the earlier parts in <paramref name="dist"/> and <paramref name="nidx"/> are updated.</param>
+        /// <param name="crosscheck">If true, only keep pairs where each row is the nearest one of the other. Needs a <paramref name="k"/> of 1, no mask and no update.</param>
+        public static void BatchDistance(
+            IInputArray src1,
+            IInputArray src2,
+            IOutputArray dist,
+            CvEnum.DepthType dtype = CvEnum.DepthType.Default,
+            IOutputArray nidx = null,
+            Features.DistanceType distanceType = Features.DistanceType.L2,
+            int k = 0,
+            IInputArray mask = null,
+            int update = 0,
+            bool crosscheck = false)
+        {
+            using (InputArray iaSrc1 = src1.GetInputArray())
+            using (InputArray iaSrc2 = src2.GetInputArray())
+            using (OutputArray oaDist = dist.GetOutputArray())
+            using (OutputArray oaNidx = nidx == null ? OutputArray.GetEmpty() : nidx.GetOutputArray())
+            using (InputArray iaMask = mask == null ? InputArray.GetEmpty() : mask.GetInputArray())
+                cveBatchDistance(iaSrc1, iaSrc2, oaDist, dtype, oaNidx, distanceType, k, iaMask, update, crosscheck);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveBatchDistance(
+            IntPtr src1,
+            IntPtr src2,
+            IntPtr dist,
+            CvEnum.DepthType dtype,
+            IntPtr nidx,
+            Features.DistanceType normType,
+            int k,
+            IntPtr mask,
+            int update,
+            [MarshalAs(CvInvoke.BoolMarshalType)]
+            bool crosscheck);
+
+        /// <summary>
         /// Normalizes the input array so that it's norm or value range takes the certain value(s).
         /// </summary>
         /// <param name="src">The input array</param>
@@ -2499,6 +2569,24 @@ namespace Emgu.CV
 
         [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         private static extern void cveTranspose(IntPtr src, IntPtr dst);
+
+        /// <summary>
+        /// Change the order of the dimensions of an array with any number of dimensions
+        /// </summary>
+        /// <param name="src">The source array. The channels of an element stay together.</param>
+        /// <param name="order">The new order: dimension i of the result is dimension order[i] of the source. It must contain each dimension once.</param>
+        /// <param name="dst">The destination array, of the same type as the source. It must not be the source array.</param>
+        public static void Transpose(IInputArray src, int[] order, IOutputArray dst)
+        {
+            using (InputArray iaSrc = src.GetInputArray())
+            using (VectorOfInt vOrder = new VectorOfInt(order))
+            using (OutputArray oaDst = dst.GetOutputArray())
+                cveTransposeND(iaSrc, vOrder, oaDst);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        private static extern void cveTransposeND(IntPtr src, IntPtr order, IntPtr dst);
 
         /// <summary>
         /// Returns determinant of the square matrix mat. The direct method is used for small matrices and Gaussian elimination is used for larger matrices. For symmetric positive-determined matrices it is also possible to run SVD with U=V=NULL and then calculate determinant as a product of the diagonal elements of W

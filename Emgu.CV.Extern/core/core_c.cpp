@@ -566,6 +566,15 @@ void cveTranspose(cv::_InputArray* src, cv::_OutputArray* dst)
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+void cveTransposeND(cv::_InputArray* src, std::vector<int>* order, cv::_OutputArray* dst)
+{
+	try
+	{
+		cv::transpose(*src, *order, *dst);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
 void cveLUT(cv::_InputArray* src, cv::_InputArray* lut, cv::_OutputArray* dst)
 {
 	try
@@ -1009,6 +1018,95 @@ bool cveEigen(cv::_InputArray* src, cv::_OutputArray* eigenValues, cv::_OutputAr
 		return cv::eigen(*src, *eigenValues, eigenVectors ? *eigenVectors : static_cast<cv::OutputArray>(cv::noArray()));
 	}
 	CVAPI_CATCH_CV_ERRORS(false)
+}
+
+void cveEigenNonSymmetric(cv::_InputArray* src, cv::_OutputArray* eigenValues, cv::_OutputArray* eigenVectors)
+{
+	try
+	{
+		CV_Assert(!src->empty());
+		cv::eigenNonSymmetric(*src, *eigenValues, eigenVectors ? *eigenVectors : static_cast<cv::OutputArray>(cv::noArray()));
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveBatchDistance(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArray* dist, int dtype, cv::_OutputArray* nidx, int normType, int k, cv::_InputArray* mask, int update, bool crosscheck)
+{
+	try
+	{
+		cv::Mat m1 = src1->getMat(), m2 = src2->getMat();
+		cv::OutputArray indices = nidx ? *nidx : static_cast<cv::OutputArray>(cv::noArray());
+		cv::InputArray maskArray = mask ? *mask : static_cast<cv::InputArray>(cv::noArray());
+
+		//OpenCV does not check the following, and would access invalid memory or return meaningless values
+		if (!maskArray.empty())
+			CV_Assert(maskArray.type() == CV_8UC1 && maskArray.size() == cv::Size(m2.rows, m1.rows));
+		if (k > 0 && update != 0)
+		{
+			cv::Size resultSize(std::min(k, m2.rows), m1.rows);
+			CV_Assert(dist->size() == resultSize && indices.size() == resultSize && indices.type() == CV_32SC1);
+			CV_Assert(dist->type() == (dtype >= 0 ? dtype : (normType == cv::NORM_HAMMING || normType == cv::NORM_HAMMING2 ? CV_32S : CV_32F)));
+		}
+		if (crosscheck)
+		{
+			CV_Assert(!m1.empty() && !m2.empty());
+			if (m1.depth() == CV_32F)
+			{
+				//Every row needs a nearest neighbor, so the distances must be valid numbers that don't overflow
+				double limit = std::sqrt(FLT_MAX / m1.cols) / 4;
+				CV_Assert(cv::checkRange(m1, true, 0, -limit, limit) && cv::checkRange(m2, true, 0, -limit, limit));
+			}
+		}
+		cv::batchDistance(m1, m2, *dist, dtype, indices, normType, k, maskArray, update, crosscheck);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+//TickMeter
+cv::TickMeter* cveTickMeterCreate()
+{
+	try
+	{
+		return new cv::TickMeter();
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveTickMeterStart(cv::TickMeter* tickMeter)
+{
+	try
+	{
+		tickMeter->start();
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveTickMeterStop(cv::TickMeter* tickMeter)
+{
+	try
+	{
+		tickMeter->stop();
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveTickMeterReset(cv::TickMeter* tickMeter)
+{
+	try
+	{
+		tickMeter->reset();
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveTickMeterRelease(cv::TickMeter** tickMeter)
+{
+	try
+	{
+		delete *tickMeter;
+		*tickMeter = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 //Algorithm

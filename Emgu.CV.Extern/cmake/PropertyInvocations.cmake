@@ -285,6 +285,37 @@
 	""
 	${HAVE_opencv_core})
 
+  CREATE_OCV_CLASS_PROPERTY(
+    "core/tick_meter"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Core/TickMeter.g.cs"
+    "cv::TickMeter"
+    "TickMeter"
+    "TimeTicks;TimeMicro;TimeMilli;TimeSec;LastTimeTicks;LastTimeMicro;LastTimeMilli;LastTimeSec;Counter;FPS;AvgTimeSec;AvgTimeMilli"
+    "int64;double;double;double;int64;double;double;double;int64;double;double;double"
+    "propR;propR;propR;propR;propR;propR;propR;propR;propR;propR;propR;propR"
+    "TimeTicks;TimeMicro;TimeMilli;TimeSec;LastTimeTicks;LastTimeMicro;LastTimeMilli;LastTimeSec;Counter;FPS;AvgTimeSec;AvgTimeMilli"
+    "Int64;double;double;double;Int64;double;double;double;Int64;double;double;double"
+    "The total time, in ticks. The length of a tick depends on the system, so use TimeSec to get seconds.;
+    The total time, in microseconds;
+    The total time, in milliseconds;
+    The total time, in seconds;
+    The time between the last Start and Stop, in ticks;
+    The time between the last Start and Stop, in microseconds;
+    The time between the last Start and Stop, in milliseconds;
+    The time between the last Start and Stop, in seconds;
+    The number of times that the time was measured;
+    The average number of measurements per second, such as the frames per second;
+    The average time of a measurement, in seconds;
+    The average time of a measurement, in milliseconds"
+    "Emgu.CV"
+    "CvInvoke"
+    "TickMeter"
+    ""
+    "#include \"opencv2/core/utility.hpp\""
+    ""
+    ""
+    ${HAVE_opencv_core})
+
   CREATE_OCV_CLASS_PROPERTY( 
     "core/moments" 
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV/Core/Moments.g.cs"

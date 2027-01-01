@@ -24,7 +24,6 @@ tracked on GitHub and are not repeated here.
 
 Found by comparing names, so check each one before starting.
 
-- [ ] **Core:** `TickMeter`, `batchDistance`, `eigenNonSymmetric`, `transposeND`, CUDA `HostMem`
 - [ ] **DNN:** `blobFromImageWithParams`, `NMSBoxesBatched`, `Net.forwardAsync`, `Net.getLayerShapes`,
       `Net.getFLOPS`
 - [ ] **HighGUI:** `moveWindow`, `resizeWindow`, `getWindowImageRect`, trackbars, `waitKeyEx`
@@ -32,8 +31,8 @@ Found by comparing names, so check each one before starting.
       `findPlanes`, and the `show*` viewer functions
 - [ ] **Object detection:** missing members of `ArucoDetector`, `CharucoBoard`, `Dictionary`,
       `BarcodeDetector`, `QRCodeDetector` and `CCheckerDetector`
-- [ ] **CUDA:** `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar arithmetic
-      functions
+- [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
+      arithmetic functions
 - [ ] **Contrib:** most of `fuzzy`, the `text` OCR decoders, the rest of `ximgproc` (`findEllipses`,
       `ContourFitting`, `FastHoughTransform`, selective search strategies), more `ml` accessors
 - [ ] **C# wrapper for `dnn_objdetect`.** `cveInferBbox*` exists in the native library but nothing calls it.
