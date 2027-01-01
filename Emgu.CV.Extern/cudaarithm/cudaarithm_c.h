@@ -34,6 +34,10 @@ namespace cv
 		class Convolution
 		{
 		};
+
+		class DFT
+		{
+		};
 	}
 }
 #endif
@@ -156,4 +160,12 @@ CVAPI(void) cudaConvolutionRelease(cv::Ptr<cv::cuda::Convolution>** convolution)
 CVAPI(void) cudaInRange(cv::_InputArray* src, cv::Scalar* lowerb, cv::Scalar* upperb, cv::_OutputArray* dst, cv::cuda::Stream* stream);
 
 CVAPI(void) cudaSetGlDevice(int device);
+
+CVAPI(void) cudaMinMax(cv::_InputArray* src, double* minVal, double* maxVal, cv::_InputArray* mask);
+
+CVAPI(cv::cuda::DFT*) cudaDFTCreate(cv::Size* dftSize, int flags, cv::Ptr<cv::cuda::DFT>** sharedPtr);
+
+CVAPI(void) cudaDFTCompute(cv::cuda::DFT* dft, cv::Size* dftSize, int flags, cv::_InputArray* image, cv::_OutputArray* result, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaDFTRelease(cv::Ptr<cv::cuda::DFT>** dft);
 #endif

@@ -1673,6 +1673,64 @@ ENDIF()
 
 ############################### cudaimgproc code gen END ##############################
 
+############################### cudastereo code gen START ##############################
+IF (NOT HAVE_opencv_cudastereo)
+  SET(HAVE_opencv_cudastereo FALSE)
+ENDIF()
+  CREATE_OCV_CLASS_PROPERTY( 
+    "cudastereo/cuda_stereo_belief_propagation" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Cuda/Stereo/CudaStereoBeliefPropagation.g.cs"
+    "cv::cuda::StereoBeliefPropagation" 
+    "CudaStereoBeliefPropagation" 
+    "NumDisparities;NumIters;NumLevels;MaxDataTerm;DataWeight;MaxDiscTerm;DiscSingleJump;MsgType" 
+    "int;int;int;double;double;double;double;int" 
+    "prop;prop;prop;prop;prop;prop;prop;prop"
+    "NumDisparities;NumIters;NumLevels;MaxDataTerm;DataWeight;MaxDiscTerm;DiscSingleJump;MsgType" 
+    "int;int;int;double;double;double;double;Emgu.CV.CvEnum.DepthType"
+    "Number of disparities;
+  Number of BP iterations on each level;
+  Number of levels;
+  Truncation of data cost;
+  Data weight;
+  Truncation of discontinuity cost;
+  Discontinuity single jump;
+  Type for messages. Cv16S and Cv32F are supported"
+    "Emgu.CV.Cuda"
+    "CudaInvoke"
+    "CudaStereoBeliefPropagation"
+	""
+    "#include \"cudastereo_c.h\""
+	""
+	""
+	${HAVE_opencv_cudastereo})
+
+  CREATE_OCV_CLASS_PROPERTY( 
+    "cudastereo/cuda_stereo_sgm" 
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Cuda/Stereo/CudaStereoSGM.g.cs"
+    "cv::cuda::StereoSGM" 
+    "CudaStereoSGM" 
+    "MinDisparity;NumDisparities;P1;P2;UniquenessRatio;Mode" 
+    "int;int;int;int;int;int" 
+    "prop;prop;prop;prop;prop;prop"
+    "MinDisparity;NumDisparities;P1;P2;UniquenessRatio;Mode" 
+    "int;int;int;int;int;CudaStereoSGM.ModeType"
+    "Minimum possible disparity value;
+  Maximum disparity minus minimum disparity. The value must be 64, 128 or 256;
+  The first parameter controlling the disparity smoothness;
+  The second parameter controlling the disparity smoothness;
+  Margin in percentage by which the best (minimum) computed cost function value should win the second best value to consider the found match correct;
+  The path aggregation mode"
+    "Emgu.CV.Cuda"
+    "CudaInvoke"
+    "CudaStereoSGM"
+	""
+    "#include \"cudastereo_c.h\""
+	""
+	""
+	${HAVE_opencv_cudastereo})
+
+############################### cudastereo code gen END ##############################
+
 ############################### cudaobjdetect code gen START ##############################
 IF (NOT HAVE_opencv_cudaobjdetect)
   SET(HAVE_opencv_cudaobjdetect FALSE)

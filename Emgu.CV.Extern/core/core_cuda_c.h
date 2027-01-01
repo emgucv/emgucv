@@ -125,6 +125,39 @@ CVAPI(bool) streamQueryIfComplete(cv::cuda::Stream* stream);
 
 //CVAPI(void) streamEnqueueCopy(cv::cuda::Stream* stream, cv::cuda::GpuMat* src, cv::cuda::GpuMat* dst);
 
+//----------------------------------------------------------------------------
+//
+//  HostMem
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::cuda::HostMem*) cudaHostMemCreate(int allocType);
+
+CVAPI(cv::cuda::HostMem*) cudaHostMemCreateWithSize(int rows, int cols, int type, int allocType);
+
+CVAPI(cv::cuda::HostMem*) cudaHostMemCreateFromInputArray(cv::_InputArray* arr, int allocType);
+
+CVAPI(cv::cuda::HostMem*) cudaHostMemCreateCopy(cv::cuda::HostMem* hostMem);
+
+CVAPI(void) cudaHostMemRelease(cv::cuda::HostMem** hostMem);
+
+CVAPI(void) cudaHostMemAllocate(cv::cuda::HostMem* hostMem, int rows, int cols, int type);
+
+CVAPI(cv::cuda::HostMem*) cudaHostMemClone(cv::cuda::HostMem* hostMem);
+
+CVAPI(cv::cuda::HostMem*) cudaHostMemReshape(cv::cuda::HostMem* hostMem, int cn, int rows);
+
+CVAPI(void) cudaHostMemCreateMatHeader(cv::cuda::HostMem* hostMem, cv::Mat* header);
+
+CVAPI(void) cudaHostMemCreateGpuMatHeader(cv::cuda::HostMem* hostMem, cv::cuda::GpuMat* header);
+
+CVAPI(void) cudaHostMemGetInfo(cv::cuda::HostMem* hostMem, int* rows, int* cols, int* type, size_t* step, uchar** data, int* allocType, bool* isContinuous);
+
+CVAPI(cv::_InputArray*) cudaInputArrayFromHostMem(cv::cuda::HostMem* hostMem);
+
+CVAPI(cv::_OutputArray*) cudaOutputArrayFromHostMem(cv::cuda::HostMem* hostMem);
+
+CVAPI(cv::_InputOutputArray*) cudaInputOutputArrayFromHostMem(cv::cuda::HostMem* hostMem);
+
 
 
 

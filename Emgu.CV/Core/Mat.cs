@@ -352,12 +352,10 @@ namespace Emgu.CV
 
         internal bool _needDispose;
 
-        /*
         /// <summary>
-        /// An option parent object to keep reference to
+        /// An object that owns the memory this Mat header points to (for example a CudaHostMem), kept here so it stays alive as long as the header.
         /// </summary>
         internal object _parent;
-        */
 
         internal Mat(IntPtr ptr, bool needDispose, bool useCustomMemAllocator = false)
         {

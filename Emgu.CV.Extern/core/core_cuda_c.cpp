@@ -402,3 +402,174 @@ cv::cuda::GpuMat* gpuMatGetSubRect(const cv::cuda::GpuMat* arr, cv::Rect* rect)
 	}
 	CVAPI_CATCH_CV_ERRORS(0)
 }
+
+//----------------------------------------------------------------------------
+//
+//  HostMem
+//
+//----------------------------------------------------------------------------
+
+static cv::cuda::HostMem::AllocType checkHostMemAllocType(int allocType)
+{
+	if (allocType != cv::cuda::HostMem::PAGE_LOCKED && allocType != cv::cuda::HostMem::SHARED && allocType != cv::cuda::HostMem::WRITE_COMBINED)
+		CV_Error(cv::Error::StsBadFlag, "Invalid alloc type");
+	return static_cast<cv::cuda::HostMem::AllocType>(allocType);
+}
+
+// cv::cuda::HostMem::create only checks these with CV_DbgAssert.
+static void checkHostMemSize(int rows, int cols, int type)
+{
+	if (rows < 0 || cols < 0)
+		CV_Error(cv::Error::StsBadSize, "The number of rows and columns must not be negative");
+	if (type < 0 || type != (type & cv::Mat::TYPE_MASK))
+		CV_Error(cv::Error::StsBadArg, "Invalid matrix type");
+}
+
+cv::cuda::HostMem* cudaHostMemCreate(int allocType)
+{
+	try
+	{
+		return new cv::cuda::HostMem(checkHostMemAllocType(allocType));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::cuda::HostMem* cudaHostMemCreateWithSize(int rows, int cols, int type, int allocType)
+{
+	try
+	{
+		checkHostMemSize(rows, cols, type);
+		return new cv::cuda::HostMem(rows, cols, type, checkHostMemAllocType(allocType));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::cuda::HostMem* cudaHostMemCreateFromInputArray(cv::_InputArray* arr, int allocType)
+{
+	try
+	{
+		return new cv::cuda::HostMem(*arr, checkHostMemAllocType(allocType));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::cuda::HostMem* cudaHostMemCreateCopy(cv::cuda::HostMem* hostMem)
+{
+	try
+	{
+		//A new header for the same memory. It holds its own reference.
+		return new cv::cuda::HostMem(*hostMem);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaHostMemRelease(cv::cuda::HostMem** hostMem)
+{
+	try
+	{
+		delete *hostMem;
+		*hostMem = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaHostMemAllocate(cv::cuda::HostMem* hostMem, int rows, int cols, int type)
+{
+	try
+	{
+		checkHostMemSize(rows, cols, type);
+		hostMem->create(rows, cols, type);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::cuda::HostMem* cudaHostMemClone(cv::cuda::HostMem* hostMem)
+{
+	try
+	{
+		return new cv::cuda::HostMem(hostMem->clone());
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::cuda::HostMem* cudaHostMemReshape(cv::cuda::HostMem* hostMem, int cn, int rows)
+{
+	try
+	{
+		if (hostMem->empty())
+			CV_Error(cv::Error::StsBadArg, "The HostMem is empty");
+		if (cn < 0 || cn > CV_CN_MAX || rows < 0)
+			CV_Error(cv::Error::StsOutOfRange, "Bad number of channels or rows");
+		return new cv::cuda::HostMem(hostMem->reshape(cn, rows));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaHostMemCreateMatHeader(cv::cuda::HostMem* hostMem, cv::Mat* header)
+{
+	try
+	{
+		if (hostMem->empty())
+		{
+			header->release();
+			return;
+		}
+		cv::Mat m = hostMem->createMatHeader();
+		cv::swap(m, *header);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaHostMemCreateGpuMatHeader(cv::cuda::HostMem* hostMem, cv::cuda::GpuMat* header)
+{
+	try
+	{
+		if (hostMem->empty())
+			CV_Error(cv::Error::StsBadArg, "The HostMem is empty");
+		cv::cuda::GpuMat m = hostMem->createGpuMatHeader();
+		header->swap(m);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaHostMemGetInfo(cv::cuda::HostMem* hostMem, int* rows, int* cols, int* type, size_t* step, uchar** data, int* allocType, bool* isContinuous)
+{
+	try
+	{
+		*rows = hostMem->rows;
+		*cols = hostMem->cols;
+		*type = hostMem->type();
+		*step = hostMem->step;
+		*data = hostMem->data;
+		*allocType = static_cast<int>(hostMem->alloc_type);
+		*isContinuous = hostMem->isContinuous();
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::_InputArray* cudaInputArrayFromHostMem(cv::cuda::HostMem* hostMem)
+{
+	try
+	{
+		return new cv::_InputArray(*hostMem);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::_OutputArray* cudaOutputArrayFromHostMem(cv::cuda::HostMem* hostMem)
+{
+	try
+	{
+		return new cv::_OutputArray(*hostMem);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+cv::_InputOutputArray* cudaInputOutputArrayFromHostMem(cv::cuda::HostMem* hostMem)
+{
+	try
+	{
+		return new cv::_InputOutputArray(*hostMem);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}

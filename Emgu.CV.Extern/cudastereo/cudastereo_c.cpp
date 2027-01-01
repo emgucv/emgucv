@@ -145,3 +145,128 @@ void cudaDrawColorDisp(cv::_InputArray* srcDisp, cv::_OutputArray* dstDisp, int 
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+cv::cuda::StereoBeliefPropagation* cudaStereoBeliefPropagationCreate(int ndisp, int iters, int levels, int msgType, cv::Ptr<cv::cuda::StereoBeliefPropagation>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (ndisp <= 0 || iters <= 0 || levels <= 0)
+			CV_Error(cv::Error::StsOutOfRange, "ndisp, iters and levels must be positive");
+		if (msgType != CV_32F && msgType != CV_16S)
+			CV_Error(cv::Error::StsBadArg, "The message type must be CV_32F or CV_16S");
+		cv::Ptr<cv::cuda::StereoBeliefPropagation> ptr = cv::cuda::createStereoBeliefPropagation(ndisp, iters, levels, msgType);
+		*sharedPtr = new cv::Ptr<cv::cuda::StereoBeliefPropagation>(ptr);
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaStereoBeliefPropagationCompute(cv::cuda::StereoBeliefPropagation* stereo, cv::_InputArray* left, cv::_InputArray* right, cv::_OutputArray* disparity, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (left->empty() || right->empty())
+			CV_Error(cv::Error::StsBadArg, "The left and right images must not be empty");
+		stereo->compute(*left, *right, *disparity, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaStereoBeliefPropagationComputeData(cv::cuda::StereoBeliefPropagation* stereo, cv::_InputArray* data, cv::_OutputArray* disparity, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (data->empty())
+			CV_Error(cv::Error::StsBadArg, "The data cost must not be empty");
+		stereo->compute(*data, *disparity, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaStereoBeliefPropagationEstimateRecommendedParams(int width, int height, int* ndisp, int* iters, int* levels)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (width <= 0 || height <= 0)
+			CV_Error(cv::Error::StsBadSize, "The width and height must be positive");
+		cv::cuda::StereoBeliefPropagation::estimateRecommendedParams(width, height, *ndisp, *iters, *levels);
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaStereoBeliefPropagationRelease(cv::Ptr<cv::cuda::StereoBeliefPropagation>** stereo)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_CUDASTEREO
+		delete *stereo;
+		*stereo = 0;
+#else
+		throw_no_cudastereo();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::cuda::StereoSGM* cudaStereoSGMCreate(int minDisparity, int numDisparities, int p1, int p2, int uniquenessRatio, int mode, cv::Ptr<cv::cuda::StereoSGM>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (numDisparities != 64 && numDisparities != 128 && numDisparities != 256)
+			CV_Error(cv::Error::StsBadArg, "The number of disparities must be 64, 128 or 256");
+		if (mode != cv::cuda::StereoSGM::MODE_HH && mode != cv::cuda::StereoSGM::MODE_HH4)
+			CV_Error(cv::Error::StsBadArg, "The mode must be MODE_HH or MODE_HH4");
+		cv::Ptr<cv::cuda::StereoSGM> ptr = cv::cuda::createStereoSGM(minDisparity, numDisparities, p1, p2, uniquenessRatio, mode);
+		*sharedPtr = new cv::Ptr<cv::cuda::StereoSGM>(ptr);
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaStereoSGMCompute(cv::cuda::StereoSGM* stereo, cv::_InputArray* left, cv::_InputArray* right, cv::_OutputArray* disparity, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (left->empty() || right->empty())
+			CV_Error(cv::Error::StsBadArg, "The left and right images must not be empty");
+		stereo->compute(*left, *right, *disparity, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaStereoSGMRelease(cv::Ptr<cv::cuda::StereoSGM>** stereo)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_CUDASTEREO
+		delete *stereo;
+		*stereo = 0;
+#else
+		throw_no_cudastereo();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

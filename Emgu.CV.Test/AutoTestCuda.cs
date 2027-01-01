@@ -1439,5 +1439,663 @@ namespace Emgu.CV.Test
 
             return imgGPUMat3;
         }
+
+        private static Mat RandomMat(int rows, int cols, DepthType depth, int channels, double low, double high)
+        {
+            Mat m = new Mat(rows, cols, depth, channels);
+            CvInvoke.Randu(m, new MCvScalar(low, low, low, low), new MCvScalar(high, high, high, high));
+            return m;
+        }
+
+        private static double MaxAbsDiff(IInputArray a, IInputArray b)
+        {
+            using (Mat diff = new Mat())
+            {
+                CvInvoke.AbsDiff(a, b, diff);
+                using (Mat flat = diff.Reshape(1))
+                {
+                    double min = 0, max = 0;
+                    Point minLoc = new Point(), maxLoc = new Point();
+                    CvInvoke.MinMaxLoc(flat, ref min, ref max, ref minLoc, ref maxLoc);
+                    return max;
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaMinMax()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16S, DepthType.Cv32F, DepthType.Cv64F })
+            {
+                using (Mat m = RandomMat(123, 217, depth, 1, 0, 200))
+                using (Mat mask = new Mat(m.Size, DepthType.Cv8U, 1))
+                using (GpuMat g = new GpuMat(m))
+                using (GpuMat gMask = new GpuMat())
+                {
+                    mask.SetTo(new MCvScalar(0));
+                    using (Mat roi = new Mat(mask, new Rectangle(10, 20, 100, 50)))
+                        roi.SetTo(new MCvScalar(255));
+                    gMask.Upload(mask);
+
+                    double min = 0, max = 0;
+                    Point minLoc = new Point(), maxLoc = new Point();
+                    CvInvoke.MinMaxLoc(m, ref min, ref max, ref minLoc, ref maxLoc);
+                    CudaInvoke.MinMax(g, out double gMin, out double gMax);
+                    Assert.That(gMin, Is.EqualTo(min));
+                    Assert.That(gMax, Is.EqualTo(max));
+
+                    CvInvoke.MinMaxLoc(m, ref min, ref max, ref minLoc, ref maxLoc, mask);
+                    CudaInvoke.MinMax(g, out gMin, out gMax, gMask);
+                    Assert.That(gMin, Is.EqualTo(min));
+                    Assert.That(gMax, Is.EqualTo(max));
+
+                    //A mask of the wrong size
+                    using (GpuMat badMask = new GpuMat(10, 10, DepthType.Cv8U, 1))
+                        Assert.Throws<CvException>(() => CudaInvoke.MinMax(g, out gMin, out gMax, badMask));
+                }
+            }
+
+            //More than one channel, and an empty source
+            using (GpuMat color = new GpuMat(10, 10, DepthType.Cv8U, 3))
+            using (GpuMat empty = new GpuMat())
+            {
+                Assert.Throws<CvException>(() => CudaInvoke.MinMax(color, out double a, out double b));
+                Assert.Throws<CvException>(() => CudaInvoke.MinMax(empty, out double a, out double b));
+            }
+        }
+
+        [Test]
+        public void TestCudaScalarArithm()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            //The OpenCV *WithScalar functions (addWithScalar and so on) are the normal functions called with a scalar:
+            //pass a ScalarArray as the second source.
+            MCvScalar value = new MCvScalar(20, 35, 50);
+            using (Mat m = RandomMat(96, 131, DepthType.Cv8U, 3, 0, 256))
+            using (GpuMat g = new GpuMat(m))
+            using (ScalarArray sa = new ScalarArray(value))
+            using (Mat cpu = new Mat())
+            using (GpuMat gpu = new GpuMat())
+            using (Mat fromGpu = new Mat())
+            using (Stream stream = new Stream())
+            {
+                Action<Action, Action<Stream>, String> check = (cpuOp, gpuOp, name) =>
+                {
+                    cpuOp();
+                    gpuOp(null);
+                    gpu.Download(fromGpu);
+                    Assert.That(MaxAbsDiff(cpu, fromGpu), Is.LessThanOrEqualTo(1), name);
+                    //The asynchronous version
+                    gpu.SetTo(new MCvScalar(0));
+                    gpuOp(stream);
+                    stream.WaitForCompletion();
+                    gpu.Download(fromGpu);
+                    Assert.That(MaxAbsDiff(cpu, fromGpu), Is.LessThanOrEqualTo(1), name + " (stream)");
+                };
+
+                check(() => CvInvoke.Add(m, sa, cpu), st => CudaInvoke.Add(g, sa, gpu, null, DepthType.Default, st), "Add");
+                check(() => CvInvoke.Subtract(m, sa, cpu), st => CudaInvoke.Subtract(g, sa, gpu, null, DepthType.Default, st), "Subtract");
+                check(() => CvInvoke.Multiply(m, sa, cpu), st => CudaInvoke.Multiply(g, sa, gpu, 1.0, DepthType.Default, st), "Multiply");
+                check(() => CvInvoke.Divide(m, sa, cpu), st => CudaInvoke.Divide(g, sa, gpu, 1.0, DepthType.Default, st), "Divide");
+                check(() => CvInvoke.AbsDiff(m, sa, cpu), st => CudaInvoke.Absdiff(g, sa, gpu, st), "Absdiff");
+                check(() => CvInvoke.BitwiseAnd(m, sa, cpu), st => CudaInvoke.BitwiseAnd(g, sa, gpu, null, st), "BitwiseAnd");
+                check(() => CvInvoke.BitwiseOr(m, sa, cpu), st => CudaInvoke.BitwiseOr(g, sa, gpu, null, st), "BitwiseOr");
+                check(() => CvInvoke.BitwiseXor(m, sa, cpu), st => CudaInvoke.BitwiseXor(g, sa, gpu, null, st), "BitwiseXor");
+                check(() => CvInvoke.Compare(m, sa, cpu, CmpType.GreaterThan), st => CudaInvoke.Compare(g, sa, gpu, CmpType.GreaterThan, st), "Compare");
+
+                //Min and Max with a scalar only support a single channel
+                using (Mat m1 = RandomMat(96, 131, DepthType.Cv16S, 1, -500, 500))
+                using (GpuMat g1 = new GpuMat(m1))
+                using (ScalarArray sa1 = new ScalarArray(37))
+                {
+                    cpu.Create(m1.Rows, m1.Cols, DepthType.Cv16S, 1);
+                    gpu.Create(m1.Rows, m1.Cols, DepthType.Cv16S, 1);
+                    check(() => CvInvoke.Min(m1, sa1, cpu), st => CudaInvoke.Min(g1, sa1, gpu, st), "Min");
+                    check(() => CvInvoke.Max(m1, sa1, cpu), st => CudaInvoke.Max(g1, sa1, gpu, st), "Max");
+                    //The scalar first
+                    check(() => CvInvoke.Subtract(sa1, m1, cpu), st => CudaInvoke.Subtract(sa1, g1, gpu, null, DepthType.Default, st), "Subtract (scalar first)");
+                }
+
+                //Sources that the scalar versions do not support. OpenCV only checks these in a debug build.
+                using (GpuMat five = new GpuMat(8, 8, DepthType.Cv8U, 5))
+                using (GpuMat two = new GpuMat(8, 8, DepthType.Cv8U, 2))
+                using (GpuMat doubles = new GpuMat(8, 8, DepthType.Cv64F, 1))
+                using (GpuMat half = new GpuMat(8, 8, DepthType.Cv16F, 1))
+                using (GpuMat gray = new GpuMat(8, 8, DepthType.Cv8U, 1))
+                using (GpuMat gMask = new GpuMat(8, 8, DepthType.Cv8U, 1))
+                using (GpuMat dst = new GpuMat())
+                {
+                    gMask.SetTo(new MCvScalar(255));
+                    Assert.Throws<CvException>(() => CudaInvoke.Min(g, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Max(g, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Min(half, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Add(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Subtract(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Multiply(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Divide(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Absdiff(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.Compare(five, sa, dst, CmpType.Equal));
+                    Assert.Throws<CvException>(() => CudaInvoke.Compare(gray, sa, dst, (CmpType)6));
+                    Assert.Throws<CvException>(() => CudaInvoke.Compare(gray, gray, dst, (CmpType)(-1)));
+                    Assert.Throws<CvException>(() => CudaInvoke.BitwiseAnd(two, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.BitwiseOr(five, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.BitwiseXor(doubles, sa, dst));
+                    Assert.Throws<CvException>(() => CudaInvoke.BitwiseAnd(gray, sa, dst, gMask));
+                    Assert.Throws<CvException>(() => CudaInvoke.Add(sa, sa, dst));
+                }
+
+                //With a mask and another depth for the result. The CUDA functions only take a mask with a single channel source.
+                using (Mat gray = RandomMat(96, 131, DepthType.Cv8U, 1, 0, 256))
+                using (GpuMat gGray = new GpuMat(gray))
+                using (Mat mask = new Mat(gray.Size, DepthType.Cv8U, 1))
+                using (GpuMat gMask = new GpuMat())
+                {
+                    mask.SetTo(new MCvScalar(0));
+                    using (Mat roi = new Mat(mask, new Rectangle(5, 5, 60, 40)))
+                        roi.SetTo(new MCvScalar(255));
+                    gMask.Upload(mask);
+                    cpu.Create(gray.Rows, gray.Cols, DepthType.Cv16S, 1);
+                    cpu.SetTo(new MCvScalar(0));
+                    gpu.Create(gray.Rows, gray.Cols, DepthType.Cv16S, 1);
+                    gpu.SetTo(new MCvScalar(0));
+                    CvInvoke.Add(gray, sa, cpu, mask, DepthType.Cv16S);
+                    CudaInvoke.Add(gGray, sa, gpu, gMask, DepthType.Cv16S);
+                    gpu.Download(fromGpu);
+                    Assert.That(fromGpu.Depth, Is.EqualTo(DepthType.Cv16S));
+                    Assert.That(MaxAbsDiff(cpu, fromGpu), Is.EqualTo(0));
+                    Assert.Throws<CvException>(() => CudaInvoke.Add(g, sa, gpu, gMask));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaDFT()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Size size = new Size(64, 48);
+            using (Mat src = RandomMat(size.Height, size.Width, DepthType.Cv32F, 1, -1, 1))
+            using (GpuMat gSrc = new GpuMat(src))
+            using (GpuMat gSpectrum = new GpuMat())
+            using (GpuMat gSpectrum2 = new GpuMat())
+            using (GpuMat gBack = new GpuMat())
+            using (Mat spectrum = new Mat())
+            using (Mat spectrum2 = new Mat())
+            using (Mat cpuSpectrum = new Mat())
+            using (Mat back = new Mat())
+            using (Stream stream = new Stream())
+            using (CudaDFT forward = new CudaDFT(size))
+            using (CudaDFT inverse = new CudaDFT(size, DxtType.Inverse | DxtType.ComplexInput | DxtType.RealOutput | DxtType.Scale))
+            {
+                Assert.That(forward.DftSize, Is.EqualTo(size));
+                forward.Compute(gSrc, gSpectrum);
+                gSpectrum.Download(spectrum);
+                //A real source gives the packed spectrum: width / 2 + 1 columns
+                Assert.That(spectrum.Size, Is.EqualTo(new Size(size.Width / 2 + 1, size.Height)));
+                Assert.That(spectrum.NumberOfChannels, Is.EqualTo(2));
+
+                //The same as the left part of the full spectrum from the CPU
+                CvInvoke.Dft(src, cpuSpectrum, DxtType.ComplexOutput);
+                using (Mat left = new Mat(cpuSpectrum, new Rectangle(0, 0, spectrum.Cols, spectrum.Rows)))
+                    Assert.That(MaxAbsDiff(left, spectrum), Is.LessThan(1e-3));
+
+                //The asynchronous version, run twice with the same plan
+                for (int i = 0; i < 2; i++)
+                {
+                    forward.Compute(gSrc, gSpectrum2, stream);
+                    stream.WaitForCompletion();
+                    gSpectrum2.Download(spectrum2);
+                    Assert.That(MaxAbsDiff(spectrum, spectrum2), Is.EqualTo(0));
+                }
+
+                //Back to the source
+                inverse.Compute(gSpectrum, gBack);
+                gBack.Download(back);
+                Assert.That(back.Size, Is.EqualTo(size));
+                Assert.That(MaxAbsDiff(src, back), Is.LessThan(1e-4));
+
+                //A source smaller than the plan would be read past its end
+                using (GpuMat small = new GpuMat(size.Height / 2, size.Width / 2, DepthType.Cv32F, 1))
+                using (GpuMat smallSpectrum = new GpuMat(size.Height, 4, DepthType.Cv32F, 2))
+                using (GpuMat empty = new GpuMat())
+                using (GpuMat result = new GpuMat())
+                {
+                    Assert.Throws<CvException>(() => forward.Compute(small, result));
+                    Assert.Throws<CvException>(() => forward.Compute(empty, result));
+                    Assert.Throws<CvException>(() => inverse.Compute(smallSpectrum, result));
+                    Assert.Throws<CvException>(() => CudaInvoke.Dft(small, result, size));
+                }
+
+                //The wrong type, and a source that does not match the ComplexInput flag
+                using (GpuMat bytes = new GpuMat(size.Height, size.Width, DepthType.Cv8U, 1))
+                using (GpuMat result = new GpuMat())
+                {
+                    Assert.Throws<CvException>(() => forward.Compute(bytes, result));
+                    Assert.Throws<CvException>(() => forward.Compute(gSpectrum, result));
+                    Assert.Throws<CvException>(() => inverse.Compute(gSrc, result));
+                }
+            }
+
+            //Sizes and flags that are not supported
+            Assert.Throws<CvException>(() => { using (CudaDFT d = new CudaDFT(new Size(0, 0))) { } });
+            Assert.Throws<CvException>(() => { using (CudaDFT d = new CudaDFT(new Size(-4, 8))) { } });
+            Assert.Throws<CvException>(() => { using (CudaDFT d = new CudaDFT(new Size(1, 1))) { } });
+            Assert.Throws<CvException>(() => { using (CudaDFT d = new CudaDFT(new Size(8, 8), DxtType.RealOutput)) { } });
+
+            //A single row and a single column
+            foreach (Size lineSize in new Size[] { new Size(32, 1), new Size(1, 32) })
+            {
+                using (Mat line = RandomMat(lineSize.Height, lineSize.Width, DepthType.Cv32F, 1, -1, 1))
+                using (GpuMat gLine = new GpuMat(line))
+                using (GpuMat gResult = new GpuMat())
+                using (Mat result = new Mat())
+                using (Mat cpuResult = new Mat())
+                using (CudaDFT d = new CudaDFT(lineSize))
+                {
+                    d.Compute(gLine, gResult);
+                    gResult.Download(result);
+                    CvInvoke.Dft(line, cpuResult, DxtType.ComplexOutput);
+                    Assert.That(result.Total.ToInt32(), Is.EqualTo(17));
+                    using (Mat a = result.Reshape(2, 1))
+                    using (Mat b = cpuResult.Reshape(2, 1))
+                    using (Mat bLeft = new Mat(b, new Rectangle(0, 0, 17, 1)))
+                        Assert.That(MaxAbsDiff(a, bLeft), Is.LessThan(1e-3));
+                }
+            }
+        }
+
+        /// <summary>
+        /// A random texture and the same texture shifted to the left, as a rectified stereo pair with one known disparity.
+        /// </summary>
+        private static void CreateStereoPair(Size size, int disparity, out Mat left, out Mat right)
+        {
+            using (Mat noise = RandomMat(size.Height / 4, (size.Width + disparity) / 4 + 1, DepthType.Cv8U, 1, 0, 256))
+            using (Mat texture = new Mat())
+            {
+                CvInvoke.Resize(noise, texture, new Size(size.Width + disparity, size.Height), 0, 0, Inter.Cubic);
+                using (Mat l = new Mat(texture, new Rectangle(0, 0, size.Width, size.Height)))
+                using (Mat r = new Mat(texture, new Rectangle(disparity, 0, size.Width, size.Height)))
+                {
+                    left = l.Clone();
+                    right = r.Clone();
+                }
+            }
+        }
+
+        /// <summary>
+        /// The median of the disparity map, ignoring a border
+        /// </summary>
+        private static double MedianDisparity(Mat disparity, int border, double scale)
+        {
+            using (Mat d = new Mat())
+            using (Mat roi = new Mat(disparity, new Rectangle(border, 8, disparity.Cols - border - 8, disparity.Rows - 16)))
+            {
+                roi.ConvertTo(d, DepthType.Cv32F, scale);
+                float[] values = new float[d.Rows * d.Cols];
+                using (Mat c = d.Clone())
+                    Marshal.Copy(c.DataPointer, values, 0, values.Length);
+                Array.Sort(values);
+                return values[values.Length / 2];
+            }
+        }
+
+        [Test]
+        public void TestCudaStereoSGM()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            const int disparity = 24;
+            CreateStereoPair(new Size(320, 240), disparity, out Mat left, out Mat right);
+            using (left)
+            using (right)
+            using (GpuMat gLeft = new GpuMat(left))
+            using (GpuMat gRight = new GpuMat(right))
+            using (GpuMat gDisparity = new GpuMat())
+            using (Mat disp = new Mat())
+            using (Stream stream = new Stream())
+            {
+                foreach (CudaStereoSGM.ModeType mode in new CudaStereoSGM.ModeType[] { CudaStereoSGM.ModeType.HH4, CudaStereoSGM.ModeType.HH })
+                    foreach (int numDisparities in new int[] { 64, 128, 256 })
+                        using (CudaStereoSGM sgm = new CudaStereoSGM(0, numDisparities, 10, 120, 5, mode))
+                        {
+                            Assert.That(sgm.NumDisparities, Is.EqualTo(numDisparities));
+                            Assert.That(sgm.Mode, Is.EqualTo(mode));
+                            sgm.FindStereoCorrespondence(gLeft, gRight, gDisparity);
+                            gDisparity.Download(disp);
+                            Assert.That(disp.Size, Is.EqualTo(left.Size));
+                            Assert.That(disp.Depth, Is.EqualTo(DepthType.Cv16S));
+                            //4 fractional bits
+                            Assert.That(MedianDisparity(disp, disparity + 8, 1.0 / 16), Is.EqualTo(disparity).Within(1.0), String.Format("{0}, {1}", mode, numDisparities));
+
+                            sgm.FindStereoCorrespondence(gLeft, gRight, gDisparity, stream);
+                            stream.WaitForCompletion();
+                            gDisparity.Download(disp);
+                            Assert.That(MedianDisparity(disp, disparity + 8, 1.0 / 16), Is.EqualTo(disparity).Within(1.0));
+                        }
+
+                using (CudaStereoSGM sgm = new CudaStereoSGM())
+                {
+                    Assert.That(sgm.MinDisparity, Is.EqualTo(0));
+                    Assert.That(sgm.NumDisparities, Is.EqualTo(128));
+                    Assert.That(sgm.P1, Is.EqualTo(10));
+                    Assert.That(sgm.P2, Is.EqualTo(120));
+                    Assert.That(sgm.UniquenessRatio, Is.EqualTo(5));
+                    Assert.That(sgm.Mode, Is.EqualTo(CudaStereoSGM.ModeType.HH4));
+                    sgm.P1 = 8;
+                    sgm.P2 = 100;
+                    sgm.UniquenessRatio = 10;
+                    Assert.That(sgm.P1, Is.EqualTo(8));
+                    Assert.That(sgm.P2, Is.EqualTo(100));
+                    Assert.That(sgm.UniquenessRatio, Is.EqualTo(10));
+
+                    //16-bit images
+                    using (GpuMat gLeft16 = new GpuMat())
+                    using (GpuMat gRight16 = new GpuMat())
+                    {
+                        gLeft.ConvertTo(gLeft16, DepthType.Cv16U, 256);
+                        gRight.ConvertTo(gRight16, DepthType.Cv16U, 256);
+                        sgm.FindStereoCorrespondence(gLeft16, gRight16, gDisparity);
+                        gDisparity.Download(disp);
+                        Assert.That(MedianDisparity(disp, disparity + 8, 1.0 / 16), Is.EqualTo(disparity).Within(1.0));
+                    }
+
+                    //Images on the host, of the wrong type, of different sizes, and empty
+                    using (GpuMat gColor = new GpuMat(left.Rows, left.Cols, DepthType.Cv8U, 3))
+                    using (GpuMat gFloat = new GpuMat(left.Rows, left.Cols, DepthType.Cv32F, 1))
+                    using (GpuMat gSmall = new GpuMat(left.Rows / 2, left.Cols / 2, DepthType.Cv8U, 1))
+                    using (GpuMat gEmpty = new GpuMat())
+                    {
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(left, right, gDisparity));
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gColor, gColor, gDisparity));
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gFloat, gFloat, gDisparity));
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gLeft, gSmall, gDisparity));
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gEmpty, gEmpty, gDisparity));
+                        Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gLeft, gRight, disp));
+                    }
+
+                    //A number of disparities that is not supported, set after the creation
+                    sgm.NumDisparities = 100;
+                    Assert.Throws<CvException>(() => sgm.FindStereoCorrespondence(gLeft, gRight, gDisparity));
+                }
+            }
+
+            Assert.Throws<CvException>(() => { using (CudaStereoSGM s = new CudaStereoSGM(0, 100)) { } });
+            Assert.Throws<CvException>(() => { using (CudaStereoSGM s = new CudaStereoSGM(0, 128, 10, 120, 5, (CudaStereoSGM.ModeType)0)) { } });
+        }
+
+        [Test]
+        public void TestCudaStereoBeliefPropagation()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            const int disparity = 12;
+            CreateStereoPair(new Size(320, 240), disparity, out Mat left, out Mat right);
+            using (left)
+            using (right)
+            using (GpuMat gLeft = new GpuMat(left))
+            using (GpuMat gRight = new GpuMat(right))
+            using (GpuMat gDisparity = new GpuMat())
+            using (Mat disp = new Mat())
+            using (Stream stream = new Stream())
+            {
+                CudaStereoBeliefPropagation.EstimateRecommendedParams(left.Cols, left.Rows, out int ndisp, out int iters, out int levels);
+                Assert.That(ndisp, Is.GreaterThan(0));
+                Assert.That(iters, Is.GreaterThan(0));
+                Assert.That(levels, Is.GreaterThan(0));
+                Assert.Throws<CvException>(() => CudaStereoBeliefPropagation.EstimateRecommendedParams(0, 0, out int a, out int b, out int c));
+
+                foreach (DepthType msgType in new DepthType[] { DepthType.Cv32F, DepthType.Cv16S })
+                    using (CudaStereoBeliefPropagation bp = new CudaStereoBeliefPropagation(32, 5, 4, msgType))
+                    {
+                        Assert.That(bp.NumDisparities, Is.EqualTo(32));
+                        Assert.That(bp.NumIters, Is.EqualTo(5));
+                        Assert.That(bp.NumLevels, Is.EqualTo(4));
+                        Assert.That(bp.MsgType, Is.EqualTo(msgType));
+
+                        bp.FindStereoCorrespondence(gLeft, gRight, gDisparity);
+                        gDisparity.Download(disp);
+                        Assert.That(disp.Size, Is.EqualTo(left.Size));
+                        Assert.That(MedianDisparity(disp, disparity + 8, 1.0), Is.EqualTo(disparity).Within(1.5), msgType.ToString());
+
+                        bp.FindStereoCorrespondence(gLeft, gRight, gDisparity, stream);
+                        stream.WaitForCompletion();
+                        gDisparity.Download(disp);
+                        Assert.That(MedianDisparity(disp, disparity + 8, 1.0), Is.EqualTo(disparity).Within(1.5), msgType.ToString());
+                    }
+
+                using (CudaStereoBeliefPropagation bp = new CudaStereoBeliefPropagation(16, 3, 3))
+                {
+                    bp.NumIters = 4;
+                    bp.MaxDataTerm = 12;
+                    bp.DataWeight = 0.08;
+                    bp.MaxDiscTerm = 1.5;
+                    bp.DiscSingleJump = 0.9;
+                    Assert.That(bp.NumIters, Is.EqualTo(4));
+                    Assert.That(bp.MaxDataTerm, Is.EqualTo(12));
+                    //Kept as float by OpenCV
+                    Assert.That(bp.DataWeight, Is.EqualTo(0.08).Within(1e-6));
+                    Assert.That(bp.MaxDiscTerm, Is.EqualTo(1.5).Within(1e-6));
+                    Assert.That(bp.DiscSingleJump, Is.EqualTo(0.9).Within(1e-6));
+
+                    //A data cost from the user: a zero cost for the disparity 5 and a high cost for the others
+                    const int rows = 40, cols = 60, ndispUser = 16;
+                    using (Mat data = new Mat(rows * ndispUser, cols, DepthType.Cv32F, 1))
+                    using (GpuMat gData = new GpuMat())
+                    {
+                        data.SetTo(new MCvScalar(10));
+                        using (Mat plane = new Mat(data, new Rectangle(0, 5 * rows, cols, rows)))
+                            plane.SetTo(new MCvScalar(0));
+                        gData.Upload(data);
+                        bp.FindStereoCorrespondence(gData, gDisparity);
+                        gDisparity.Download(disp);
+                        Assert.That(disp.Size, Is.EqualTo(new Size(cols, rows)));
+                        //The pixels on the border are not computed: they are 0
+                        using (Mat inner = new Mat(disp, new Rectangle(1, 1, cols - 2, rows - 2)))
+                        using (Mat expected = new Mat(inner.Size, disp.Depth, 1))
+                        using (Mat border = disp.Clone())
+                        {
+                            expected.SetTo(new MCvScalar(5));
+                            Assert.That(MaxAbsDiff(expected, inner), Is.EqualTo(0));
+                            using (Mat borderInner = new Mat(border, new Rectangle(1, 1, cols - 2, rows - 2)))
+                                borderInner.SetTo(new MCvScalar(0));
+                            Assert.That(CvInvoke.CountNonZero(border), Is.EqualTo(0));
+                        }
+
+                        bp.FindStereoCorrespondence(gData, gDisparity, stream);
+                        stream.WaitForCompletion();
+
+                        //A data cost of the wrong type, with a number of rows that is not a multiple of the number of disparities, and empty
+                        using (GpuMat gBytes = new GpuMat(rows * ndispUser, cols, DepthType.Cv8U, 1))
+                        using (GpuMat gOdd = new GpuMat(rows * ndispUser + 1, cols, DepthType.Cv32F, 1))
+                        using (GpuMat gEmpty = new GpuMat())
+                        {
+                            Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gBytes, gDisparity));
+                            Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gOdd, gDisparity));
+                            Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gEmpty, gDisparity));
+                            Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(data, gDisparity));
+                        }
+                    }
+
+                    //Images of the wrong type, of different sizes, empty, on the host, and too small for the number of levels
+                    using (GpuMat gFloat = new GpuMat(left.Rows, left.Cols, DepthType.Cv32F, 1))
+                    using (GpuMat gSmall = new GpuMat(left.Rows / 2, left.Cols / 2, DepthType.Cv8U, 1))
+                    using (GpuMat gTiny = new GpuMat(8, 8, DepthType.Cv8U, 1))
+                    using (GpuMat gEmpty = new GpuMat())
+                    {
+                        Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gFloat, gFloat, gDisparity));
+                        Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gLeft, gSmall, gDisparity));
+                        Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gEmpty, gEmpty, gDisparity));
+                        Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(left, right, gDisparity));
+                        Assert.Throws<CvException>(() => bp.FindStereoCorrespondence(gTiny, gTiny, gDisparity));
+                    }
+                }
+
+                //Color images
+                using (Mat leftColor = new Mat())
+                using (Mat rightColor = new Mat())
+                using (GpuMat gLeftColor = new GpuMat())
+                using (GpuMat gRightColor = new GpuMat())
+                using (CudaStereoBeliefPropagation bp = new CudaStereoBeliefPropagation(32, 5, 4))
+                {
+                    CvInvoke.CvtColor(left, leftColor, ColorConversion.Gray2Bgr);
+                    CvInvoke.CvtColor(right, rightColor, ColorConversion.Gray2Bgr);
+                    gLeftColor.Upload(leftColor);
+                    gRightColor.Upload(rightColor);
+                    bp.FindStereoCorrespondence(gLeftColor, gRightColor, gDisparity);
+                    gDisparity.Download(disp);
+                    Assert.That(MedianDisparity(disp, disparity + 8, 1.0), Is.EqualTo(disparity).Within(1.5));
+                }
+            }
+
+            Assert.Throws<CvException>(() => { using (CudaStereoBeliefPropagation s = new CudaStereoBeliefPropagation(0)) { } });
+            Assert.Throws<CvException>(() => { using (CudaStereoBeliefPropagation s = new CudaStereoBeliefPropagation(64, 5, 5, DepthType.Cv8U)) { } });
+        }
+
+        [Test]
+        public void TestCudaHostMem()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat m = RandomMat(60, 81, DepthType.Cv8U, 3, 0, 256))
+            {
+                Mat header;
+                using (CudaHostMem hostMem = new CudaHostMem(m))
+                {
+                    Assert.That(hostMem.Size, Is.EqualTo(m.Size));
+                    Assert.That(hostMem.Depth, Is.EqualTo(DepthType.Cv8U));
+                    Assert.That(hostMem.NumberOfChannels, Is.EqualTo(3));
+                    Assert.That(hostMem.AllocationType, Is.EqualTo(CudaHostMem.AllocType.PageLocked));
+                    Assert.That(hostMem.IsEmpty, Is.False);
+                    Assert.That(hostMem.Step, Is.GreaterThanOrEqualTo(81 * 3));
+                    Assert.That(hostMem.DataPointer, Is.Not.EqualTo(IntPtr.Zero));
+
+                    header = hostMem.CreateMatHeader();
+                    Assert.That(header.DataPointer, Is.EqualTo(hostMem.DataPointer));
+                    Assert.That(header.Equals(m), Is.True);
+
+                    //As the source of an upload and the destination of a download, also asynchronous
+                    using (GpuMat g = new GpuMat())
+                    using (CudaHostMem downloaded = new CudaHostMem())
+                    using (Stream stream = new Stream())
+                    {
+                        g.Upload(hostMem);
+                        Assert.That(g.Size, Is.EqualTo(m.Size));
+                        g.Download(downloaded);
+                        using (Mat d = downloaded.CreateMatHeader())
+                            Assert.That(d.Equals(m), Is.True);
+
+                        using (GpuMat g2 = new GpuMat())
+                        using (CudaHostMem downloaded2 = new CudaHostMem(m.Rows, m.Cols, DepthType.Cv8U, 3))
+                        {
+                            IntPtr data = downloaded2.DataPointer;
+                            g2.Upload(hostMem, stream);
+                            CudaInvoke.BitwiseNot(g2, g2, null, stream);
+                            g2.Download(downloaded2, stream);
+                            stream.WaitForCompletion();
+                            //The memory of the right size and type is used as it is
+                            Assert.That(downloaded2.DataPointer, Is.EqualTo(data));
+                            using (Mat d = downloaded2.CreateMatHeader())
+                            using (Mat expected = new Mat())
+                            {
+                                CvInvoke.BitwiseNot(m, expected);
+                                Assert.That(d.Equals(expected), Is.True);
+                            }
+                        }
+                    }
+
+                    using (CudaHostMem clone = hostMem.Clone())
+                    using (Mat c = clone.CreateMatHeader())
+                    {
+                        Assert.That(clone.DataPointer, Is.Not.EqualTo(hostMem.DataPointer));
+                        Assert.That(c.Equals(m), Is.True);
+                    }
+
+                    using (CudaHostMem reshaped = hostMem.Reshape(1))
+                    {
+                        Assert.That(reshaped.Size, Is.EqualTo(new Size(81 * 3, 60)));
+                        Assert.That(reshaped.NumberOfChannels, Is.EqualTo(1));
+                        Assert.That(reshaped.DataPointer, Is.EqualTo(hostMem.DataPointer));
+                    }
+                    using (CudaHostMem reshaped = hostMem.Reshape(3, 30))
+                        Assert.That(reshaped.Size, Is.EqualTo(new Size(162, 30)));
+                    //243 values in a row can't be split in 2 channels: OpenCV makes a single column
+                    using (CudaHostMem reshaped = hostMem.Reshape(2))
+                        Assert.That(reshaped.Size, Is.EqualTo(new Size(1, 60 * 243 / 2)));
+                    Assert.Throws<CvException>(() => hostMem.Reshape(3, 7));
+                    Assert.Throws<CvException>(() => hostMem.Reshape(-1));
+                    Assert.Throws<CvException>(() => hostMem.Reshape(3, -5));
+
+                    //Only shared memory can be mapped to the device
+                    Assert.Throws<CvException>(() => hostMem.CreateGpuMatHeader());
+
+                    //New memory: the header keeps the old one
+                    hostMem.Create(20, 30, DepthType.Cv32F, 1);
+                    Assert.That(hostMem.Size, Is.EqualTo(new Size(30, 20)));
+                    Assert.That(hostMem.Depth, Is.EqualTo(DepthType.Cv32F));
+                    Assert.That(header.Equals(m), Is.True);
+                    Assert.Throws<CvException>(() => hostMem.Create(-1, 30, DepthType.Cv32F, 1));
+                }
+
+                //The header keeps the memory alive after the HostMem is disposed
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                Assert.That(header.Equals(m), Is.True);
+                header.SetTo(new MCvScalar(1, 2, 3));
+                header.Dispose();
+            }
+
+            using (CudaHostMem empty = new CudaHostMem())
+            using (Mat h = empty.CreateMatHeader())
+            {
+                Assert.That(empty.IsEmpty, Is.True);
+                Assert.That(empty.Size, Is.EqualTo(Size.Empty));
+                Assert.That(h.IsEmpty, Is.True);
+                Assert.Throws<CvException>(() => empty.Reshape(1));
+                using (CudaHostMem c = empty.Clone())
+                    Assert.That(c.IsEmpty, Is.True);
+            }
+
+            using (CudaHostMem writeCombined = new CudaHostMem(16, 16, DepthType.Cv8U, 1, CudaHostMem.AllocType.WriteCombined))
+                Assert.That(writeCombined.AllocationType, Is.EqualTo(CudaHostMem.AllocType.WriteCombined));
+
+            Assert.Throws<CvException>(() => { using (CudaHostMem h = new CudaHostMem((CudaHostMem.AllocType)3)) { } });
+            Assert.Throws<CvException>(() => { using (CudaHostMem h = new CudaHostMem(-2, 4, DepthType.Cv8U, 1)) { } });
+            using (GpuMat onDevice = new GpuMat(4, 4, DepthType.Cv8U, 1))
+                Assert.Throws<CvException>(() => { using (CudaHostMem h = new CudaHostMem(onDevice)) { } });
+
+            //Shared memory needs a device that can map host memory
+            CudaHostMem shared = null;
+            try
+            {
+                shared = new CudaHostMem(32, 48, DepthType.Cv8U, 1, CudaHostMem.AllocType.Shared);
+            }
+            catch (CvException)
+            {
+                Trace.WriteLine("This device can't map host memory.");
+            }
+            if (shared != null)
+            {
+                GpuMat mapped;
+                using (shared)
+                using (Mat h = shared.CreateMatHeader())
+                {
+                    h.SetTo(new MCvScalar(77));
+                    mapped = shared.CreateGpuMatHeader();
+                }
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                using (mapped)
+                using (Mat d = new Mat())
+                using (Mat expected = new Mat(32, 48, DepthType.Cv8U, 1))
+                {
+                    expected.SetTo(new MCvScalar(77));
+                    mapped.Download(d);
+                    Assert.That(d.Equals(expected), Is.True);
+                }
+            }
+        }
     }
 }

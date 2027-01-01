@@ -36,6 +36,14 @@ namespace cv
 		class DisparityBilateralFilter
 		{
 		};
+
+		class StereoBeliefPropagation
+		{
+		};
+
+		class StereoSGM
+		{
+		};
 	}
 }
 
@@ -65,5 +73,21 @@ CVAPI(void) cudaDisparityBilateralFilterApply(cv::cuda::DisparityBilateralFilter
 CVAPI(void) cudaDisparityBilateralFilterRelease(cv::Ptr<cv::cuda::DisparityBilateralFilter>** filter);
 
 CVAPI(void) cudaDrawColorDisp(cv::_InputArray* srcDisp, cv::_OutputArray* dstDisp, int ndisp, cv::cuda::Stream* stream);
+
+CVAPI(cv::cuda::StereoBeliefPropagation*) cudaStereoBeliefPropagationCreate(int ndisp, int iters, int levels, int msgType, cv::Ptr<cv::cuda::StereoBeliefPropagation>** sharedPtr);
+
+CVAPI(void) cudaStereoBeliefPropagationCompute(cv::cuda::StereoBeliefPropagation* stereo, cv::_InputArray* left, cv::_InputArray* right, cv::_OutputArray* disparity, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaStereoBeliefPropagationComputeData(cv::cuda::StereoBeliefPropagation* stereo, cv::_InputArray* data, cv::_OutputArray* disparity, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaStereoBeliefPropagationEstimateRecommendedParams(int width, int height, int* ndisp, int* iters, int* levels);
+
+CVAPI(void) cudaStereoBeliefPropagationRelease(cv::Ptr<cv::cuda::StereoBeliefPropagation>** stereo);
+
+CVAPI(cv::cuda::StereoSGM*) cudaStereoSGMCreate(int minDisparity, int numDisparities, int p1, int p2, int uniquenessRatio, int mode, cv::Ptr<cv::cuda::StereoSGM>** sharedPtr);
+
+CVAPI(void) cudaStereoSGMCompute(cv::cuda::StereoSGM* stereo, cv::_InputArray* left, cv::_InputArray* right, cv::_OutputArray* disparity, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaStereoSGMRelease(cv::Ptr<cv::cuda::StereoSGM>** stereo);
 
 #endif

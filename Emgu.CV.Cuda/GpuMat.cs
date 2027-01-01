@@ -26,6 +26,11 @@ namespace Emgu.CV.Cuda
         internal bool _needDispose;
 
         /// <summary>
+        /// An object that owns the memory this GpuMat header points to, kept here so it stays alive as long as the header.
+        /// </summary>
+        internal object _parent;
+
+        /// <summary>
         /// Create an empty GpuMat
         /// </summary>
         public GpuMat()

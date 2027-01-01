@@ -5,6 +5,75 @@
 //----------------------------------------------------------------------------
 
 #include "cudaarithm_c.h"
+
+#ifdef HAVE_OPENCV_CUDAARITHM
+enum ScalarOperation { SCALAR_ARITHM, SCALAR_COMPARE, SCALAR_MIN_MAX, SCALAR_BITWISE };
+
+// When one of the two sources is a scalar (the *WithScalar functions of OpenCV), the implementation is picked from a
+// table indexed by the depth and the number of channels of the other source. OpenCV only checks them with
+// CV_DbgAssert, which does nothing in a release build.
+static void checkScalarOperands(cv::_InputArray* src1, cv::_InputArray* src2, cv::_InputArray* mask, ScalarOperation operation)
+{
+	bool isScalar1 = src1->kind() == cv::_InputArray::MATX;
+	bool isScalar2 = src2->kind() == cv::_InputArray::MATX;
+	if (isScalar1 == isScalar2)
+		return;
+	cv::_InputArray* src = isScalar1 ? src2 : src1;
+	int cn = src->channels();
+	int depth = src->depth();
+	if (depth > CV_64F)
+		CV_Error(cv::Error::StsUnsupportedFormat, "The depth of the source is not supported");
+	switch (operation)
+	{
+	case SCALAR_MIN_MAX:
+		if (cn != 1)
+			CV_Error(cv::Error::BadNumChannels, "With a scalar, the source must have a single channel");
+		break;
+	case SCALAR_BITWISE:
+		if (depth > CV_32F)
+			CV_Error(cv::Error::StsUnsupportedFormat, "With a scalar, the depth of the source must not be CV_64F");
+		if (cn != 1 && cn != 3 && cn != 4)
+			CV_Error(cv::Error::BadNumChannels, "With a scalar, the source must have 1, 3 or 4 channels");
+		if (mask && !mask->empty())
+			CV_Error(cv::Error::StsBadMask, "A mask is not supported with a scalar");
+		break;
+	default:
+		if (cn > 4)
+			CV_Error(cv::Error::BadNumChannels, "With a scalar, the source must not have more than 4 channels");
+		break;
+	}
+}
+
+// cv::cuda::DFT does not compare the source with the size of its plan. CUFFT reads as many elements as the plan
+// needs, so a smaller source would be read past its end.
+static void checkDftSource(cv::_InputArray* src, cv::Size dftSize, int flags)
+{
+	cv::Size srcSize = src->size();
+	if (dftSize == cv::Size())
+		dftSize = srcSize;
+	if (dftSize.width <= 0 || dftSize.height <= 0)
+		CV_Error(cv::Error::StsBadSize, "The size of the DFT must be positive");
+
+	bool is1d = (dftSize.height == 1) || (dftSize.width == 1);
+	bool isRowDft = (flags & cv::DFT_ROWS) != 0;
+	cv::Size planSize = dftSize;
+	if (is1d && !isRowDft)
+	{
+		planSize.width = std::max(dftSize.width, dftSize.height);
+		planSize.height = std::min(dftSize.width, dftSize.height);
+	}
+
+	bool isComplexInput = (flags & cv::DFT_COMPLEX_INPUT) != 0;
+	bool isRealOutput = (flags & cv::DFT_REAL_OUTPUT) != 0;
+	// A complex source of a complex-to-real transform is packed: it only has width / 2 + 1 columns.
+	size_t needed = (isComplexInput && isRealOutput)
+		? (size_t)(planSize.width / 2 + 1) * (size_t)planSize.height
+		: (size_t)planSize.width * (size_t)planSize.height;
+	size_t available = (srcSize.width <= 0 || srcSize.height <= 0) ? 0 : (size_t)srcSize.width * (size_t)srcSize.height;
+	if (available < needed)
+		CV_Error(cv::Error::StsBadSize, "The source is smaller than the size of the DFT");
+}
+#endif
 #include "opencv2/core/opengl.hpp"
 
 void cudaExp(cv::_InputArray* a, cv::_OutputArray* b, cv::cuda::Stream* stream)
@@ -329,6 +398,7 @@ void cudaBitwiseAnd(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArr
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(src1, src2, mask, SCALAR_BITWISE);
 		cv::cuda::bitwise_and(*src1, *src2, *dst, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -342,6 +412,7 @@ void cudaBitwiseOr(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArra
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(src1, src2, mask, SCALAR_BITWISE);
 		cv::cuda::bitwise_or(*src1, *src2, *dst, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -355,6 +426,7 @@ void cudaBitwiseXor(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArr
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(src1, src2, mask, SCALAR_BITWISE);
 		cv::cuda::bitwise_xor(*src1, *src2, *dst, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -368,6 +440,7 @@ void cudaMin(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArray* dst
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(src1, src2, 0, SCALAR_MIN_MAX);
 		cv::cuda::min(*src1, *src2, *dst, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -381,6 +454,7 @@ void cudaMax(cv::_InputArray* src1, cv::_InputArray* src2, cv::_OutputArray* dst
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(src1, src2, 0, SCALAR_MIN_MAX);
 		cv::cuda::max(*src1, *src2, *dst, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -434,6 +508,7 @@ void cudaAdd(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, cv::_I
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(a, b, 0, SCALAR_ARITHM);
 		cv::cuda::add(*a, *b, *c, mask ? *mask : (cv::_InputArray) cv::noArray(), dtype, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -447,6 +522,7 @@ void cudaSubtract(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, c
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(a, b, 0, SCALAR_ARITHM);
 		cv::cuda::subtract(*a, *b, *c, mask ? *mask : (cv::_InputArray) cv::noArray(), dtype, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -460,6 +536,7 @@ void cudaMultiply(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, d
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(a, b, 0, SCALAR_ARITHM);
 		cv::cuda::multiply(*a, *b, *c, scale, dtype, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -473,6 +550,7 @@ void cudaDivide(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, dou
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(a, b, 0, SCALAR_ARITHM);
 		cv::cuda::divide(*a, *b, *c, scale, dtype, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -499,6 +577,7 @@ void cudaAbsdiff(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, cv
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkScalarOperands(a, b, 0, SCALAR_ARITHM);
 		cv::cuda::absdiff(*a, *b, *c, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -551,6 +630,9 @@ void cudaCompare(cv::_InputArray* a, cv::_InputArray* b, cv::_OutputArray* c, in
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		if (cmpop < cv::CMP_EQ || cmpop > cv::CMP_NE)
+			CV_Error(cv::Error::StsBadArg, "Unknown comparison operation");
+		checkScalarOperands(a, b, 0, SCALAR_COMPARE);
 		cv::cuda::compare(*a, *b, *c, cmpop, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -616,7 +698,9 @@ void cudaDft(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dftSize, int
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
-		cv::cuda::dft(*src, *dst, *dftSize, flags | (dst->channels() == 1 ? cv::DFT_REAL_OUTPUT : 0), stream ? *stream : cv::cuda::Stream::Null());
+		int dftFlags = flags | (dst->channels() == 1 ? cv::DFT_REAL_OUTPUT : 0);
+		checkDftSource(src, *dftSize, dftFlags);
+		cv::cuda::dft(*src, *dst, *dftSize, dftFlags, stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
 	#endif
@@ -805,6 +889,66 @@ void cudaInRange(cv::_InputArray* src, cv::Scalar* lowerb, cv::Scalar* upperb, c
 	#else
 		throw_no_cudaarithm();
 	#endif	
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaMinMax(cv::_InputArray* src, double* minVal, double* maxVal, cv::_InputArray* mask)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		if (src->empty())
+			CV_Error(cv::Error::StsBadArg, "The source is empty");
+		cv::cuda::minMax(*src, minVal, maxVal, mask ? *mask : (cv::InputArray) cv::noArray());
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::cuda::DFT* cudaDFTCreate(cv::Size* dftSize, int flags, cv::Ptr<cv::cuda::DFT>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		if (dftSize->width <= 0 || dftSize->height <= 0)
+			CV_Error(cv::Error::StsBadSize, "The size of the DFT must be positive");
+		cv::Ptr<cv::cuda::DFT> ptr = cv::cuda::createDFT(*dftSize, flags);
+		*sharedPtr = new cv::Ptr<cv::cuda::DFT>(ptr);
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaDFTCompute(cv::cuda::DFT* dft, cv::Size* dftSize, int flags, cv::_InputArray* image, cv::_OutputArray* result, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkDftSource(image, *dftSize, flags);
+		dft->compute(*image, *result, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaDFTRelease(cv::Ptr<cv::cuda::DFT>** dft)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_CUDAARITHM
+		delete *dft;
+		*dft = 0;
+#else
+		throw_no_cudaarithm();
+#endif
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }

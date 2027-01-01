@@ -221,7 +221,7 @@ namespace Emgu.CV.Cuda
         /// Adds one matrix to another (c = a + b).
         /// </summary>
         /// <param name="a">The first matrix to be added.</param>
-        /// <param name="b">The second matrix to be added.</param>
+        /// <param name="b">The second matrix to be added. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The sum of the two matrix</param>
         /// <param name="mask">The optional mask that is used to select a subarray. Use null if not needed</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -244,7 +244,7 @@ namespace Emgu.CV.Cuda
         /// Subtracts one matrix from another (c = a - b).
         /// </summary>
         /// <param name="a">The matrix where subtraction take place</param>
-        /// <param name="b">The matrix to be substracted</param>
+        /// <param name="b">The matrix to be substracted. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The result of a - b</param>
         /// <param name="mask">The optional mask that is used to select a subarray. Use null if not needed</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -267,7 +267,7 @@ namespace Emgu.CV.Cuda
         /// Computes element-wise product of the two GpuMat: c = scale * a * b.
         /// </summary>
         /// <param name="a">The first GpuMat to be element-wise multiplied.</param>
-        /// <param name="b">The second GpuMat to be element-wise multiplied.</param>
+        /// <param name="b">The second GpuMat to be element-wise multiplied. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The element-wise multiplication of the two GpuMat</param>
         /// <param name="scale">The scale</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -289,7 +289,7 @@ namespace Emgu.CV.Cuda
         /// Computes element-wise quotient of the two GpuMat (c = scale *  a / b).
         /// </summary>
         /// <param name="a">The first GpuMat</param>
-        /// <param name="b">The second GpuMat</param>
+        /// <param name="b">The second GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The element-wise quotient of the two GpuMat</param>
         /// <param name="scale">The scale</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -335,7 +335,7 @@ namespace Emgu.CV.Cuda
         /// Computes element-wise absolute difference of two GpuMats (c = abs(a - b)).
         /// </summary>
         /// <param name="a">The first GpuMat</param>
-        /// <param name="b">The second GpuMat</param>
+        /// <param name="b">The second GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The result of the element-wise absolute difference.</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
         public static void Absdiff(IInputArray a, IInputArray b, IOutputArray c, Stream stream = null)
@@ -429,7 +429,7 @@ namespace Emgu.CV.Cuda
         /// Supports CV_8UC4, CV_32FC1 types
         /// </summary>
         /// <param name="a">The first GpuMat</param>
-        /// <param name="b">The second GpuMat</param>
+        /// <param name="b">The second GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a GpuMat with up to 4 channels.</param>
         /// <param name="c">The result of the comparison.</param>
         /// <param name="cmpop">The type of comparison</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -1047,7 +1047,7 @@ namespace Emgu.CV.Cuda
         /// In the case of floating-point GpuMats their bit representations are used for the operation. All the GpuMats must have the same type, except the mask, and the same size
         /// </summary>
         /// <param name="src1">The first source GpuMat</param>
-        /// <param name="src2">The second source GpuMat</param>
+        /// <param name="src2">The second source GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV bitwise with scalar functions), for a GpuMat of 1, 3 or 4 channels that is not 64-bit floating point. A mask can't be used with a scalar.</param>
         /// <param name="dst">The destination GpuMat</param>
         /// <param name="mask">Mask, 8-bit single channel GpuMat; specifies elements of destination GpuMat to be changed. Use IntPtr.Zero if not needed.</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -1071,7 +1071,7 @@ namespace Emgu.CV.Cuda
         /// In the case of floating-point GpuMats their bit representations are used for the operation. All the GpuMats must have the same type, except the mask, and the same size
         /// </summary>
         /// <param name="src1">The first source GpuMat</param>
-        /// <param name="src2">The second source GpuMat</param>
+        /// <param name="src2">The second source GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV bitwise with scalar functions), for a GpuMat of 1, 3 or 4 channels that is not 64-bit floating point. A mask can't be used with a scalar.</param>
         /// <param name="dst">The destination GpuMat</param>
         /// <param name="mask">Mask, 8-bit single channel GpuMat; specifies elements of destination GpuMat to be changed. Use IntPtr.Zero if not needed.</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -1095,7 +1095,7 @@ namespace Emgu.CV.Cuda
         /// In the case of floating-point GpuMats their bit representations are used for the operation. All the GpuMats must have the same type, except the mask, and the same size
         /// </summary>
         /// <param name="src1">The first source GpuMat</param>
-        /// <param name="src2">The second source GpuMat</param>
+        /// <param name="src2">The second source GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV bitwise with scalar functions), for a GpuMat of 1, 3 or 4 channels that is not 64-bit floating point. A mask can't be used with a scalar.</param>
         /// <param name="dst">The destination GpuMat</param>
         /// <param name="mask">Mask, 8-bit single channel GpuMat; specifies elements of destination GpuMat to be changed. Use IntPtr.Zero if not needed.</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
@@ -1140,7 +1140,7 @@ namespace Emgu.CV.Cuda
         /// Computes per-element minimum of two GpuMats (dst = min(src1, src2))
         /// </summary>
         /// <param name="src1">The first GpuMat</param>
-        /// <param name="src2">The second GpuMat</param>
+        /// <param name="src2">The second GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a single-channel GpuMat.</param>
         /// <param name="dst">The result GpuMat</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
         public static void Min(IInputArray src1, IInputArray src2, IOutputArray dst, Stream stream = null)
@@ -1160,7 +1160,7 @@ namespace Emgu.CV.Cuda
         /// Computes per-element maximum of two GpuMats (dst = max(src1, src2))
         /// </summary>
         /// <param name="src1">The first GpuMat</param>
-        /// <param name="src2">The second GpuMat</param>
+        /// <param name="src2">The second GpuMat. It can also be a ScalarArray (the equivalent of the OpenCV WithScalar functions), for a single-channel GpuMat.</param>
         /// <param name="dst">The result GpuMat</param>
         /// <param name="stream">Use a Stream to call the function asynchronously (non-blocking) or null to call the function synchronously (blocking).</param>
         public static void Max(IInputArray src1, IInputArray src2, IOutputArray dst, Stream stream = null)
