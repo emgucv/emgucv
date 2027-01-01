@@ -39,13 +39,14 @@ namespace Emgu.CV.Cuda
         }
 
         /// <summary>
-        /// Create a GpuMat pointing to user-allocated data
+        /// Create a GpuMat header for memory that is already allocated on the device (the equivalent of cv::cuda::createGpuMatFromCudaMemory).
+        /// No data is copied and the memory is not released with the GpuMat: it must stay allocated for as long as the GpuMat, and any GpuMat made from it, is used.
         /// </summary>
         /// <param name="rows">The number of rows (height)</param>
         /// <param name="cols">The number of columns (width)</param>
         /// <param name="channels">The number of channels</param>
         /// <param name="depthType">The type of depth</param>
-        /// <param name="data">User allocated data</param>
+        /// <param name="data">The address of the memory on the device (a CUDA device pointer, for example <see cref="DataPointer"/> of another GpuMat). It is not a pointer to host memory.</param>
         /// <param name="step">Use 0 for auto matically calculated step. Or specify the data step here.</param>
         public GpuMat(int rows, int cols, DepthType depthType, int channels, IntPtr data, int step=0)
             : this(CvInvoke.CheckError(CudaInvoke.gpuMatCreateFromData(rows, cols, CvInvoke.MakeType(depthType, channels), data, step)), true)
@@ -144,6 +145,36 @@ namespace Emgu.CV.Cuda
                 CudaInvoke.gpuMatGetSize(_ptr, ref s);
                 CvInvoke.CheckError();
                 return s;
+            }
+        }
+
+        /// <summary>
+        /// The address of the data on the device (a CUDA device pointer). It can't be read or written from the host.
+        /// </summary>
+        public IntPtr DataPointer
+        {
+            get
+            {
+                IntPtr data = IntPtr.Zero;
+                UIntPtr step = UIntPtr.Zero;
+                CudaInvoke.gpuMatGetCudaPtr(_ptr, ref data, ref step);
+                CvInvoke.CheckError();
+                return data;
+            }
+        }
+
+        /// <summary>
+        /// The number of bytes in a row on the device, including padding
+        /// </summary>
+        public int Step
+        {
+            get
+            {
+                IntPtr data = IntPtr.Zero;
+                UIntPtr step = UIntPtr.Zero;
+                CudaInvoke.gpuMatGetCudaPtr(_ptr, ref data, ref step);
+                CvInvoke.CheckError();
+                return (int)step.ToUInt64();
             }
         }
 
@@ -560,6 +591,9 @@ namespace Emgu.CV.Cuda
     {
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern IntPtr cveInputArrayFromGpuMat(IntPtr mat);
+
+        [DllImport(CvInvoke.ExternCudaLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void gpuMatGetCudaPtr(IntPtr mat, ref IntPtr data, ref UIntPtr step);
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern IntPtr cveOutputArrayFromGpuMat(IntPtr mat);

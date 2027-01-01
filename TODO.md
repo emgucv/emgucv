@@ -18,7 +18,9 @@ tracked on GitHub and are not repeated here.
 
 - [ ] **Run the model tests on a schedule.** The tests in `AutoTestModels.cs` are skipped unless
       `-p:TestModels=true` is set.
-- [ ] **Test CUDA on a real GPU.** CI only compiles it, on Ubuntu.
+- [ ] **Test CUDA on a real GPU in CI.** CI only compiles it, on Ubuntu. The tests in `AutoTestCuda.cs` were
+      last run by hand on 2027-01-01 (Windows, GeForce RTX 3070, CUDA 13.5) and all passed. Run them on a
+      machine with an NVIDIA GPU after a change to the CUDA code.
 
 ## Missing OpenCV features
 
@@ -26,8 +28,12 @@ Found by comparing names, so check each one before starting.
 
 - [ ] **Point cloud viewer:** the `cv::viz3d` functions (`showPoints`, `showMesh` and others). They need OpenGL,
       and every Emgu CV build turns it off, so they would only throw an error. Decide on OpenGL first.
-- [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
-      arithmetic functions
+- [ ] **CUDA:** the functions that are left do not work in OpenCV 5.1 itself, so they need a fix there first.
+      In `cudalegacy`, `graphcut`, `connectivityMask` and `labelComponents` are compiled out for CUDA 8 and
+      later, and `transformPoints`, `projectPoints` and `solvePnPRansac` are compiled out without the `3d`
+      module, which OpenCV 5 no longer has. `interpolateFrames` runs, but in a test it returned the first frame
+      whatever the flow and the position were. `CudaInvoke.MapHist` (cudacodec) is wrapped but not tested: it
+      needs a build with the NVIDIA Video Codec SDK.
 - [ ] **Contrib:** custom SVM kernels (`SVM::setCustomKernel`). In `text`, `OCRHolisticWordRecognizer` can't load a Caffe or ONNX model
       with OpenCV 5, and `detectTextSWT` may loop endlessly on ARM, so both need a fix in OpenCV first
 

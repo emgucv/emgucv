@@ -259,6 +259,15 @@ cv::cuda::GpuMat* gpuMatCreateFromData(int rows, int cols, int type, void* data,
 {
 	try
 	{
+		// cv::cuda::GpuMat only checks the step with CV_DbgAssert, and nothing else.
+		if (rows < 0 || cols < 0)
+			CV_Error(cv::Error::StsBadSize, "The number of rows and columns must not be negative");
+		if (type < 0 || type != (type & cv::Mat::TYPE_MASK))
+			CV_Error(cv::Error::StsBadArg, "Invalid matrix type");
+		if (step < 0 || (step != 0 && rows > 1 && (size_t)step < (size_t)cols * CV_ELEM_SIZE(type)))
+			CV_Error(cv::Error::BadStep, "The step is smaller than a row");
+		if (!data && rows > 0 && cols > 0)
+			CV_Error(cv::Error::StsNullPtr, "The data pointer is null");
 		return new cv::cuda::GpuMat(rows, cols, type, data, step);
 	}
 	CVAPI_CATCH_CV_ERRORS(0)
@@ -401,6 +410,16 @@ cv::cuda::GpuMat* gpuMatGetSubRect(const cv::cuda::GpuMat* arr, cv::Rect* rect)
 		return new cv::cuda::GpuMat(*arr, *rect);
 	}
 	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void gpuMatGetCudaPtr(const cv::cuda::GpuMat* mat, void** data, size_t* step)
+{
+	try
+	{
+		*data = mat->data;
+		*step = mat->step;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
 //----------------------------------------------------------------------------
@@ -572,4 +591,179 @@ cv::_InputOutputArray* cudaInputOutputArrayFromHostMem(cv::cuda::HostMem* hostMe
 		return new cv::_InputOutputArray(*hostMem);
 	}
 	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaRegisterPageLocked(cv::Mat* m)
+{
+	try
+	{
+		if (m->empty())
+			CV_Error(cv::Error::StsBadArg, "The Mat is empty");
+		cv::cuda::registerPageLocked(*m);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaUnregisterPageLocked(cv::Mat* m)
+{
+	try
+	{
+		if (m->empty())
+			CV_Error(cv::Error::StsBadArg, "The Mat is empty");
+		cv::cuda::unregisterPageLocked(*m);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+//----------------------------------------------------------------------------
+//
+//  Event
+//
+//----------------------------------------------------------------------------
+
+cv::cuda::Event* cudaEventCreate(int flags)
+{
+	try
+	{
+		const int allFlags = cv::cuda::Event::BLOCKING_SYNC | cv::cuda::Event::DISABLE_TIMING | cv::cuda::Event::INTERPROCESS;
+		if (flags < 0 || (flags & ~allFlags) != 0)
+			CV_Error(cv::Error::StsBadFlag, "Invalid event flags");
+		return new cv::cuda::Event(static_cast<cv::cuda::Event::CreateFlags>(flags));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaEventRelease(cv::cuda::Event** e)
+{
+	try
+	{
+		delete *e;
+		*e = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaEventRecord(cv::cuda::Event* e, cv::cuda::Stream* stream)
+{
+	try
+	{
+		e->record(stream ? *stream : cv::cuda::Stream::Null());
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+bool cudaEventQueryIfComplete(cv::cuda::Event* e)
+{
+	try
+	{
+		return e->queryIfComplete();
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
+void cudaEventWaitForCompletion(cv::cuda::Event* e)
+{
+	try
+	{
+		e->waitForCompletion();
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+float cudaEventElapsedTime(cv::cuda::Event* start, cv::cuda::Event* end)
+{
+	try
+	{
+		return cv::cuda::Event::elapsedTime(*start, *end);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+//----------------------------------------------------------------------------
+//
+//  BufferPool
+//
+//----------------------------------------------------------------------------
+
+void cudaSetBufferPoolUsage(bool on)
+{
+	try
+	{
+		cv::cuda::setBufferPoolUsage(on);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaSetBufferPoolConfig(int deviceId, size_t stackSize, int stackCount)
+{
+	try
+	{
+		// The pool of a device is looked up by its index, which is only checked in debug builds.
+		if (deviceId >= cv::cuda::getCudaEnabledDeviceCount())
+			CV_Error(cv::Error::StsOutOfRange, "There is no device with this id");
+		if (stackCount < 0)
+			CV_Error(cv::Error::StsOutOfRange, "The number of stacks must not be negative");
+		cv::cuda::setBufferPoolConfig(deviceId, stackSize, stackCount);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::cuda::BufferPool* cudaBufferPoolCreate(cv::cuda::Stream* stream)
+{
+	try
+	{
+		return new cv::cuda::BufferPool(*stream);
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaBufferPoolRelease(cv::cuda::BufferPool** pool)
+{
+	try
+	{
+		delete *pool;
+		*pool = 0;
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+cv::cuda::GpuMat* cudaBufferPoolGetBuffer(cv::cuda::BufferPool* pool, int rows, int cols, int type)
+{
+	try
+	{
+		if (rows < 0 || cols < 0)
+			CV_Error(cv::Error::StsBadSize, "The number of rows and columns must not be negative");
+		if (type < 0 || type != (type & cv::Mat::TYPE_MASK))
+			CV_Error(cv::Error::StsBadArg, "Invalid matrix type");
+		return new cv::cuda::GpuMat(pool->getBuffer(rows, cols, type));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+//----------------------------------------------------------------------------
+//
+//  Other
+//
+//----------------------------------------------------------------------------
+
+cv::cuda::Stream* streamWrap(size_t cudaStreamMemoryAddress)
+{
+	try
+	{
+		return new cv::cuda::Stream(cv::cuda::wrapStream(cudaStreamMemoryAddress));
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaEnsureSizeIsEnough(int rows, int cols, int type, cv::_OutputArray* arr)
+{
+	try
+	{
+		if (rows < 0 || cols < 0)
+			CV_Error(cv::Error::StsBadSize, "The number of rows and columns must not be negative");
+		if (type < 0 || type != (type & cv::Mat::TYPE_MASK))
+			CV_Error(cv::Error::StsBadArg, "Invalid matrix type");
+		cv::cuda::ensureSizeIsEnough(rows, cols, type, *arr);
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
 }

@@ -132,3 +132,78 @@ void cudaBackgroundSubtractorFGDRelease(cv::Ptr<cv::cuda::BackgroundSubtractorFG
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
 
+cv::cuda::ImagePyramid* cudaImagePyramidCreate(cv::_InputArray* img, int nLayers, cv::cuda::Stream* stream, cv::Ptr<cv::cuda::ImagePyramid>** sharedPtr)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDALEGACY
+		if (img->empty())
+			CV_Error(cv::Error::StsBadArg, "The image is empty");
+		cv::Ptr<cv::cuda::ImagePyramid> ptr = cv::cuda::createImagePyramid(*img, nLayers, stream ? *stream : cv::cuda::Stream::Null());
+		*sharedPtr = new cv::Ptr<cv::cuda::ImagePyramid>(ptr);
+		return (*sharedPtr)->get();
+	#else
+		throw_no_cudalegacy();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaImagePyramidGetLayer(cv::cuda::ImagePyramid* pyramid, cv::_OutputArray* outImg, cv::Size* outRoi, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDALEGACY
+		pyramid->getLayer(*outImg, *outRoi, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudalegacy();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaImagePyramidRelease(cv::Ptr<cv::cuda::ImagePyramid>** pyramid)
+{
+	try
+	{
+#ifdef HAVE_OPENCV_CUDALEGACY
+		delete *pyramid;
+		*pyramid = 0;
+#else
+		throw_no_cudalegacy();
+#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaCalcOpticalFlowBM(
+	cv::cuda::GpuMat* prev, cv::cuda::GpuMat* curr, cv::Size* blockSize, cv::Size* shiftSize, cv::Size* maxRange, bool usePrevious,
+	cv::cuda::GpuMat* velx, cv::cuda::GpuMat* vely, cv::cuda::GpuMat* buf, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDALEGACY
+		// cv::cuda::calcOpticalFlowBM divides by the shift size and sizes its search pattern from the maximum range,
+		// without checking any of the three sizes.
+		if (prev->empty())
+			CV_Error(cv::Error::StsBadArg, "The previous image is empty");
+		if (blockSize->width <= 0 || blockSize->height <= 0 || blockSize->width > prev->cols || blockSize->height > prev->rows)
+			CV_Error(cv::Error::StsBadSize, "The block size must be positive and not larger than the image");
+		if (shiftSize->width <= 0 || shiftSize->height <= 0)
+			CV_Error(cv::Error::StsBadSize, "The shift size must be positive");
+		// The offsets of the search pattern are stored as short
+		if (maxRange->width < 0 || maxRange->height < 0 || maxRange->width > 1024 || maxRange->height > 1024)
+			CV_Error(cv::Error::StsOutOfRange, "The maximum range must be between 0 and 1024");
+		if (usePrevious)
+		{
+			cv::Size velSize((prev->cols - blockSize->width + shiftSize->width) / shiftSize->width, (prev->rows - blockSize->height + shiftSize->height) / shiftSize->height);
+			if (velx->size() != velSize || vely->size() != velSize || velx->type() != CV_32FC1 || vely->type() != CV_32FC1)
+				CV_Error(cv::Error::StsBadArg, "To use the previous velocity, velx and vely must hold the result of an earlier call with the same sizes");
+		}
+		cv::cuda::calcOpticalFlowBM(*prev, *curr, *blockSize, *shiftSize, *maxRange, usePrevious, *velx, *vely, *buf, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudalegacy();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

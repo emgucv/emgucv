@@ -33,6 +33,10 @@ namespace cv
 		{
 			
 		};
+
+		class ImagePyramid
+		{
+		};
 	}
 }
 #endif
@@ -72,6 +76,19 @@ CVAPI(cv::cuda::BackgroundSubtractorFGD*) cudaBackgroundSubtractorFGDCreate(
 	cv::Ptr<cv::cuda::BackgroundSubtractorFGD>** sharedPtr);
 CVAPI(void) cudaBackgroundSubtractorFGDApply(cv::cuda::BackgroundSubtractorFGD* fgd, cv::_InputArray* frame, cv::_OutputArray* fgMask, double learningRate);
 CVAPI(void) cudaBackgroundSubtractorFGDRelease(cv::Ptr<cv::cuda::BackgroundSubtractorFGD>** fgd);
+
+//----------------------------------------------------------------------------
+//
+//  Cuda ImagePyramid
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::cuda::ImagePyramid*) cudaImagePyramidCreate(cv::_InputArray* img, int nLayers, cv::cuda::Stream* stream, cv::Ptr<cv::cuda::ImagePyramid>** sharedPtr);
+CVAPI(void) cudaImagePyramidGetLayer(cv::cuda::ImagePyramid* pyramid, cv::_OutputArray* outImg, cv::Size* outRoi, cv::cuda::Stream* stream);
+CVAPI(void) cudaImagePyramidRelease(cv::Ptr<cv::cuda::ImagePyramid>** pyramid);
+
+CVAPI(void) cudaCalcOpticalFlowBM(
+	cv::cuda::GpuMat* prev, cv::cuda::GpuMat* curr, cv::Size* blockSize, cv::Size* shiftSize, cv::Size* maxRange, bool usePrevious,
+	cv::cuda::GpuMat* velx, cv::cuda::GpuMat* vely, cv::cuda::GpuMat* buf, cv::cuda::Stream* stream);
 
 #endif
 

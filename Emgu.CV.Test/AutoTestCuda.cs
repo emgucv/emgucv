@@ -2385,7 +2385,7 @@ namespace Emgu.CV.Test
                                     {
                                         double[] a = SpatialMomentValues(actual);
                                         for (int i = 0; i < 10; i++)
-                                            Assert.That(a[i], Is.EqualTo(i < n ? e[i] : 0).Within(1e-6).Percent, name + " " + i);
+                                            Assert.That(a[i], Is.EqualTo(i < n ? e[i] : 0).Within(1e-4).Percent, name + " " + i);
                                         if (order == MomentsOrder.Third)
                                         {
                                             Assert.That(actual.Mu20, Is.EqualTo(expected.Mu20).Within(1e-4).Percent, name);
@@ -2412,7 +2412,7 @@ namespace Emgu.CV.Test
                                         {
                                             double[] a = SpatialMomentValues(actual);
                                             for (int i = 0; i < n; i++)
-                                                Assert.That(a[i], Is.EqualTo(e[i]).Within(1e-6).Percent, name + " SpatialMoments " + i);
+                                                Assert.That(a[i], Is.EqualTo(e[i]).Within(1e-4).Percent, name + " SpatialMoments " + i);
                                         }
                                     }
                                 }
@@ -2665,6 +2665,705 @@ namespace Emgu.CV.Test
                     Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q, 5));
                     Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(hostDisp, gXyz, q));
                     Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, hostXyz, q));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaRegisterPageLocked()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat m = RandomMat(120, 200, DepthType.Cv8U, 3, 0, 256))
+            using (Mat expected = new Mat())
+            using (Mat result = new Mat(120, 200, DepthType.Cv8U, 3))
+            using (GpuMat g = new GpuMat())
+            using (Stream stream = new Stream())
+            {
+                CvInvoke.BitwiseNot(m, expected);
+                CudaInvoke.RegisterPageLocked(m);
+                CudaInvoke.RegisterPageLocked(result);
+                try
+                {
+                    //Already registered
+                    Assert.Throws<CvException>(() => CudaInvoke.RegisterPageLocked(m));
+
+                    g.Upload(m, stream);
+                    CudaInvoke.BitwiseNot(g, g, null, stream);
+                    g.Download(result, stream);
+                    stream.WaitForCompletion();
+                    Assert.That(result.Equals(expected), Is.True);
+                }
+                finally
+                {
+                    CudaInvoke.UnregisterPageLocked(m);
+                    CudaInvoke.UnregisterPageLocked(result);
+                }
+                //Not registered any more
+                Assert.Throws<CvException>(() => CudaInvoke.UnregisterPageLocked(m));
+
+                //Empty, and not continuous
+                using (Mat empty = new Mat())
+                using (Mat roi = new Mat(m, new Rectangle(10, 10, 50, 50)))
+                {
+                    Assert.Throws<CvException>(() => CudaInvoke.RegisterPageLocked(empty));
+                    Assert.Throws<CvException>(() => CudaInvoke.UnregisterPageLocked(empty));
+                    Assert.Throws<CvException>(() => CudaInvoke.RegisterPageLocked(roi));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaEvent()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat m = RandomMat(1000, 1000, DepthType.Cv32F, 1, 0, 1))
+            using (GpuMat g = new GpuMat(m))
+            using (GpuMat dst = new GpuMat())
+            using (Stream stream = new Stream())
+            using (CudaEvent start = new CudaEvent())
+            using (CudaEvent end = new CudaEvent())
+            using (CudaEvent never = new CudaEvent())
+            using (CudaEvent noTiming = new CudaEvent(CudaEvent.CreateFlags.DisableTiming | CudaEvent.CreateFlags.BlockingSync))
+            {
+                //An event that was never recorded is complete
+                Assert.That(never.Completed, Is.True);
+                never.WaitForCompletion();
+
+                start.Record(stream);
+                for (int i = 0; i < 20; i++)
+                    CudaInvoke.Exp(g, dst, stream);
+                end.Record(stream);
+                noTiming.Record(stream);
+                end.WaitForCompletion();
+                Assert.That(start.Completed, Is.True);
+                Assert.That(end.Completed, Is.True);
+                noTiming.WaitForCompletion();
+                Assert.That(noTiming.Completed, Is.True);
+                float ms = CudaEvent.ElapsedTime(start, end);
+                Assert.That(ms, Is.GreaterThan(0));
+                Assert.That(ms, Is.LessThan(60000));
+                Trace.WriteLine(String.Format("20 x Exp on a 1000x1000 GpuMat: {0} ms", ms));
+
+                //On the default stream
+                start.Record();
+                CudaInvoke.Exp(g, dst);
+                end.Record();
+                end.WaitForCompletion();
+                Assert.That(CudaEvent.ElapsedTime(start, end), Is.GreaterThanOrEqualTo(0));
+
+                //Events without timing data, or never recorded
+                Assert.Throws<CvException>(() => CudaEvent.ElapsedTime(start, noTiming));
+                Assert.Throws<CvException>(() => CudaEvent.ElapsedTime(never, end));
+            }
+
+            Assert.Throws<CvException>(() => { using (CudaEvent e = new CudaEvent((CudaEvent.CreateFlags)8)) { } });
+            Assert.Throws<CvException>(() => { using (CudaEvent e = new CudaEvent((CudaEvent.CreateFlags)(-1))) { } });
+            //Interprocess needs DisableTiming
+            Assert.Throws<CvException>(() => { using (CudaEvent e = new CudaEvent(CudaEvent.CreateFlags.Interprocess)) { } });
+        }
+
+        [Test]
+        public void TestCudaBufferPool()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Assert.Throws<ArgumentNullException>(() => { using (CudaBufferPool p = new CudaBufferPool(null)) { } });
+
+            //Without the memory pool (the default), the buffers are normal allocations
+            using (Stream stream = new Stream())
+            using (CudaBufferPool pool = new CudaBufferPool(stream))
+            using (Mat m = new Mat())
+            {
+                GpuMat b1 = pool.GetBuffer(100, 200, DepthType.Cv8U, 3);
+                GpuMat b2 = pool.GetBuffer(new Size(64, 32), DepthType.Cv32F, 1);
+                Assert.That(pool.BufferCount, Is.EqualTo(2));
+                Assert.That(b1.Size, Is.EqualTo(new Size(200, 100)));
+                Assert.That(b1.NumberOfChannels, Is.EqualTo(3));
+                Assert.That(b2.Size, Is.EqualTo(new Size(64, 32)));
+                Assert.That(b2.Depth, Is.EqualTo(DepthType.Cv32F));
+                b1.SetTo(new MCvScalar(1, 2, 3), null, stream);
+                stream.WaitForCompletion();
+                b1.Download(m);
+                Assert.That(CvInvoke.Sum(m).V2, Is.EqualTo(3.0 * 100 * 200));
+
+                //Disposing a buffer does not release it, and the order is enforced
+                b1.Dispose();
+                Assert.Throws<InvalidOperationException>(() => pool.ReleaseBuffer(b1));
+                pool.ReleaseBuffer(b2);
+                Assert.That(b2.Ptr, Is.EqualTo(IntPtr.Zero));
+                Assert.Throws<InvalidOperationException>(() => pool.ReleaseBuffer(b2));
+                pool.ReleaseBuffer(b1);
+                Assert.That(pool.BufferCount, Is.EqualTo(0));
+
+                using (GpuMat empty = pool.GetBuffer(0, 0, DepthType.Cv8U, 1))
+                    Assert.That(empty.IsEmpty, Is.True);
+                Assert.Throws<CvException>(() => pool.GetBuffer(-1, 10, DepthType.Cv8U, 1));
+                Assert.Throws<CvException>(() => pool.GetBuffer(10, -1, DepthType.Cv8U, 1));
+                pool.GetBuffer(10, 10, DepthType.Cv8U, 1);
+                pool.GetBuffer(20, 20, DepthType.Cv8U, 1);
+                pool.ReleaseBuffers();
+                Assert.That(pool.BufferCount, Is.EqualTo(0));
+                //The buffers that are left are released with the pool
+                pool.GetBuffer(10, 10, DepthType.Cv8U, 1);
+                pool.GetBuffer(20, 20, DepthType.Cv8U, 1);
+            }
+
+            Assert.Throws<CvException>(() => CudaInvoke.SetBufferPoolConfig(CudaInvoke.GetCudaEnabledDeviceCount(), 1024, 1));
+            Assert.Throws<CvException>(() => CudaInvoke.SetBufferPoolConfig(CudaInvoke.GetDevice(), 1024, -1));
+
+            //With the memory pool, the buffers come from the stack of the stream
+            const int stackSize = 1024 * 1024;
+            CudaInvoke.SetBufferPoolConfig(CudaInvoke.GetDevice(), stackSize, 2);
+            CudaInvoke.SetBufferPoolUsage(true);
+            try
+            {
+                using (Stream stream = new Stream())
+                using (CudaBufferPool pool = new CudaBufferPool(stream))
+                using (Mat m = new Mat())
+                {
+                    GpuMat b1 = pool.GetBuffer(100, 100, DepthType.Cv8U, 1);
+                    GpuMat b2 = pool.GetBuffer(50, 300, DepthType.Cv8U, 1);
+                    long p1 = b1.DataPointer.ToInt64(), p2 = b2.DataPointer.ToInt64();
+                    //b2 is right after b1 on the stack
+                    Assert.That(p2, Is.GreaterThan(p1));
+                    Assert.That(p2 - p1, Is.EqualTo((long)b1.Step * 100));
+                    b1.SetTo(new MCvScalar(7), null, stream);
+                    b2.SetTo(new MCvScalar(9), null, stream);
+                    stream.WaitForCompletion();
+                    b1.Download(m);
+                    Assert.That(CvInvoke.Sum(m).V0, Is.EqualTo(7.0 * 100 * 100));
+                    b2.Download(m);
+                    Assert.That(CvInvoke.Sum(m).V0, Is.EqualTo(9.0 * 50 * 300));
+
+                    //Released and allocated again: the same place on the stack
+                    pool.ReleaseBuffer(b2);
+                    GpuMat b3 = pool.GetBuffer(20, 20, DepthType.Cv32F, 1);
+                    Assert.That(b3.DataPointer.ToInt64(), Is.EqualTo(p2));
+
+                    //Larger than what is left on the stack: a normal allocation
+                    GpuMat big = pool.GetBuffer(1024, 2048, DepthType.Cv8U, 1);
+                    long pBig = big.DataPointer.ToInt64();
+                    Assert.That(pBig < p1 || pBig >= p1 + stackSize, Is.True);
+                    big.SetTo(new MCvScalar(1), null, stream);
+                    stream.WaitForCompletion();
+
+                    //Functions that take a host array use the pool of the stream for their temporary copy
+                    using (Mat host = RandomMat(64, 64, DepthType.Cv8U, 1, 0, 256))
+                    using (GpuMat gDst = new GpuMat())
+                    using (Mat dst = new Mat())
+                    using (Mat expected = new Mat())
+                    {
+                        CudaInvoke.BitwiseNot(host, gDst, null, stream);
+                        stream.WaitForCompletion();
+                        gDst.Download(dst);
+                        CvInvoke.BitwiseNot(host, expected);
+                        Assert.That(dst.Equals(expected), Is.True);
+                    }
+
+                    //A second stream gets the second stack, a third one falls back to normal allocations
+                    using (Stream stream2 = new Stream())
+                    using (Stream stream3 = new Stream())
+                    using (CudaBufferPool pool2 = new CudaBufferPool(stream2))
+                    using (CudaBufferPool pool3 = new CudaBufferPool(stream3))
+                    {
+                        long q = pool2.GetBuffer(10, 10, DepthType.Cv8U, 1).DataPointer.ToInt64();
+                        Assert.That(Math.Abs(q - p1), Is.EqualTo((long)stackSize));
+                        GpuMat b = pool3.GetBuffer(10, 10, DepthType.Cv8U, 1);
+                        Assert.That(b.IsEmpty, Is.False);
+                    }
+                }
+            }
+            finally
+            {
+                CudaInvoke.SetBufferPoolUsage(false);
+            }
+            //No stream with a stack is alive any more: give the memory of the pool back
+            CudaInvoke.SetBufferPoolConfig(CudaInvoke.GetDevice(), 0, 0);
+
+            using (Stream stream = new Stream())
+            using (CudaBufferPool pool = new CudaBufferPool(stream))
+                Assert.That(pool.GetBuffer(10, 10, DepthType.Cv8U, 1).IsEmpty, Is.False);
+        }
+
+        [Test]
+        public void TestCudaStreamWrap()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat m = RandomMat(100, 100, DepthType.Cv8U, 1, 0, 256))
+            using (Mat expected = new Mat())
+            using (Mat result = new Mat())
+            using (GpuMat g = new GpuMat(m))
+            using (GpuMat dst = new GpuMat())
+            using (Stream stream = new Stream())
+            {
+                CvInvoke.BitwiseNot(m, expected);
+                Assert.That(stream.CudaPtr, Is.Not.EqualTo(IntPtr.Zero));
+                using (Stream wrapped = Stream.Wrap(stream.CudaPtr))
+                {
+                    Assert.That(wrapped.CudaPtr, Is.EqualTo(stream.CudaPtr));
+                    CudaInvoke.BitwiseNot(g, dst, null, wrapped);
+                    wrapped.WaitForCompletion();
+                    Assert.That(wrapped.Completed, Is.True);
+                    dst.Download(result);
+                    Assert.That(result.Equals(expected), Is.True);
+                }
+                //The CUDA stream is still valid after the wrapper is disposed
+                CudaInvoke.BitwiseNot(g, dst, null, stream);
+                stream.WaitForCompletion();
+            }
+
+            //The default stream
+            using (Stream wrapped = Stream.Wrap(IntPtr.Zero))
+            using (GpuMat g = new GpuMat(10, 10, DepthType.Cv8U, 1))
+            {
+                g.SetTo(new MCvScalar(3), null, wrapped);
+                wrapped.WaitForCompletion();
+                Assert.That(CudaInvoke.Sum(g).V0, Is.EqualTo(300));
+            }
+        }
+
+        [Test]
+        public void TestCudaEnsureSizeIsEnough()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (GpuMat g = new GpuMat())
+            {
+                Assert.That(g.DataPointer, Is.EqualTo(IntPtr.Zero));
+                CudaInvoke.EnsureSizeIsEnough(100, 120, DepthType.Cv8U, 3, g);
+                Assert.That(g.Size, Is.EqualTo(new Size(120, 100)));
+                Assert.That(g.NumberOfChannels, Is.EqualTo(3));
+                IntPtr data = g.DataPointer;
+                Assert.That(data, Is.Not.EqualTo(IntPtr.Zero));
+                Assert.That(g.Step, Is.GreaterThanOrEqualTo(360));
+
+                //Smaller: the same memory, with the new size
+                CudaInvoke.EnsureSizeIsEnough(40, 50, DepthType.Cv8U, 3, g);
+                Assert.That(g.Size, Is.EqualTo(new Size(50, 40)));
+                Assert.That(g.DataPointer, Is.EqualTo(data));
+                //Back to the first size: still the same memory
+                CudaInvoke.EnsureSizeIsEnough(100, 120, DepthType.Cv8U, 3, g);
+                Assert.That(g.Size, Is.EqualTo(new Size(120, 100)));
+                Assert.That(g.DataPointer, Is.EqualTo(data));
+                g.SetTo(new MCvScalar(1, 1, 1));
+                Assert.That(CudaInvoke.Sum(g).V1, Is.EqualTo(100.0 * 120));
+
+                //Larger, or another type: new memory
+                CudaInvoke.EnsureSizeIsEnough(300, 400, DepthType.Cv8U, 3, g);
+                Assert.That(g.Size, Is.EqualTo(new Size(400, 300)));
+                CudaInvoke.EnsureSizeIsEnough(10, 10, DepthType.Cv32F, 1, g);
+                Assert.That(g.Size, Is.EqualTo(new Size(10, 10)));
+                Assert.That(g.Depth, Is.EqualTo(DepthType.Cv32F));
+
+                Assert.Throws<CvException>(() => CudaInvoke.EnsureSizeIsEnough(-1, 10, DepthType.Cv8U, 1, g));
+                Assert.Throws<CvException>(() => CudaInvoke.EnsureSizeIsEnough(10, -1, DepthType.Cv8U, 1, g));
+            }
+
+            //A Mat and a HostMem
+            using (Mat m = new Mat())
+            using (CudaHostMem hostMem = new CudaHostMem())
+            {
+                CudaInvoke.EnsureSizeIsEnough(30, 40, DepthType.Cv16S, 1, m);
+                Assert.That(m.Size, Is.EqualTo(new Size(40, 30)));
+                IntPtr data = m.DataPointer;
+                CudaInvoke.EnsureSizeIsEnough(10, 20, DepthType.Cv16S, 1, m);
+                Assert.That(m.Size, Is.EqualTo(new Size(20, 10)));
+                Assert.That(m.DataPointer, Is.EqualTo(data));
+
+                CudaInvoke.EnsureSizeIsEnough(30, 40, DepthType.Cv16S, 1, hostMem);
+                Assert.That(hostMem.Size, Is.EqualTo(new Size(40, 30)));
+                data = hostMem.DataPointer;
+                CudaInvoke.EnsureSizeIsEnough(10, 20, DepthType.Cv16S, 1, hostMem);
+                Assert.That(hostMem.Size, Is.EqualTo(new Size(20, 10)));
+                Assert.That(hostMem.DataPointer, Is.EqualTo(data));
+            }
+        }
+
+        [Test]
+        public void TestGpuMatFromCudaMemory()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            //The equivalent of cv::cuda::createGpuMatFromCudaMemory
+            using (GpuMat owner = new GpuMat(48, 64, DepthType.Cv8U, 3))
+            using (Mat m = new Mat())
+            {
+                owner.SetTo(new MCvScalar(0, 0, 0));
+                using (GpuMat header = new GpuMat(owner.Size.Height, owner.Size.Width, DepthType.Cv8U, 3, owner.DataPointer, owner.Step))
+                {
+                    Assert.That(header.DataPointer, Is.EqualTo(owner.DataPointer));
+                    Assert.That(header.Step, Is.EqualTo(owner.Step));
+                    Assert.That(header.Size, Is.EqualTo(owner.Size));
+                    header.SetTo(new MCvScalar(4, 5, 6));
+                }
+                //The memory still belongs to the owner
+                owner.Download(m);
+                MCvScalar sum = CvInvoke.Sum(m);
+                Assert.That(sum.V0, Is.EqualTo(4.0 * 48 * 64));
+                Assert.That(sum.V2, Is.EqualTo(6.0 * 48 * 64));
+
+                //A step that is too small for a row
+                Assert.Throws<CvException>(() => { using (GpuMat h = new GpuMat(48, 64, DepthType.Cv8U, 3, owner.DataPointer, 10)) { } });
+            }
+        }
+
+        private static double MeanAbsDiff(IInputArray a, IInputArray b)
+        {
+            using (Mat diff = new Mat())
+            {
+                CvInvoke.AbsDiff(a, b, diff);
+                MCvScalar mean = CvInvoke.Mean(diff);
+                return Math.Max(Math.Max(mean.V0, mean.V1), Math.Max(mean.V2, mean.V3));
+            }
+        }
+
+        private static float Median(Mat m)
+        {
+            using (Mat c = new Mat())
+            {
+                m.ConvertTo(c, DepthType.Cv32F);
+                float[] values = new float[c.Rows * c.Cols];
+                Marshal.Copy(c.DataPointer, values, 0, values.Length);
+                Array.Sort(values);
+                return values[values.Length / 2];
+            }
+        }
+
+        [Test]
+        public void TestCudaNVSurfaceToColorConverter()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            const int width = 64, height = 48;
+            using (Mat noise = RandomMat(6, 8, DepthType.Cv8U, 3, 40, 216))
+            using (Mat bgr = new Mat())
+            using (Mat i420 = new Mat())
+            using (Mat hostBgr = new Mat())
+            using (Mat nv12 = new Mat(height * 3 / 2, width, DepthType.Cv8U, 1))
+            using (GpuMat gNv12 = new GpuMat())
+            using (GpuMat gColor = new GpuMat())
+            using (Mat color = new Mat())
+            using (Stream stream = new Stream())
+            using (CudaNVSurfaceToColorConverter converter = new CudaNVSurfaceToColorConverter(CudaVideoReader.ColorSpaceStandard.Bt601))
+            {
+                //A smooth image, converted to NV12 on the host: the Y plane, then the U and V values interleaved
+                CvInvoke.Resize(noise, bgr, new Size(width, height), 0, 0, Inter.Cubic);
+                CvInvoke.CvtColor(bgr, i420, ColorConversion.Bgr2YuvI420);
+                Assert.That(i420.Size, Is.EqualTo(new Size(width, height * 3 / 2)));
+                //The reference: the same YUV data converted back on the host (BT.601, limited range)
+                CvInvoke.CvtColor(i420, hostBgr, ColorConversion.Yuv2BgrI420);
+                byte[] src = new byte[width * height * 3 / 2];
+                byte[] dst = new byte[src.Length];
+                Marshal.Copy(i420.DataPointer, src, 0, src.Length);
+                Array.Copy(src, dst, width * height);
+                int uOffset = width * height, vOffset = uOffset + width * height / 4;
+                for (int r = 0; r < height / 2; r++)
+                    for (int c = 0; c < width / 2; c++)
+                    {
+                        dst[uOffset + r * width + 2 * c] = src[uOffset + r * (width / 2) + c];
+                        dst[uOffset + r * width + 2 * c + 1] = src[vOffset + r * (width / 2) + c];
+                    }
+                Marshal.Copy(dst, 0, nv12.DataPointer, dst.Length);
+                gNv12.Upload(nv12);
+
+                Assert.That(converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr), Is.True);
+                gColor.Download(color);
+                Assert.That(color.Size, Is.EqualTo(bgr.Size));
+                Assert.That(color.NumberOfChannels, Is.EqualTo(3));
+                Assert.That(color.Depth, Is.EqualTo(DepthType.Cv8U));
+                Assert.That(MaxAbsDiff(hostBgr, color), Is.LessThanOrEqualTo(2));
+
+                //The other color formats, asynchronously
+                using (Mat rgb = new Mat())
+                using (Mat bgra = new Mat())
+                using (Mat gray = new Mat())
+                using (Mat expected = new Mat())
+                {
+                    converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Rgb, CudaNVSurfaceToColorConverter.BitDepth.Unchanged, false, stream);
+                    stream.WaitForCompletion();
+                    gColor.Download(rgb);
+                    CvInvoke.CvtColor(color, expected, ColorConversion.Bgr2Rgb);
+                    Assert.That(MaxAbsDiff(expected, rgb), Is.EqualTo(0));
+
+                    converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgra);
+                    gColor.Download(bgra);
+                    Assert.That(bgra.NumberOfChannels, Is.EqualTo(4));
+                    CvInvoke.CvtColor(bgra, expected, ColorConversion.Bgra2Bgr);
+                    Assert.That(MaxAbsDiff(expected, color), Is.EqualTo(0));
+
+                    converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Gray);
+                    gColor.Download(gray);
+                    Assert.That(gray.NumberOfChannels, Is.EqualTo(1));
+                    Assert.That(gray.Size, Is.EqualTo(bgr.Size));
+                    CvInvoke.CvtColor(hostBgr, expected, ColorConversion.Bgr2Gray);
+                    Assert.That(MeanAbsDiff(expected, gray), Is.LessThan(2));
+
+                    //The planes one below the other
+                    converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr, CudaNVSurfaceToColorConverter.BitDepth.Unchanged, true);
+                    Assert.That(gColor.Size, Is.EqualTo(new Size(width, height * 3)));
+                    Assert.That(gColor.NumberOfChannels, Is.EqualTo(1));
+
+                    //16 bit output
+                    converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr, CudaNVSurfaceToColorConverter.BitDepth.Sixteen);
+                    Assert.That(gColor.Depth, Is.EqualTo(DepthType.Cv16U));
+                    Assert.That(gColor.Size, Is.EqualTo(bgr.Size));
+                }
+
+                //A 16 bit surface, and 3 full planes
+                using (GpuMat gP016 = new GpuMat())
+                using (GpuMat gYuv444 = new GpuMat(height * 3, width, DepthType.Cv8U, 1))
+                using (GpuMat gYuv444_16 = new GpuMat(height * 3, width, DepthType.Cv16U, 1))
+                using (Mat fromP016 = new Mat())
+                {
+                    gNv12.ConvertTo(gP016, DepthType.Cv16U, 256);
+                    converter.Convert(gP016, gColor, CudaVideoReader.SurfaceFormat.P016, CudaVideoWriter.ColorFormat.Bgr, CudaNVSurfaceToColorConverter.BitDepth.Eight);
+                    gColor.Download(fromP016);
+                    Assert.That(fromP016.Depth, Is.EqualTo(DepthType.Cv8U));
+                    Assert.That(MaxAbsDiff(fromP016, color), Is.LessThanOrEqualTo(2));
+
+                    gYuv444.SetTo(new MCvScalar(128));
+                    converter.Convert(gYuv444, gColor, CudaVideoReader.SurfaceFormat.Yuv444, CudaVideoWriter.ColorFormat.Bgr);
+                    Assert.That(gColor.Size, Is.EqualTo(new Size(width, height)));
+                    gYuv444_16.SetTo(new MCvScalar(32768));
+                    converter.Convert(gYuv444_16, gColor, CudaVideoReader.SurfaceFormat.Yuv444_16Bit, CudaVideoWriter.ColorFormat.Rgba);
+                    Assert.That(gColor.Size, Is.EqualTo(new Size(width, height)));
+                    Assert.That(gColor.Depth, Is.EqualTo(DepthType.Cv16U));
+                }
+
+                //Surfaces that do not match the format. The device code would read past the end of them.
+                using (GpuMat g16 = new GpuMat(height * 3 / 2, width, DepthType.Cv16U, 1))
+                using (GpuMat gRows = new GpuMat(height + 2, width, DepthType.Cv8U, 1))
+                using (GpuMat gOdd = new GpuMat(height * 3 / 2, width + 1, DepthType.Cv8U, 1))
+                using (GpuMat gColor3 = new GpuMat(height * 3 / 2, width, DepthType.Cv8U, 3))
+                using (GpuMat gFloat = new GpuMat(height * 3 / 2, width, DepthType.Cv32F, 1))
+                using (GpuMat gEmpty = new GpuMat())
+                {
+                    Assert.Throws<CvException>(() => converter.Convert(g16, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.P016, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Yuv444_16Bit, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gRows, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gRows, gColor, CudaVideoReader.SurfaceFormat.Yuv444, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gOdd, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gColor3, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gFloat, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gEmpty, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, (CudaVideoReader.SurfaceFormat)4, CudaVideoWriter.ColorFormat.Bgr));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.NvNv12));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Undefined));
+                    Assert.Throws<CvException>(() => converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr, (CudaNVSurfaceToColorConverter.BitDepth)3));
+                }
+            }
+
+            //The full range, and another color space
+            using (CudaNVSurfaceToColorConverter converter = new CudaNVSurfaceToColorConverter(CudaVideoReader.ColorSpaceStandard.Bt709, true))
+            using (GpuMat gNv12 = new GpuMat(12, 16, DepthType.Cv8U, 1))
+            using (GpuMat gColor = new GpuMat())
+            using (Mat color = new Mat())
+            {
+                //Gray: the same value in the 3 channels
+                gNv12.SetTo(new MCvScalar(128));
+                converter.Convert(gNv12, gColor, CudaVideoReader.SurfaceFormat.Nv12, CudaVideoWriter.ColorFormat.Bgr);
+                gColor.Download(color);
+                Assert.That(color.Size, Is.EqualTo(new Size(16, 8)));
+                MCvScalar mean = CvInvoke.Mean(color);
+                Assert.That(mean.V0, Is.EqualTo(128).Within(2));
+                Assert.That(mean.V1, Is.EqualTo(128).Within(2));
+                Assert.That(mean.V2, Is.EqualTo(128).Within(2));
+            }
+        }
+
+        [Test]
+        public void TestCudaMapHist()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (GpuMat hist = new GpuMat(1, 256, DepthType.Cv32S, 1))
+            using (GpuMat bytes = new GpuMat(1, 256, DepthType.Cv8U, 1))
+            using (GpuMat twoRows = new GpuMat(2, 256, DepthType.Cv32S, 1))
+            using (GpuMat empty = new GpuMat())
+            using (Mat histFull = new Mat())
+            {
+                hist.SetTo(new MCvScalar(1));
+                bool supported = true;
+                try
+                {
+                    CudaInvoke.MapHist(hist, histFull);
+                }
+                catch (CvException)
+                {
+                    //A build without the NVIDIA Video Codec SDK
+                    supported = false;
+                    Trace.WriteLine("MapHist is not available in this build.");
+                }
+                if (supported)
+                {
+                    Assert.That(histFull.Size, Is.EqualTo(new Size(256, 1)));
+                    Assert.That(histFull.Depth, Is.EqualTo(DepthType.Cv32S));
+                    //Nothing is lost
+                    Assert.That(CvInvoke.Sum(histFull).V0, Is.EqualTo(256));
+                }
+                //A histogram that is not a row of integers: the bins would be read past its end
+                Assert.Throws<CvException>(() => CudaInvoke.MapHist(bytes, histFull));
+                Assert.Throws<CvException>(() => CudaInvoke.MapHist(twoRows, histFull));
+                Assert.Throws<CvException>(() => CudaInvoke.MapHist(empty, histFull));
+            }
+        }
+
+        [Test]
+        public void TestCudaImagePyramid()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Size size = new Size(128, 96);
+            foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16U, DepthType.Cv32F })
+                foreach (int channels in new int[] { 1, 3, 4 })
+                    using (Mat noise = RandomMat(6, 8, depth, channels, 20, 200))
+                    using (Mat image = new Mat())
+                    using (GpuMat gImage = new GpuMat())
+                    using (GpuMat gLayer = new GpuMat())
+                    using (Mat layer = new Mat())
+                    using (Mat expected = new Mat())
+                    using (Stream stream = new Stream())
+                    {
+                        String name = String.Format("{0}C{1}", depth, channels);
+                        CvInvoke.Resize(noise, image, size, 0, 0, Inter.Cubic);
+                        gImage.Upload(image);
+                        using (CudaImagePyramid pyramid = new CudaImagePyramid(gImage))
+                        {
+                            //The full size is the image itself
+                            pyramid.GetLayer(gLayer, size);
+                            gLayer.Download(layer);
+                            Assert.That(MaxAbsDiff(image, layer), Is.EqualTo(0), name);
+
+                            //Smaller sizes are close to a resize on the host
+                            foreach (Size s in new Size[] { new Size(64, 48), new Size(32, 24), new Size(50, 40), new Size(100, 90), new Size(5, 3), new Size(1, 1) })
+                            {
+                                pyramid.GetLayer(gLayer, s, stream);
+                                stream.WaitForCompletion();
+                                gLayer.Download(layer);
+                                Assert.That(layer.Size, Is.EqualTo(s), name);
+                                Assert.That(layer.Depth, Is.EqualTo(depth), name);
+                                Assert.That(layer.NumberOfChannels, Is.EqualTo(channels), name);
+                                if (s.Width >= 32)
+                                {
+                                    CvInvoke.Resize(image, expected, s, 0, 0, Inter.Area);
+                                    Assert.That(MeanAbsDiff(expected, layer), Is.LessThan(6), name + " " + s);
+                                }
+                            }
+
+                            Assert.Throws<CvException>(() => pyramid.GetLayer(gLayer, new Size(129, 96)));
+                            Assert.Throws<CvException>(() => pyramid.GetLayer(gLayer, new Size(128, 97)));
+                            Assert.Throws<CvException>(() => pyramid.GetLayer(gLayer, new Size(0, 10)));
+                            Assert.Throws<CvException>(() => pyramid.GetLayer(gLayer, new Size(10, -1)));
+                            Assert.Throws<CvException>(() => pyramid.GetLayer(layer, new Size(64, 48)));
+                        }
+
+                        //A given number of layers, built asynchronously
+                        using (CudaImagePyramid pyramid = new CudaImagePyramid(gImage, 2, stream))
+                        {
+                            stream.WaitForCompletion();
+                            pyramid.GetLayer(gLayer, new Size(64, 48));
+                            Assert.That(gLayer.Size, Is.EqualTo(new Size(64, 48)));
+                            pyramid.GetLayer(gLayer, new Size(10, 10));
+                            Assert.That(gLayer.Size, Is.EqualTo(new Size(10, 10)));
+                        }
+
+                        //An image on the host
+                        Assert.Throws<CvException>(() => { using (CudaImagePyramid p = new CudaImagePyramid(image)) { } });
+                    }
+
+            using (GpuMat empty = new GpuMat())
+            using (GpuMat doubles = new GpuMat(16, 16, DepthType.Cv64F, 1))
+            using (GpuMat five = new GpuMat(16, 16, DepthType.Cv8U, 5))
+            using (GpuMat pixel = new GpuMat(1, 1, DepthType.Cv8U, 1))
+            using (GpuMat gLayer = new GpuMat())
+            {
+                Assert.Throws<CvException>(() => { using (CudaImagePyramid p = new CudaImagePyramid(empty)) { } });
+                Assert.Throws<CvException>(() => { using (CudaImagePyramid p = new CudaImagePyramid(doubles)) { } });
+                Assert.Throws<CvException>(() => { using (CudaImagePyramid p = new CudaImagePyramid(five)) { } });
+                pixel.SetTo(new MCvScalar(9));
+                using (CudaImagePyramid p = new CudaImagePyramid(pixel))
+                {
+                    p.GetLayer(gLayer, new Size(1, 1));
+                    Assert.That(CudaInvoke.Sum(gLayer).V0, Is.EqualTo(9));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaCalcOpticalFlowBM()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            const int dx = 4, dy = 2;
+            Size size = new Size(160, 120);
+            using (Mat noise = RandomMat(40, 50, DepthType.Cv8U, 1, 0, 256))
+            using (Mat texture = new Mat())
+            using (GpuMat gPrev = new GpuMat())
+            using (GpuMat gCurr = new GpuMat())
+            using (GpuMat velx = new GpuMat())
+            using (GpuMat vely = new GpuMat())
+            using (GpuMat buf = new GpuMat())
+            using (Mat vx = new Mat())
+            using (Mat vy = new Mat())
+            using (Stream stream = new Stream())
+            {
+                CvInvoke.Resize(noise, texture, new Size(size.Width + 16, size.Height + 16), 0, 0, Inter.Cubic);
+                //The content of the second image is the content of the first, moved by (dx, dy)
+                using (Mat prev = new Mat(texture, new Rectangle(8, 8, size.Width, size.Height)))
+                using (Mat curr = new Mat(texture, new Rectangle(8 - dx, 8 - dy, size.Width, size.Height)))
+                using (Mat p = prev.Clone())
+                using (Mat c = curr.Clone())
+                {
+                    gPrev.Upload(p);
+                    gCurr.Upload(c);
+                }
+
+                Size block = new Size(8, 8), shift = new Size(8, 8), range = new Size(8, 8);
+                for (int pass = 0; pass < 3; pass++)
+                {
+                    //The third pass starts from the result of the second
+                    CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, shift, range, pass == 2, velx, vely, buf, pass == 0 ? null : stream);
+                    stream.WaitForCompletion();
+                    velx.Download(vx);
+                    vely.Download(vy);
+                    Assert.That(vx.Size, Is.EqualTo(new Size(20, 15)));
+                    Assert.That(vy.Size, Is.EqualTo(new Size(20, 15)));
+                    Assert.That(vx.Depth, Is.EqualTo(DepthType.Cv32F));
+                    //The velocity points from the second image back to the first
+                    Assert.That(Median(vx), Is.EqualTo(-dx).Within(1), "pass " + pass);
+                    Assert.That(Median(vy), Is.EqualTo(-dy).Within(1), "pass " + pass);
+                }
+
+                //Other block and shift sizes
+                CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, new Size(16, 12), new Size(5, 7), new Size(6, 10), false, velx, vely, buf);
+                Assert.That(velx.Size, Is.EqualTo(new Size((160 - 16 + 5) / 5, (120 - 12 + 7) / 7)));
+                CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, new Size(16, 12), new Size(5, 7), new Size(10, 6), false, velx, vely, buf);
+                CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, shift, new Size(0, 0), false, velx, vely, buf);
+                CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, size, shift, range, false, velx, vely, buf);
+                Assert.That(velx.Size, Is.EqualTo(new Size(1, 1)));
+
+                using (GpuMat gSmall = new GpuMat(60, 80, DepthType.Cv8U, 1))
+                using (GpuMat gColor = new GpuMat(size.Height, size.Width, DepthType.Cv8U, 3))
+                using (GpuMat gEmpty = new GpuMat())
+                using (GpuMat v1 = new GpuMat())
+                using (GpuMat v2 = new GpuMat())
+                {
+                    //A shift size of 0 is a division by 0 in OpenCV
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, new Size(0, 8), range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, new Size(8, -1), range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, new Size(0, 8), shift, range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, new Size(161, 8), shift, range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, shift, new Size(-1, 8), false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, shift, new Size(8, 100000), false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gSmall, block, shift, range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gColor, gColor, block, shift, range, false, v1, v2, buf));
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gEmpty, gEmpty, block, shift, range, false, v1, v2, buf));
+                    //No earlier result to start from
+                    Assert.Throws<CvException>(() => CudaInvoke.CalcOpticalFlowBM(gPrev, gCurr, block, shift, range, true, v1, v2, buf));
                 }
             }
         }

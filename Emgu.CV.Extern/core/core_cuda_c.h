@@ -108,6 +108,8 @@ CVAPI(void) gpuMatReshape(const cv::cuda::GpuMat* src, cv::cuda::GpuMat* dst, in
 
 CVAPI(cv::cuda::GpuMat*) gpuMatGetSubRect(const cv::cuda::GpuMat* arr, cv::Rect* rect);
 
+CVAPI(void) gpuMatGetCudaPtr(const cv::cuda::GpuMat* mat, void** data, size_t* step);
+
 //----------------------------------------------------------------------------
 //
 //  Stream
@@ -157,6 +159,51 @@ CVAPI(cv::_InputArray*) cudaInputArrayFromHostMem(cv::cuda::HostMem* hostMem);
 CVAPI(cv::_OutputArray*) cudaOutputArrayFromHostMem(cv::cuda::HostMem* hostMem);
 
 CVAPI(cv::_InputOutputArray*) cudaInputOutputArrayFromHostMem(cv::cuda::HostMem* hostMem);
+
+CVAPI(void) cudaRegisterPageLocked(cv::Mat* m);
+
+CVAPI(void) cudaUnregisterPageLocked(cv::Mat* m);
+
+//----------------------------------------------------------------------------
+//
+//  Event
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::cuda::Event*) cudaEventCreate(int flags);
+
+CVAPI(void) cudaEventRelease(cv::cuda::Event** e);
+
+CVAPI(void) cudaEventRecord(cv::cuda::Event* e, cv::cuda::Stream* stream);
+
+CVAPI(bool) cudaEventQueryIfComplete(cv::cuda::Event* e);
+
+CVAPI(void) cudaEventWaitForCompletion(cv::cuda::Event* e);
+
+CVAPI(float) cudaEventElapsedTime(cv::cuda::Event* start, cv::cuda::Event* end);
+
+//----------------------------------------------------------------------------
+//
+//  BufferPool
+//
+//----------------------------------------------------------------------------
+CVAPI(void) cudaSetBufferPoolUsage(bool on);
+
+CVAPI(void) cudaSetBufferPoolConfig(int deviceId, size_t stackSize, int stackCount);
+
+CVAPI(cv::cuda::BufferPool*) cudaBufferPoolCreate(cv::cuda::Stream* stream);
+
+CVAPI(void) cudaBufferPoolRelease(cv::cuda::BufferPool** pool);
+
+CVAPI(cv::cuda::GpuMat*) cudaBufferPoolGetBuffer(cv::cuda::BufferPool* pool, int rows, int cols, int type);
+
+//----------------------------------------------------------------------------
+//
+//  Other
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::cuda::Stream*) streamWrap(size_t cudaStreamMemoryAddress);
+
+CVAPI(void) cudaEnsureSizeIsEnough(int rows, int cols, int type, cv::_OutputArray* arr);
 
 
 

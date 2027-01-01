@@ -36,6 +36,10 @@ namespace cv
 		{
 		};
 
+		class NVSurfaceToColorConverter
+		{
+		};
+
 		enum Codec
 		{
 		};
@@ -79,6 +83,17 @@ CVAPI(cv::cudacodec::VideoReader*) cudaVideoReaderCreate(cv::String* fileName, c
 CVAPI(void) cudaVideoReaderRelease(cv::Ptr<cv::cudacodec::VideoReader>** reader);
 CVAPI(bool) cudaVideoReaderNextFrame(cv::cudacodec::VideoReader* reader, cv::cuda::GpuMat* frame, cv::cuda::Stream* stream);
 CVAPI(void) cudaVideoReaderFormat(cv::cudacodec::VideoReader* reader, cv::cudacodec::FormatInfo* formatInfo);
+
+//----------------------------------------------------------------------------
+//
+//  NVSurfaceToColorConverter
+//
+//----------------------------------------------------------------------------
+CVAPI(cv::cudacodec::NVSurfaceToColorConverter*) cudaNVSurfaceToColorConverterCreate(int colorSpace, bool videoFullRangeFlag, cv::Ptr<cv::cudacodec::NVSurfaceToColorConverter>** sharedPtr);
+CVAPI(bool) cudaNVSurfaceToColorConverterConvert(cv::cudacodec::NVSurfaceToColorConverter* converter, cv::_InputArray* yuv, cv::_OutputArray* color, int surfaceFormat, int outputFormat, int bitDepth, bool planar, cv::cuda::Stream* stream);
+CVAPI(void) cudaNVSurfaceToColorConverterRelease(cv::Ptr<cv::cudacodec::NVSurfaceToColorConverter>** converter);
+
+CVAPI(void) cudaMapHist(cv::cuda::GpuMat* hist, cv::Mat* histFull);
 
 
 #endif

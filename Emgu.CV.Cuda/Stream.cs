@@ -37,6 +37,24 @@ namespace Emgu.CV.Cuda
             CvInvoke.CheckError();
         }
 
+        private Stream(IntPtr ptr, bool wrap)
+        {
+            _ptr = ptr;
+        }
+
+        /// <summary>
+        /// Create a Stream from an existing CUDA Runtime API stream (cudaStream_t), for example one created by another library.
+        /// The CUDA stream is not created or destroyed by the returned Stream: it must stay valid for as long as the returned Stream is used.
+        /// </summary>
+        /// <param name="cudaStream">The CUDA stream (the value of a cudaStream_t, for example <see cref="CudaPtr"/> of another Stream)</param>
+        /// <returns>A Stream that uses the CUDA stream</returns>
+        public static Stream Wrap(IntPtr cudaStream)
+        {
+            IntPtr ptr = CudaInvoke.streamWrap(new UIntPtr(unchecked((ulong)cudaStream.ToInt64())));
+            CvInvoke.CheckError();
+            return new Stream(ptr, true);
+        }
+
         /// <summary>
         /// Wait for the completion
         /// </summary>
@@ -88,6 +106,9 @@ namespace Emgu.CV.Cuda
 
         [DllImport(CvInvoke.ExternCudaLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern IntPtr streamCreateWithFlag(int flag);
+
+        [DllImport(CvInvoke.ExternCudaLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern IntPtr streamWrap(UIntPtr cudaStreamMemoryAddress);
 
         [DllImport(CvInvoke.ExternCudaLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void streamRelease(ref IntPtr stream);
