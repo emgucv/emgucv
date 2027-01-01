@@ -143,6 +143,30 @@
       <Link>inriaperson.xml</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\OCRHMM_knn_model_data.xml.gz">
+      <Link>OCRHMM_knn_model_data.xml.gz</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\OCRBeamSearch_CNN_model_data.xml.gz">
+      <Link>OCRBeamSearch_CNN_model_data.xml.gz</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\OCRHMM_transitions_table.xml">
+      <Link>OCRHMM_transitions_table.xml</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\scenetext_segmented_word03.jpg">
+      <Link>scenetext_segmented_word03.jpg</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\scenetext_segmented_word03_mask.png">
+      <Link>scenetext_segmented_word03_mask.png</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\opencv_contrib\modules\text\samples\scenetext_word02.jpg">
+      <Link>scenetext_word02.jpg</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <Content Include="..\..\opencv_contrib\modules\text\samples\trained_classifierNM1.xml">
       <Link>trained_classifierNM1.xml</Link>
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

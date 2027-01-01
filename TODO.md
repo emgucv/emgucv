@@ -28,7 +28,8 @@ Found by comparing names, so check each one before starting.
       and every Emgu CV build turns it off, so they would only throw an error. Decide on OpenGL first.
 - [ ] **CUDA:** `HostMem`, `StereoSGM`, `StereoBeliefPropagation`, `createDFT`, `minMax`, the scalar
       arithmetic functions
-- [ ] **Contrib:** the `text` OCR decoders, more `ml` accessors
+- [ ] **Contrib:** more `ml` accessors. In `text`, `OCRHolisticWordRecognizer` can't load a Caffe or ONNX model
+      with OpenCV 5, and `detectTextSWT` may loop endlessly on ARM, so both need a fix in OpenCV first
 
 ## Cleanup
 

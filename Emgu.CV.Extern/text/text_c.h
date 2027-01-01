@@ -5,8 +5,8 @@
 //----------------------------------------------------------------------------
 
 #pragma once
-#ifndef EMGU_OBJDETECT_C_H
-#define EMGU_OBJDETECT_C_H
+#ifndef EMGU_TEXT_C_H
+#define EMGU_TEXT_C_H
 
 #include "opencv2/opencv_modules.hpp"
 #include "opencv2/core.hpp"
@@ -33,6 +33,26 @@ namespace cv
 
 		class TextDetectorCNN
 		{
+		};
+
+		class BaseOCR
+		{
+		};
+
+		class OCRHMMDecoder
+		{
+		public:
+			class ClassifierCallback
+			{
+			};
+		};
+
+		class OCRBeamSearchDecoder
+		{
+		public:
+			class ClassifierCallback
+			{
+			};
 		};
 	}
 }
@@ -71,4 +91,22 @@ CVAPI(cv::text::TextDetectorCNN*) cveTextDetectorCNNCreate(cv::String* modelArch
 CVAPI(cv::text::TextDetectorCNN*) cveTextDetectorCNNCreate2(cv::String* modelArchFilename, cv::String* modelWeightsFilename, std::vector<cv::Size>* detectionSizes, cv::Ptr<cv::text::TextDetectorCNN>** sharedPtr);
 CVAPI(void) cveTextDetectorCNNDetect(cv::text::TextDetectorCNN* detector, cv::_InputArray* inputImage, std::vector<cv::Rect>* bbox, std::vector<float>* confidence);
 CVAPI(void) cveTextDetectorCNNRelease(cv::Ptr<cv::text::TextDetectorCNN>** sharedPtr);
+
+//OCR decoders
+typedef bool (CV_CDECL* OcrHmmEvaluateCallback)(cv::Mat* image, std::vector<int>* classes, std::vector<double>* confidences, void* userData);
+typedef bool (CV_CDECL* OcrBeamSearchEvaluateCallback)(cv::Mat* image, std::vector<double>* probabilities, int* windowCount, void* userData);
+typedef void (CV_CDECL* OcrReleaseCallback)(void* userData);
+CVAPI(cv::text::OCRHMMDecoder::ClassifierCallback*) cveOCRHMMClassifierLoad(cv::String* fileName, int type, cv::Ptr<cv::text::OCRHMMDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(cv::text::OCRHMMDecoder::ClassifierCallback*) cveOCRHMMClassifierCreate(OcrHmmEvaluateCallback evaluate, OcrReleaseCallback release, void* userData, cv::Ptr<cv::text::OCRHMMDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(void) cveOCRHMMClassifierEvaluate(cv::text::OCRHMMDecoder::ClassifierCallback* classifier, cv::_InputArray* image, std::vector<int>* classes, std::vector<double>* confidences);
+CVAPI(void) cveOCRHMMClassifierRelease(cv::Ptr<cv::text::OCRHMMDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(cv::text::OCRBeamSearchDecoder::ClassifierCallback*) cveOCRBeamSearchClassifierLoad(cv::String* fileName, cv::Ptr<cv::text::OCRBeamSearchDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(cv::text::OCRBeamSearchDecoder::ClassifierCallback*) cveOCRBeamSearchClassifierCreate(OcrBeamSearchEvaluateCallback evaluate, OcrReleaseCallback release, void* userData, cv::Ptr<cv::text::OCRBeamSearchDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(void) cveOCRBeamSearchClassifierEvaluate(cv::text::OCRBeamSearchDecoder::ClassifierCallback* classifier, cv::_InputArray* image, std::vector<double>* probabilities, int* windowCount);
+CVAPI(void) cveOCRBeamSearchClassifierRelease(cv::Ptr<cv::text::OCRBeamSearchDecoder::ClassifierCallback>** sharedPtr);
+CVAPI(void) cveCreateOCRHMMTransitionsTable(cv::String* vocabulary, std::vector<cv::String>* lexicon, cv::_OutputArray* transitionProbabilities);
+CVAPI(cv::text::BaseOCR*) cveOCRHMMDecoderCreate(cv::Ptr<cv::text::OCRHMMDecoder::ClassifierCallback>* classifier, cv::String* vocabulary, cv::_InputArray* transitionProbabilities, cv::_InputArray* emissionProbabilities, cv::Ptr<cv::text::BaseOCR>** sharedPtr);
+CVAPI(cv::text::BaseOCR*) cveOCRBeamSearchDecoderCreate(cv::Ptr<cv::text::OCRBeamSearchDecoder::ClassifierCallback>* classifier, cv::String* vocabulary, cv::_InputArray* transitionProbabilities, int beamSize, cv::Ptr<cv::text::BaseOCR>** sharedPtr);
+CVAPI(void) cveBaseOCRRun(cv::text::BaseOCR* ocr, cv::_InputArray* image, cv::_InputArray* mask, cv::String* text, std::vector<cv::Rect>* rects, std::vector<cv::String>* texts, std::vector<float>* confidences);
+CVAPI(void) cveBaseOCRRelease(cv::Ptr<cv::text::BaseOCR>** sharedPtr);
 #endif
