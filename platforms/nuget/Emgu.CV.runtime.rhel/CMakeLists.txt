@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2024 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 
 IF(HAVE_RHEL_X64 OR HAVE_RHEL_X86 OR HAVE_RHEL_ARM64)

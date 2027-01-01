@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Optional: rename every libjpeg-turbo symbol that needs external linkage
 #  (via generate_jpeg_prefix.py) so cvextern.a's statically-linked

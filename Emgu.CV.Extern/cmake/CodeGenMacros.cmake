@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Code generation macros used by Emgu.CV.Extern/CMakeLists.txt to produce
 #  the P/Invoke C++ (.g.h/.g.cpp) and C# (.g.cs) source files:

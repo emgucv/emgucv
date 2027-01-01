@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  NuGet package IDs/titles/version strings for every Emgu CV package,
 # including the CUDA/cuDNN/ONNXRuntime dependency id and version wiring.

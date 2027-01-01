@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Defines the cvextern target itself: add_library(), TIFF/ZLIB/GeoTIFF
 #  wiring, ADD_DEPENDENCIES/target_link_libraries for every OpenCV module

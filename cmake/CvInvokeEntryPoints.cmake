@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Builds the per-module native library file-name table (ENTRYPOINT_CS_STRING /
 # ENTRYPOINT_MODULES_STRING) consumed by CvInvokeEntryPoints.cs.in, and

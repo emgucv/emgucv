@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Optional: rename every libpng public symbol (via libpng's own PNG_PREFIX
 #  mechanism) so cvextern.a's statically-linked libpng doesn't collide with

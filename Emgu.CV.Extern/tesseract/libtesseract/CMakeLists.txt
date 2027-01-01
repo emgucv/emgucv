@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 SET(TESSERACT_DIR "tesseract-ocr.git")
 SET(TESSERACT_SRC_DIR "${TESSERACT_DIR}/src")

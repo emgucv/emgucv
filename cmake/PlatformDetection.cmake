@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Native output paths, the CHECK_BINARY_EXIST macro, and every IS_*_BUILD/
 # HAVE_* platform and architecture detection flag (iOS, Mac Catalyst, macOS,

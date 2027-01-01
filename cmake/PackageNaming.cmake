@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Assembles CPACK_PACKAGE_NAME from the platform labels and enabled features
 # (CUDA/OpenNI/ICC/IPP/ONNXRuntime), plus license file selection.

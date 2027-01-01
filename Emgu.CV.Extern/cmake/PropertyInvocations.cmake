@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  CREATE_OCV_CLASS_PROPERTY / CREATE_VECTOR_CS invocations for every core
 #  and contrib OpenCV module (core, objdetect, imgproc, features, mcc, ml,

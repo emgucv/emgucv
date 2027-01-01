@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  DepthAI (OAK-1/OAK-D) property invocations, source gathering, and the
 #  Windows libusb runtime dependency, gated by EMGU_CV_WITH_DEPTHAI.

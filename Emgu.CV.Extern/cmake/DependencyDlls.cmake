@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  Discovers and registers the third-party runtime DLLs/shared libraries
 #  cvextern needs bundled at install time: ONNX Runtime, TBB, Intel ICL,

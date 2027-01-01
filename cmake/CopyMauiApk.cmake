@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 # --------------------------------------------------------
 # Copies the built MAUI demo package(s) from SRC_DIR into DEST_DIR (created if
 # it doesn't exist yet). Run as a POST_BUILD step rather than a configure-time

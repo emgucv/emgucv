@@ -1,5 +1,5 @@
 # --------------------------------------------------------
-#  Copyright (C) 2004-2026 by EMGU Corporation. All rights reserved.
+#  Copyright (C) 2004-2027 by EMGU Corporation. All rights reserved.
 #
 #  LTO/archiver flags for the Emscripten (WebAssembly) toolchain.
 #  Included from the root CMakeLists.txt; CMAKE_CURRENT_SOURCE_DIR still
