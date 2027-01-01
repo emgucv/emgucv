@@ -122,6 +122,37 @@ namespace Emgu.CV.Dnn
         }
 
         /// <summary>
+        /// Set the scale factor of each channel.
+        /// </summary>
+        /// <param name="scale">The multipliers of the channels</param>
+        public void SetInputScale(MCvScalar scale)
+        {
+            DnnInvoke.cveModelSetInputScale2(_model, ref scale);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Set the names of the outputs that <see cref="Predict"/> returns.
+        /// </summary>
+        /// <param name="outputNames">The names of the outputs</param>
+        public void SetOutputNames(String[] outputNames)
+        {
+            using (VectorOfCvString vNames = new VectorOfCvString(outputNames))
+                DnnInvoke.cveModelSetOutputNames(_model, vNames);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Enables or disables the Winograd compute branch. It can speed up 3x3 convolutions at a small loss of accuracy.
+        /// </summary>
+        /// <param name="useWinograd">True to enable the Winograd compute branch</param>
+        public void EnableWinograd(bool useWinograd)
+        {
+            DnnInvoke.cveModelEnableWinograd(_model, useWinograd);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Release the memory associated with this Model.
         /// </summary>
         protected override void DisposeObject()
@@ -199,5 +230,20 @@ namespace Emgu.CV.Dnn
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveModelSetPreferableTarget(IntPtr model, Target targetId);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveModelSetInputScale2(
+            IntPtr model,
+            ref MCvScalar scale);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveModelSetOutputNames(
+            IntPtr model,
+            IntPtr outputNames);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveModelEnableWinograd(
+            IntPtr model,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool useWinograd);
     }
 }

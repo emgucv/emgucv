@@ -1269,3 +1269,430 @@ bool cveDnnHaveCUDA()
 #endif
 }
 */
+
+#ifdef HAVE_OPENCV_DNN
+static void checkInputShapes(std::vector< std::vector<int> >* shapes, std::vector<int>* types)
+{
+	CV_Assert(!shapes->empty());
+	CV_Assert(shapes->size() == types->size());
+}
+
+static std::vector<cv::MatShape> toMatShapes(std::vector< std::vector<int> >* shapes)
+{
+	std::vector<cv::MatShape> result;
+	for (const std::vector<int>& s : *shapes)
+		result.push_back(cv::MatShape(s));
+	return result;
+}
+
+static void fromMatShapes(const std::vector<cv::MatShape>& shapes, std::vector< std::vector<int> >* result)
+{
+	result->clear();
+	for (const cv::MatShape& s : shapes)
+		result->push_back(std::vector<int>(s.begin(), s.end()));
+}
+
+static cv::dnn::Image2BlobParams toImage2BlobParams(
+	cv::Scalar* scalefactor, cv::Size* size, cv::Scalar* mean, bool swapRB, int ddepth, int dataLayout, int paddingMode, cv::Scalar* borderValue, int interpolation)
+{
+	CV_Assert(*size == cv::Size() || (size->width > 0 && size->height > 0));
+	return cv::dnn::Image2BlobParams(
+		*scalefactor, *size, *mean, swapRB, ddepth,
+		static_cast<cv::DataLayout>(dataLayout),
+		static_cast<cv::dnn::ImagePaddingMode>(paddingMode),
+		*borderValue, interpolation);
+}
+#endif
+
+void cveDnnBlobFromImageWithParams(
+	cv::_InputArray* image,
+	cv::_OutputArray* blob,
+	cv::Scalar* scalefactor,
+	cv::Size* size,
+	cv::Scalar* mean,
+	bool swapRB,
+	int ddepth,
+	int dataLayout,
+	int paddingMode,
+	cv::Scalar* borderValue,
+	int interpolation)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		cv::dnn::Image2BlobParams param = toImage2BlobParams(scalefactor, size, mean, swapRB, ddepth, dataLayout, paddingMode, borderValue, interpolation);
+		// OpenCV leaves the blob uninitialized in this case
+		CV_Assert(!(param.datalayout == cv::DATA_LAYOUT_NHWC && swapRB && image->channels() == 4));
+		if (param.paddingmode == cv::dnn::DNN_PMODE_LETTERBOX && image->isUMat())
+		{
+			// OpenCV pads the image in place, which fails for a UMat
+			cv::Mat mat = image->getMat();
+			cv::dnn::blobFromImageWithParams(mat, *blob, param);
+		}
+		else
+			cv::dnn::blobFromImageWithParams(*image, *blob, param);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveDnnBlobFromImagesWithParams(
+	cv::_InputArray* images,
+	cv::_OutputArray* blob,
+	cv::Scalar* scalefactor,
+	cv::Size* size,
+	cv::Scalar* mean,
+	bool swapRB,
+	int ddepth,
+	int dataLayout,
+	int paddingMode,
+	cv::Scalar* borderValue,
+	int interpolation)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		cv::dnn::Image2BlobParams param = toImage2BlobParams(scalefactor, size, mean, swapRB, ddepth, dataLayout, paddingMode, borderValue, interpolation);
+		// OpenCV leaves the blob uninitialized in this case
+		CV_Assert(!(param.datalayout == cv::DATA_LAYOUT_NHWC && swapRB && !images->empty() && images->channels(0) == 4));
+		if (param.paddingmode == cv::dnn::DNN_PMODE_LETTERBOX && images->isUMatVector())
+		{
+			// OpenCV pads the images in place, which fails for a UMat
+			std::vector<cv::Mat> mats;
+			images->getMatVector(mats);
+			cv::dnn::blobFromImagesWithParams(mats, *blob, param);
+		}
+		else
+			cv::dnn::blobFromImagesWithParams(*images, *blob, param);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveDnnBlobRectsToImageRects(
+	std::vector<cv::Rect>* blobRects,
+	std::vector<cv::Rect>* imageRects,
+	cv::Size* imageSize,
+	cv::Size* size,
+	int paddingMode)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		CV_Assert(imageSize->width > 0 && imageSize->height > 0);
+		CV_Assert(*size == cv::Size() || (size->width > 0 && size->height > 0));
+		cv::dnn::Image2BlobParams param;
+		param.size = *size;
+		param.paddingmode = static_cast<cv::dnn::ImagePaddingMode>(paddingMode);
+		param.blobRectsToImageRects(*blobRects, *imageRects, *imageSize);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveDnnNMSBoxesBatched(
+	std::vector<cv::Rect>* bboxes,
+	std::vector<float>* scores,
+	std::vector<int>* classIds,
+	float scoreThreshold,
+	float nmsThreshold,
+	std::vector<int>* indices,
+	float eta,
+	int topK)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		CV_Assert(bboxes->size() == scores->size() && bboxes->size() == classIds->size());
+		// OpenCV moves the boxes of each class to a separate area. That only works if no coordinate is negative, and
+		// it can overflow with integers.
+		double minX = 0, minY = 0;
+		for (const cv::Rect& r : *bboxes)
+		{
+			minX = std::min(minX, static_cast<double>(r.x));
+			minY = std::min(minY, static_cast<double>(r.y));
+		}
+		std::vector<cv::Rect2d> boxes;
+		boxes.reserve(bboxes->size());
+		for (const cv::Rect& r : *bboxes)
+			boxes.push_back(cv::Rect2d(r.x - minX, r.y - minY, r.width, r.height));
+		cv::dnn::NMSBoxesBatched(boxes, *scores, *classIds, scoreThreshold, nmsThreshold, *indices, eta, topK);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveDnnNetGetLayerShapes(
+	cv::dnn::Net* net,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes,
+	int layerId,
+	std::vector< std::vector<int> >* inLayerShapes,
+	std::vector< std::vector<int> >* outLayerShapes)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		checkInputShapes(netInputShapes, netInputTypes);
+		std::vector<cv::MatShape> in, out;
+		net->getLayerShapes(toMatShapes(netInputShapes), *netInputTypes, layerId, in, out);
+		fromMatShapes(in, inLayerShapes);
+		fromMatShapes(out, outLayerShapes);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int64 cveDnnNetGetFLOPS(
+	cv::dnn::Net* net,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		checkInputShapes(netInputShapes, netInputTypes);
+		return net->getFLOPS(toMatShapes(netInputShapes), *netInputTypes);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+int64 cveDnnNetGetLayerFLOPS(
+	cv::dnn::Net* net,
+	int layerId,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		checkInputShapes(netInputShapes, netInputTypes);
+		return net->getFLOPS(layerId, toMatShapes(netInputShapes), *netInputTypes);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveDnnNetGetLayerTypes(cv::dnn::Net* net, std::vector<cv::String>* layerTypes)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		net->getLayerTypes(*layerTypes);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveDnnNetGetLayersCount(cv::dnn::Net* net, cv::String* layerType)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		return net->getLayersCount(*layerType);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveDnnNetSetInputShape(cv::dnn::Net* net, cv::String* inputName, std::vector<int>* shape)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		net->setInputShape(*inputName, cv::MatShape(*shape));
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveDnnNetFinalizeNet(cv::dnn::Net* net)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		net->finalizeNet();
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveDnnNetGetTracingMode(cv::dnn::Net* net)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		return static_cast<int>(net->getTracingMode());
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveDnnNetSetTracingMode(cv::dnn::Net* net, int mode)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		net->setTracingMode(static_cast<cv::dnn::TracingMode>(mode));
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveDnnNetGetProfilingMode(cv::dnn::Net* net)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		return static_cast<int>(net->getProfilingMode());
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveDnnNetSetProfilingMode(cv::dnn::Net* net, int mode)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		net->setProfilingMode(static_cast<cv::dnn::ProfilingMode>(mode));
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+int cveDnnNetGetModelFormat(cv::dnn::Net* net)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		return static_cast<int>(net->getModelFormat());
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cveDnnNetGetPerfProfile2(
+	cv::dnn::Net* net,
+	std::vector<cv::String>* names,
+	std::vector<cv::String>* times,
+	std::vector<cv::String>* counts)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		try
+		{
+			net->getPerfProfile(*names, *times, *counts);
+		}
+		catch (const std::length_error&)
+		{
+			// OpenCV fails this way if there was no forward pass yet
+			names->clear();
+			times->clear();
+			counts->clear();
+		}
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveModelSetInputScale2(cv::dnn::Model* model, cv::Scalar* scale)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		model->setInputScale(*scale);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveModelSetOutputNames(cv::dnn::Model* model, std::vector<cv::String>* outputNames)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		model->setOutputNames(*outputNames);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cveModelEnableWinograd(cv::dnn::Model* model, bool useWinograd)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		model->enableWinograd(useWinograd);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+bool cveDnnClassificationModelGetEnableSoftmaxPostProcessing(cv::dnn::ClassificationModel* classificationModel)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		return classificationModel->getEnableSoftmaxPostProcessing();
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(false)
+}
+
+void cveDnnClassificationModelSetEnableSoftmaxPostProcessing(cv::dnn::ClassificationModel* classificationModel, bool enable)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_DNN
+		classificationModel->setEnableSoftmaxPostProcessing(enable);
+	#else
+		throw_no_dnn();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

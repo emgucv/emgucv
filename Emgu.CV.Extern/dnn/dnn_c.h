@@ -245,5 +245,80 @@ CVAPI(void) cveDnnTokenizerRelease(cv::dnn::Tokenizer** tokenizer);
 CVAPI(void) cveDnnTokenizerEncode(cv::dnn::Tokenizer* tokenizer, cv::String* text, std::vector<int>* ids);
 CVAPI(void) cveDnnTokenizerDecode(cv::dnn::Tokenizer* tokenizer, std::vector<int>* tokens, cv::String* text);
 
+CVAPI(void) cveDnnBlobFromImageWithParams(
+	cv::_InputArray* image,
+	cv::_OutputArray* blob,
+	cv::Scalar* scalefactor,
+	cv::Size* size,
+	cv::Scalar* mean,
+	bool swapRB,
+	int ddepth,
+	int dataLayout,
+	int paddingMode,
+	cv::Scalar* borderValue,
+	int interpolation);
+CVAPI(void) cveDnnBlobFromImagesWithParams(
+	cv::_InputArray* images,
+	cv::_OutputArray* blob,
+	cv::Scalar* scalefactor,
+	cv::Size* size,
+	cv::Scalar* mean,
+	bool swapRB,
+	int ddepth,
+	int dataLayout,
+	int paddingMode,
+	cv::Scalar* borderValue,
+	int interpolation);
+CVAPI(void) cveDnnBlobRectsToImageRects(
+	std::vector<cv::Rect>* blobRects,
+	std::vector<cv::Rect>* imageRects,
+	cv::Size* imageSize,
+	cv::Size* size,
+	int paddingMode);
+CVAPI(void) cveDnnNMSBoxesBatched(
+	std::vector<cv::Rect>* bboxes,
+	std::vector<float>* scores,
+	std::vector<int>* classIds,
+	float scoreThreshold,
+	float nmsThreshold,
+	std::vector<int>* indices,
+	float eta,
+	int topK);
+CVAPI(void) cveDnnNetGetLayerShapes(
+	cv::dnn::Net* net,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes,
+	int layerId,
+	std::vector< std::vector<int> >* inLayerShapes,
+	std::vector< std::vector<int> >* outLayerShapes);
+CVAPI(int64) cveDnnNetGetFLOPS(
+	cv::dnn::Net* net,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes);
+CVAPI(int64) cveDnnNetGetLayerFLOPS(
+	cv::dnn::Net* net,
+	int layerId,
+	std::vector< std::vector<int> >* netInputShapes,
+	std::vector<int>* netInputTypes);
+CVAPI(void) cveDnnNetGetLayerTypes(cv::dnn::Net* net, std::vector<cv::String>* layerTypes);
+CVAPI(int) cveDnnNetGetLayersCount(cv::dnn::Net* net, cv::String* layerType);
+CVAPI(void) cveDnnNetSetInputShape(cv::dnn::Net* net, cv::String* inputName, std::vector<int>* shape);
+CVAPI(void) cveDnnNetFinalizeNet(cv::dnn::Net* net);
+CVAPI(int) cveDnnNetGetTracingMode(cv::dnn::Net* net);
+CVAPI(void) cveDnnNetSetTracingMode(cv::dnn::Net* net, int mode);
+CVAPI(int) cveDnnNetGetProfilingMode(cv::dnn::Net* net);
+CVAPI(void) cveDnnNetSetProfilingMode(cv::dnn::Net* net, int mode);
+CVAPI(int) cveDnnNetGetModelFormat(cv::dnn::Net* net);
+CVAPI(void) cveDnnNetGetPerfProfile2(
+	cv::dnn::Net* net,
+	std::vector<cv::String>* names,
+	std::vector<cv::String>* times,
+	std::vector<cv::String>* counts);
+CVAPI(void) cveModelSetInputScale2(cv::dnn::Model* model, cv::Scalar* scale);
+CVAPI(void) cveModelSetOutputNames(cv::dnn::Model* model, std::vector<cv::String>* outputNames);
+CVAPI(void) cveModelEnableWinograd(cv::dnn::Model* model, bool useWinograd);
+CVAPI(bool) cveDnnClassificationModelGetEnableSoftmaxPostProcessing(cv::dnn::ClassificationModel* classificationModel);
+CVAPI(void) cveDnnClassificationModelSetEnableSoftmaxPostProcessing(cv::dnn::ClassificationModel* classificationModel, bool enable);
+
 //CVAPI(bool) cveDnnHaveCUDA();
 #endif

@@ -192,6 +192,148 @@ namespace Emgu.CV.Dnn
             int interpolation);
 
         /// <summary>
+        /// Creates a 4-dimensional blob from an image, with options such as a letterbox resize or a scale factor for each channel.
+        /// </summary>
+        /// <param name="image">The image, with 1, 3 or 4 channels</param>
+        /// <param name="blob">The output blob</param>
+        /// <param name="param">How to convert the image. The defaults are used if it is null.</param>
+        public static void BlobFromImageWithParams(IInputArray image, IOutputArray blob, Image2BlobParams param = null)
+        {
+            param = param ?? new Image2BlobParams();
+            MCvScalar scaleFactor = param.ScaleFactor;
+            Size size = param.Size;
+            MCvScalar mean = param.Mean;
+            MCvScalar borderValue = param.BorderValue;
+            using (InputArray iaImage = image.GetInputArray())
+            using (OutputArray oaBlob = blob.GetOutputArray())
+                cveDnnBlobFromImageWithParams(
+                    iaImage,
+                    oaBlob,
+                    ref scaleFactor,
+                    ref size,
+                    ref mean,
+                    param.SwapRB,
+                    (int)param.Ddepth,
+                    (int)param.DataLayout,
+                    (int)param.PaddingMode,
+                    ref borderValue,
+                    (int)param.Interpolation);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Creates a 4-dimensional blob from an image, with options such as a letterbox resize or a scale factor for each channel.
+        /// </summary>
+        /// <param name="image">The image, with 1, 3 or 4 channels</param>
+        /// <param name="param">How to convert the image. The defaults are used if it is null.</param>
+        /// <returns>The blob</returns>
+        public static Mat BlobFromImageWithParams(IInputArray image, Image2BlobParams param = null)
+        {
+            Mat blob = new Mat();
+            BlobFromImageWithParams(image, blob, param);
+            return blob;
+        }
+
+        /// <summary>
+        /// Creates a 4-dimensional blob from images, with options such as a letterbox resize or a scale factor for each channel.
+        /// </summary>
+        /// <param name="images">The images, all with the same depth and number of channels (1, 3 or 4)</param>
+        /// <param name="blob">The output blob</param>
+        /// <param name="param">How to convert the image. The defaults are used if it is null.</param>
+        public static void BlobFromImagesWithParams(IInputArrayOfArrays images, IOutputArray blob, Image2BlobParams param = null)
+        {
+            param = param ?? new Image2BlobParams();
+            MCvScalar scaleFactor = param.ScaleFactor;
+            Size size = param.Size;
+            MCvScalar mean = param.Mean;
+            MCvScalar borderValue = param.BorderValue;
+            using (InputArray iaImage = images.GetInputArray())
+            using (OutputArray oaBlob = blob.GetOutputArray())
+                cveDnnBlobFromImagesWithParams(
+                    iaImage,
+                    oaBlob,
+                    ref scaleFactor,
+                    ref size,
+                    ref mean,
+                    param.SwapRB,
+                    (int)param.Ddepth,
+                    (int)param.DataLayout,
+                    (int)param.PaddingMode,
+                    ref borderValue,
+                    (int)param.Interpolation);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Creates a 4-dimensional blob from images, with options such as a letterbox resize or a scale factor for each channel.
+        /// </summary>
+        /// <param name="images">The images, all with the same depth and number of channels (1, 3 or 4)</param>
+        /// <param name="param">How to convert the image. The defaults are used if it is null.</param>
+        /// <returns>The blob</returns>
+        public static Mat BlobFromImagesWithParams(Mat[] images, Image2BlobParams param = null)
+        {
+            Mat blob = new Mat();
+            using (VectorOfMat vm = new VectorOfMat(images))
+                BlobFromImagesWithParams(vm, blob, param);
+            return blob;
+        }
+
+        /// <summary>
+        /// Performs non maximum suppression for each class separately.
+        /// </summary>
+        /// <param name="bboxes">A set of bounding boxes to apply NMS.</param>
+        /// <param name="scores">A set of corresponding confidences.</param>
+        /// <param name="classIds">A set of corresponding class ids. Boxes of different classes never suppress each other.</param>
+        /// <param name="scoreThreshold">A threshold used to filter boxes by score.</param>
+        /// <param name="nmsThreshold">A threshold used in non maximum suppression.</param>
+        /// <param name="eta">A coefficient in adaptive threshold</param>
+        /// <param name="topK">If &gt;0, keep at most top_k picked indices.</param>
+        /// <returns>The indices of the boxes to keep after NMS</returns>
+        public static int[] NMSBoxesBatched(
+            Rectangle[] bboxes,
+            float[] scores,
+            int[] classIds,
+            float scoreThreshold,
+            float nmsThreshold,
+            float eta = 1.0f,
+            int topK = 0)
+        {
+            using (VectorOfRect vBoxes = new VectorOfRect(bboxes))
+            using (VectorOfFloat vScores = new VectorOfFloat(scores))
+            using (VectorOfInt vClassIds = new VectorOfInt(classIds))
+            using (VectorOfInt indices = new VectorOfInt())
+            {
+                NMSBoxesBatched(vBoxes, vScores, vClassIds, scoreThreshold, nmsThreshold, indices, eta, topK);
+                return indices.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Performs non maximum suppression for each class separately.
+        /// </summary>
+        /// <param name="bboxes">A set of bounding boxes to apply NMS.</param>
+        /// <param name="scores">A set of corresponding confidences.</param>
+        /// <param name="classIds">A set of corresponding class ids. Boxes of different classes never suppress each other.</param>
+        /// <param name="scoreThreshold">A threshold used to filter boxes by score.</param>
+        /// <param name="nmsThreshold">A threshold used in non maximum suppression.</param>
+        /// <param name="indices">The kept indices of bboxes after NMS.</param>
+        /// <param name="eta">A coefficient in adaptive threshold</param>
+        /// <param name="topK">If &gt;0, keep at most top_k picked indices.</param>
+        public static void NMSBoxesBatched(
+            VectorOfRect bboxes,
+            VectorOfFloat scores,
+            VectorOfInt classIds,
+            float scoreThreshold,
+            float nmsThreshold,
+            VectorOfInt indices,
+            float eta = 1.0f,
+            int topK = 0)
+        {
+            cveDnnNMSBoxesBatched(bboxes, scores, classIds, scoreThreshold, nmsThreshold, indices, eta, topK);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Parse a 4D blob and output the images it contains as 2D arrays through a simpler data structure (std::vector&lt;cv::Mat&gt;).
         /// </summary>
         /// <param name="blob">4 dimensional array (images, channels, height, width) in floating point precision (CV_32F) from which you would like to extract the images.</param>
@@ -624,5 +766,52 @@ namespace Emgu.CV.Dnn
         [return: MarshalAs(CvInvoke.BoolMarshalType)]
         private static extern  bool cveDnnHaveCUDA();
         */
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnBlobFromImageWithParams(
+            IntPtr image,
+            IntPtr blob,
+            ref MCvScalar scalefactor,
+            ref Size size,
+            ref MCvScalar mean,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool swapRB,
+            int ddepth,
+            int dataLayout,
+            int paddingMode,
+            ref MCvScalar borderValue,
+            int interpolation);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnBlobFromImagesWithParams(
+            IntPtr images,
+            IntPtr blob,
+            ref MCvScalar scalefactor,
+            ref Size size,
+            ref MCvScalar mean,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool swapRB,
+            int ddepth,
+            int dataLayout,
+            int paddingMode,
+            ref MCvScalar borderValue,
+            int interpolation);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnBlobRectsToImageRects(
+            IntPtr blobRects,
+            IntPtr imageRects,
+            ref Size imageSize,
+            ref Size size,
+            int paddingMode);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNMSBoxesBatched(
+            IntPtr bboxes,
+            IntPtr scores,
+            IntPtr classIds,
+            float scoreThreshold,
+            float nmsThreshold,
+            IntPtr indices,
+            float eta,
+            int topK);
     }
 }

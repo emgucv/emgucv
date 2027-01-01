@@ -314,6 +314,203 @@ namespace Emgu.CV.Dnn
             }
         }
 
+        private static VectorOfInt ToVector(CvEnum.DepthType[] types, int count)
+        {
+            int[] values = new int[types == null ? count : types.Length];
+            for (int i = 0; i < values.Length; i++)
+                values[i] = (int)(types == null ? CvEnum.DepthType.Cv32F : types[i]);
+            return new VectorOfInt(values);
+        }
+
+        /// <summary>
+        /// Get the shapes of the inputs and outputs of the network for the given input shapes, without running it. An output shape is empty if it is only known after a forward pass.
+        /// </summary>
+        /// <param name="netInputShapes">The shape of each input of the network, such as { 1, 3, 224, 224 }</param>
+        /// <param name="inShapes">The input shapes</param>
+        /// <param name="outShapes">The output shapes, in the same order as <see cref="UnconnectedOutLayersNames"/></param>
+        /// <param name="netInputTypes">The type of each input. All are 32-bit floating point if it is null.</param>
+        /// <param name="layerId">The id of the layer. ONNX models only support 0, which is the whole network.</param>
+        public void GetLayerShapes(
+            int[][] netInputShapes,
+            out int[][] inShapes,
+            out int[][] outShapes,
+            CvEnum.DepthType[] netInputTypes = null,
+            int layerId = 0)
+        {
+            using (VectorOfVectorOfInt vShapes = new VectorOfVectorOfInt(netInputShapes))
+            using (VectorOfInt vTypes = ToVector(netInputTypes, netInputShapes.Length))
+            using (VectorOfVectorOfInt vIn = new VectorOfVectorOfInt())
+            using (VectorOfVectorOfInt vOut = new VectorOfVectorOfInt())
+            {
+                DnnInvoke.cveDnnNetGetLayerShapes(_ptr, vShapes, vTypes, layerId, vIn, vOut);
+                CvInvoke.CheckError();
+                inShapes = vIn.ToArrayOfArray();
+                outShapes = vOut.ToArrayOfArray();
+            }
+        }
+
+        /// <summary>
+        /// Get the number of floating point operations of the whole network for the given input shapes. Layers with a shape that is only known after a forward pass are not counted.
+        /// </summary>
+        /// <param name="netInputShapes">The shape of each input of the network, such as { 1, 3, 224, 224 }</param>
+        /// <param name="netInputTypes">The type of each input. All are 32-bit floating point if it is null.</param>
+        /// <returns>The number of floating point operations</returns>
+        public Int64 GetFLOPS(int[][] netInputShapes, CvEnum.DepthType[] netInputTypes = null)
+        {
+            using (VectorOfVectorOfInt vShapes = new VectorOfVectorOfInt(netInputShapes))
+            using (VectorOfInt vTypes = ToVector(netInputTypes, netInputShapes.Length))
+            {
+                Int64 flops = DnnInvoke.cveDnnNetGetFLOPS(_ptr, vShapes, vTypes);
+                CvInvoke.CheckError();
+                return flops;
+            }
+        }
+
+        /// <summary>
+        /// Get the number of floating point operations of one layer for the given input shapes.
+        /// </summary>
+        /// <param name="layerId">The id of the layer</param>
+        /// <param name="netInputShapes">The shape of each input of the network, such as { 1, 3, 224, 224 }</param>
+        /// <param name="netInputTypes">The type of each input. All are 32-bit floating point if it is null.</param>
+        /// <returns>The number of floating point operations</returns>
+        public Int64 GetFLOPS(int layerId, int[][] netInputShapes, CvEnum.DepthType[] netInputTypes = null)
+        {
+            using (VectorOfVectorOfInt vShapes = new VectorOfVectorOfInt(netInputShapes))
+            using (VectorOfInt vTypes = ToVector(netInputTypes, netInputShapes.Length))
+            {
+                Int64 flops = DnnInvoke.cveDnnNetGetLayerFLOPS(_ptr, layerId, vShapes, vTypes);
+                CvInvoke.CheckError();
+                return flops;
+            }
+        }
+
+        /// <summary>
+        /// Get the different types of layers in the network.
+        /// </summary>
+        /// <returns>The layer types</returns>
+        public String[] GetLayerTypes()
+        {
+            using (VectorOfCvString types = new VectorOfCvString())
+            {
+                DnnInvoke.cveDnnNetGetLayerTypes(_ptr, types);
+                CvInvoke.CheckError();
+                return types.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Get the number of layers of a type.
+        /// </summary>
+        /// <param name="layerType">The layer type. See <see cref="GetLayerTypes"/>.</param>
+        /// <returns>The number of layers</returns>
+        public int GetLayersCount(String layerType)
+        {
+            using (CvString csLayerType = new CvString(layerType))
+            {
+                int count = DnnInvoke.cveDnnNetGetLayersCount(_ptr, csLayerType);
+                CvInvoke.CheckError();
+                return count;
+            }
+        }
+
+        /// <summary>
+        /// Set the shape of an input. This must be done before the first forward pass.
+        /// </summary>
+        /// <param name="inputName">The name of the input</param>
+        /// <param name="shape">The shape</param>
+        public void SetInputShape(String inputName, int[] shape)
+        {
+            using (CvString csInputName = new CvString(inputName))
+            using (VectorOfInt vShape = new VectorOfInt(shape))
+                DnnInvoke.cveDnnNetSetInputShape(_ptr, csInputName, vShape);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Prepare the network for the chosen backend and target now, so that the first forward pass is not slowed down by it.
+        /// </summary>
+        public void FinalizeNet()
+        {
+            DnnInvoke.cveDnnNetFinalizeNet(_ptr);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// What the network prints while it runs
+        /// </summary>
+        public TracingMode TracingMode
+        {
+            get
+            {
+                TracingMode mode = (TracingMode)DnnInvoke.cveDnnNetGetTracingMode(_ptr);
+                CvInvoke.CheckError();
+                return mode;
+            }
+            set
+            {
+                DnnInvoke.cveDnnNetSetTracingMode(_ptr, (int)value);
+                CvInvoke.CheckError();
+            }
+        }
+
+        /// <summary>
+        /// What the network measures while it runs. Get the result with <see cref="GetPerfProfileEntries"/>.
+        /// </summary>
+        public ProfilingMode ProfilingMode
+        {
+            get
+            {
+                ProfilingMode mode = (ProfilingMode)DnnInvoke.cveDnnNetGetProfilingMode(_ptr);
+                CvInvoke.CheckError();
+                return mode;
+            }
+            set
+            {
+                DnnInvoke.cveDnnNetSetProfilingMode(_ptr, (int)value);
+                CvInvoke.CheckError();
+            }
+        }
+
+        /// <summary>
+        /// The format of the model that the network was loaded from
+        /// </summary>
+        public ModelFormat ModelFormat
+        {
+            get
+            {
+                ModelFormat mode = (ModelFormat)DnnInvoke.cveDnnNetGetModelFormat(_ptr);
+                CvInvoke.CheckError();
+                return mode;
+            }
+        }
+
+        /// <summary>
+        /// Get the time that the layers used in the last forward pass, slowest first. Set <see cref="ProfilingMode"/> before the forward pass.
+        /// </summary>
+        /// <returns>The time of each layer or layer type, depending on <see cref="ProfilingMode"/>. It is empty if profiling is off or if there was no forward pass yet.</returns>
+        public PerfProfileEntry[] GetPerfProfileEntries()
+        {
+            using (VectorOfCvString names = new VectorOfCvString())
+            using (VectorOfCvString times = new VectorOfCvString())
+            using (VectorOfCvString counts = new VectorOfCvString())
+            {
+                DnnInvoke.cveDnnNetGetPerfProfile2(_ptr, names, times, counts);
+                CvInvoke.CheckError();
+                String[] n = names.ToArray();
+                String[] t = times.ToArray();
+                String[] c = counts.ToArray();
+                PerfProfileEntry[] entries = new PerfProfileEntry[n.Length];
+                for (int i = 0; i < n.Length; i++)
+                    entries[i] = new PerfProfileEntry
+                    {
+                        Name = n[i],
+                        Milliseconds = Double.Parse(t[i], System.Globalization.CultureInfo.InvariantCulture),
+                        Count = Int32.Parse(c[i], System.Globalization.CultureInfo.InvariantCulture)
+                    };
+                return entries;
+            }
+        }
+
         internal class DebuggerProxy
         {
             private Net _net;
@@ -393,5 +590,76 @@ namespace Emgu.CV.Dnn
 
         [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
         internal static extern void cveDnnNetConnect(IntPtr net, IntPtr outPin, IntPtr inPin);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetGetLayerShapes(
+            IntPtr net,
+            IntPtr netInputShapes,
+            IntPtr netInputTypes,
+            int layerId,
+            IntPtr inLayerShapes,
+            IntPtr outLayerShapes);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern Int64 cveDnnNetGetFLOPS(
+            IntPtr net,
+            IntPtr netInputShapes,
+            IntPtr netInputTypes);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern Int64 cveDnnNetGetLayerFLOPS(
+            IntPtr net,
+            int layerId,
+            IntPtr netInputShapes,
+            IntPtr netInputTypes);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetGetLayerTypes(
+            IntPtr net,
+            IntPtr layerTypes);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveDnnNetGetLayersCount(
+            IntPtr net,
+            IntPtr layerType);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetSetInputShape(
+            IntPtr net,
+            IntPtr inputName,
+            IntPtr shape);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetFinalizeNet(
+            IntPtr net);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveDnnNetGetTracingMode(
+            IntPtr net);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetSetTracingMode(
+            IntPtr net,
+            int mode);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveDnnNetGetProfilingMode(
+            IntPtr net);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetSetProfilingMode(
+            IntPtr net,
+            int mode);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveDnnNetGetModelFormat(
+            IntPtr net);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnNetGetPerfProfile2(
+            IntPtr net,
+            IntPtr names,
+            IntPtr times,
+            IntPtr counts);
     }
 }

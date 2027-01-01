@@ -74,6 +74,24 @@ namespace Emgu.CV.Dnn
         }
 
         /// <summary>
+        /// If true, the softmax function is applied to the output of the network, so that the confidence is between 0 and 1. The default is false.
+        /// </summary>
+        public bool EnableSoftmaxPostProcessing
+        {
+            get
+            {
+                bool result = DnnInvoke.cveDnnClassificationModelGetEnableSoftmaxPostProcessing(_ptr);
+                CvInvoke.CheckError();
+                return result;
+            }
+            set
+            {
+                DnnInvoke.cveDnnClassificationModelSetEnableSoftmaxPostProcessing(_ptr, value);
+                CvInvoke.CheckError();
+            }
+        }
+
+        /// <summary>
         /// Release the memory associated with this detection model.
         /// </summary>
         protected override void DisposeObject()
@@ -106,5 +124,15 @@ namespace Emgu.CV.Dnn
             ref int classId,
             ref float conf);
 
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        internal static extern bool cveDnnClassificationModelGetEnableSoftmaxPostProcessing(
+            IntPtr classificationModel);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveDnnClassificationModelSetEnableSoftmaxPostProcessing(
+            IntPtr classificationModel,
+            [MarshalAs(CvInvoke.BoolMarshalType)] bool enable);
     }
 }
