@@ -37,4 +37,8 @@ CVAPI(void) cudaResize(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* ds
 
 CVAPI(void) cudaRotate(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dSize, double angle, double xShift, double yShift, int interpolation, cv::cuda::Stream* s);
 
+CVAPI(void) cudaBuildWarpAffineMaps(cv::_InputArray* M, bool inverse, cv::Size* dsize, cv::_OutputArray* xmap, cv::_OutputArray* ymap, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaBuildWarpPerspectiveMaps(cv::_InputArray* M, bool inverse, cv::Size* dsize, cv::_OutputArray* xmap, cv::_OutputArray* ymap, cv::cuda::Stream* stream);
+
 #endif

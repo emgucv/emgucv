@@ -7,6 +7,16 @@
 #include "cudaarithm_c.h"
 
 #ifdef HAVE_OPENCV_CUDAARITHM
+// The reductions (sum, minMax and the others) pick their implementation from a table indexed by the depth and the
+// number of channels of the source, without checking them first.
+static void checkReductionSource(cv::_InputArray* src, int maxChannels)
+{
+	if (src->depth() > CV_64F)
+		CV_Error(cv::Error::StsUnsupportedFormat, "The depth of the source is not supported");
+	if (src->channels() > maxChannels)
+		CV_Error(cv::Error::BadNumChannels, "The source has too many channels");
+}
+
 enum ScalarOperation { SCALAR_ARITHM, SCALAR_COMPARE, SCALAR_MIN_MAX, SCALAR_BITWISE };
 
 // When one of the two sources is a scalar (the *WithScalar functions of OpenCV), the implementation is picked from a
@@ -199,6 +209,7 @@ void cudaMinMaxLoc(cv::_InputArray* src, double* minVal, double* maxVal, cv::Poi
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 1);
 		cv::Point minimunLoc, maximunLoc;
 		cv::_InputArray maskMat = mask ? *mask : (cv::_InputArray) cv::noArray();
 		cv::cuda::minMaxLoc(*src, minVal, maxVal, &minimunLoc, &maximunLoc, maskMat);
@@ -216,6 +227,7 @@ void cudaFindMinMaxLoc(cv::_InputArray* src, cv::_OutputArray* minMaxVals, cv::_
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 1);
 		cv::cuda::findMinMaxLoc(*src, *minMaxVals, *loc, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -297,6 +309,7 @@ void cudaAbsSum(cv::_InputArray* src, cv::Scalar* sum, cv::_InputArray* mask)
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
 		*sum = cv::cuda::absSum(*src, mask ? *mask : (cv::_InputArray) cv::noArray());
 	#else
 		throw_no_cudaarithm();
@@ -309,6 +322,7 @@ void cudaCalcAbsSum(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
 		cv::cuda::calcAbsSum(*src, *dst, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -321,6 +335,7 @@ void cudaSqrSum(cv::_InputArray* src, cv::Scalar* sqrSum, cv::_InputArray* mask)
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
 		*sqrSum = cv::cuda::sqrSum(*src, mask ? *mask : (cv::_InputArray) cv::noArray());
 	#else
 		throw_no_cudaarithm();
@@ -333,6 +348,7 @@ void cudaCalcSqrSum(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
 		cv::cuda::calcSqrSum(*src, *dst, mask ? *mask : (cv::_InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
 	#else
 		throw_no_cudaarithm();
@@ -898,6 +914,7 @@ void cudaMinMax(cv::_InputArray* src, double* minVal, double* maxVal, cv::_Input
 	try
 	{
 	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 1);
 		if (src->empty())
 			CV_Error(cv::Error::StsBadArg, "The source is empty");
 		cv::cuda::minMax(*src, minVal, maxVal, mask ? *mask : (cv::InputArray) cv::noArray());
@@ -949,6 +966,85 @@ void cudaDFTRelease(cv::Ptr<cv::cuda::DFT>** dft)
 #else
 		throw_no_cudaarithm();
 #endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaSum(cv::_InputArray* src, cv::Scalar* sum, cv::_InputArray* mask)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
+		*sum = cv::cuda::sum(*src, mask ? *mask : (cv::InputArray) cv::noArray());
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaCalcSum(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* mask, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 4);
+		cv::cuda::calcSum(*src, *dst, mask ? *mask : (cv::InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaFindMinMax(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* mask, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		checkReductionSource(src, 1);
+		if (src->empty())
+			CV_Error(cv::Error::StsBadArg, "The source is empty");
+		cv::cuda::findMinMax(*src, *dst, mask ? *mask : (cv::InputArray) cv::noArray(), stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudaarithm();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaRectStdDev(cv::_InputArray* src, cv::_InputArray* sqr, cv::_OutputArray* dst, cv::Rect* rect, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAARITHM
+		cv::cuda::Stream& s = stream ? *stream : cv::cuda::Stream::Null();
+		cv::cuda::GpuMat srcMat = src->getGpuMat();
+		cv::cuda::GpuMat sqrMat = sqr->getGpuMat();
+		if (srcMat.type() != CV_32SC1 || sqrMat.type() != CV_64FC1)
+			CV_Error(cv::Error::StsUnsupportedFormat, "The sum must be CV_32SC1 and the squared sum CV_64FC1");
+		if (srcMat.size() != sqrMat.size())
+			CV_Error(cv::Error::StsUnmatchedSizes, "The sum and the squared sum must have the same size");
+
+		// NPP computes the result at (x, y) from the window that starts at (x + rect.x, y + rect.y), for every pixel
+		// of the region it is given. cv::cuda::rectStdDev gives it the whole image, so the windows of the last
+		// columns and rows would be read past the end of the two sources. Only compute the part where the window
+		// stays inside them.
+		int64 width = (int64)srcMat.cols - rect->x - rect->width;
+		int64 height = (int64)srcMat.rows - rect->y - rect->height;
+		if (rect->x < 0 || rect->y < 0 || rect->width <= 0 || rect->height <= 0 || width <= 0 || height <= 0)
+			CV_Error(cv::Error::StsOutOfRange, "The rectangle must be inside the source, and not reach its last column and row");
+
+		dst->create(srcMat.size(), CV_32FC1);
+		cv::cuda::GpuMat dstMat = dst->getGpuMat();
+		dstMat.setTo(cv::Scalar::all(0), s);
+		cv::Rect roi(0, 0, (int)width, (int)height);
+		cv::cuda::GpuMat dstRoi = dstMat(roi);
+		cv::cuda::rectStdDev(srcMat(roi), sqrMat(roi), dstRoi, *rect, s);
+	#else
+		throw_no_cudaarithm();
+	#endif
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }

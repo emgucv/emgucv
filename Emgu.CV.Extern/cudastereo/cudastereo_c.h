@@ -90,4 +90,6 @@ CVAPI(void) cudaStereoSGMCompute(cv::cuda::StereoSGM* stereo, cv::_InputArray* l
 
 CVAPI(void) cudaStereoSGMRelease(cv::Ptr<cv::cuda::StereoSGM>** stereo);
 
+CVAPI(void) cudaReprojectImageTo3D(cv::_InputArray* disp, cv::_OutputArray* xyzw, cv::_InputArray* Q, int dstCn, cv::cuda::Stream* stream);
+
 #endif

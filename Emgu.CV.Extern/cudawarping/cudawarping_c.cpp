@@ -97,3 +97,43 @@ void cudaRotate(cv::_InputArray* src, cv::_OutputArray* dst, cv::Size* dSize, do
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
+
+#ifdef HAVE_OPENCV_CUDAWARPING
+// The build*Maps functions only check the number of rows and columns of the matrix. With more than one channel the
+// coefficients sent to the device would be left uninitialized.
+static void checkWarpMapArguments(cv::_InputArray* M, cv::Size* dsize)
+{
+	if (M->channels() != 1 || (M->depth() != CV_32F && M->depth() != CV_64F))
+		CV_Error(cv::Error::StsUnsupportedFormat, "The transformation matrix must be a single channel matrix of CV_32F or CV_64F");
+	if (dsize->width <= 0 || dsize->height <= 0)
+		CV_Error(cv::Error::StsBadSize, "The size of the maps must be positive");
+}
+#endif
+
+void cudaBuildWarpAffineMaps(cv::_InputArray* M, bool inverse, cv::Size* dsize, cv::_OutputArray* xmap, cv::_OutputArray* ymap, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAWARPING
+		checkWarpMapArguments(M, dsize);
+		cv::cuda::buildWarpAffineMaps(*M, inverse, *dsize, *xmap, *ymap, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudawarping();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaBuildWarpPerspectiveMaps(cv::_InputArray* M, bool inverse, cv::Size* dsize, cv::_OutputArray* xmap, cv::_OutputArray* ymap, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAWARPING
+		checkWarpMapArguments(M, dsize);
+		cv::cuda::buildWarpPerspectiveMaps(*M, inverse, *dsize, *xmap, *ymap, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudawarping();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

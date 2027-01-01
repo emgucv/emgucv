@@ -168,4 +168,12 @@ CVAPI(cv::cuda::DFT*) cudaDFTCreate(cv::Size* dftSize, int flags, cv::Ptr<cv::cu
 CVAPI(void) cudaDFTCompute(cv::cuda::DFT* dft, cv::Size* dftSize, int flags, cv::_InputArray* image, cv::_OutputArray* result, cv::cuda::Stream* stream);
 
 CVAPI(void) cudaDFTRelease(cv::Ptr<cv::cuda::DFT>** dft);
+
+CVAPI(void) cudaSum(cv::_InputArray* src, cv::Scalar* sum, cv::_InputArray* mask);
+
+CVAPI(void) cudaCalcSum(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* mask, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaFindMinMax(cv::_InputArray* src, cv::_OutputArray* dst, cv::_InputArray* mask, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaRectStdDev(cv::_InputArray* src, cv::_InputArray* sqr, cv::_OutputArray* dst, cv::Rect* rect, cv::cuda::Stream* stream);
 #endif

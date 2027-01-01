@@ -155,4 +155,16 @@ CVAPI(void) cudaHoughCirclesDetectorDetect(cv::cuda::HoughCirclesDetector* detec
 CVAPI(void) cudaHoughCirclesDetectorRelease(cv::Ptr<cv::cuda::HoughCirclesDetector>** detector);
 
 CVAPI(void) cudaGammaCorrection(cv::_InputArray* src, cv::_OutputArray* dst, bool forward, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaConnectedComponents(cv::_InputArray* image, cv::_OutputArray* labels, int connectivity, int ltype, int ccltype);
+
+CVAPI(int) cudaNumMoments(int order);
+
+CVAPI(void) cudaSpatialMoments(cv::_InputArray* src, cv::_OutputArray* moments, bool binaryImage, int order, int momentsType, cv::cuda::Stream* stream);
+
+CVAPI(void) cudaMoments(cv::_InputArray* src, bool binaryImage, int order, int momentsType, cv::Moments* moments);
+
+CVAPI(void) cudaConvertSpatialMoments(cv::Mat* spatialMoments, int order, int momentsType, cv::Moments* moments);
+
+CVAPI(void) cudaEvenLevels(cv::_OutputArray* levels, int nLevels, int lowerLevel, int upperLevel, cv::cuda::Stream* stream);
 #endif

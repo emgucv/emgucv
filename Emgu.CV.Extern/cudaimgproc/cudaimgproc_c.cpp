@@ -507,3 +507,119 @@ void cudaGammaCorrection(cv::_InputArray* src, cv::_OutputArray* dst, bool forwa
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
+
+void cudaConnectedComponents(cv::_InputArray* image, cv::_OutputArray* labels, int connectivity, int ltype, int ccltype)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		if (image->empty())
+			CV_Error(cv::Error::StsBadArg, "The image is empty");
+		cv::cuda::connectedComponents(*image, *labels, connectivity, ltype, static_cast<cv::cuda::ConnectedComponentsAlgorithmsTypes>(ccltype));
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+#ifdef HAVE_OPENCV_CUDAIMGPROC
+static cv::cuda::MomentsOrder checkMomentsOrder(int order)
+{
+	if (order != cv::cuda::FIRST_ORDER_MOMENTS && order != cv::cuda::SECOND_ORDER_MOMENTS && order != cv::cuda::THIRD_ORDER_MOMENTS)
+		CV_Error(cv::Error::StsOutOfRange, "The order of the moments must be 1, 2 or 3");
+	return static_cast<cv::cuda::MomentsOrder>(order);
+}
+
+// cv::cuda::spatialMoments only checks the depth of the source.
+static void checkMomentsSource(cv::_InputArray* src, int momentsType)
+{
+	if (src->empty())
+		CV_Error(cv::Error::StsBadArg, "The source is empty");
+	if (src->channels() != 1)
+		CV_Error(cv::Error::BadNumChannels, "The source must have a single channel");
+	if (momentsType != CV_32F && momentsType != CV_64F)
+		CV_Error(cv::Error::StsBadArg, "The type of the moments must be CV_32F or CV_64F");
+}
+#endif
+
+int cudaNumMoments(int order)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		return cv::cuda::numMoments(checkMomentsOrder(order));
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS(0)
+}
+
+void cudaSpatialMoments(cv::_InputArray* src, cv::_OutputArray* moments, bool binaryImage, int order, int momentsType, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		cv::cuda::MomentsOrder momentsOrder = checkMomentsOrder(order);
+		checkMomentsSource(src, momentsType);
+		cv::cuda::spatialMoments(*src, *moments, binaryImage, momentsOrder, momentsType, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaMoments(cv::_InputArray* src, bool binaryImage, int order, int momentsType, cv::Moments* moments)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		cv::cuda::MomentsOrder momentsOrder = checkMomentsOrder(order);
+		checkMomentsSource(src, momentsType);
+		*moments = cv::cuda::moments(*src, binaryImage, momentsOrder, momentsType);
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaConvertSpatialMoments(cv::Mat* spatialMoments, int order, int momentsType, cv::Moments* moments)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		cv::cuda::MomentsOrder momentsOrder = checkMomentsOrder(order);
+		// cv::cuda::convertSpatialMoments reads the elements without any check of the type or the size.
+		if (momentsType != CV_32F && momentsType != CV_64F)
+			CV_Error(cv::Error::StsBadArg, "The type of the moments must be CV_32F or CV_64F");
+		if (spatialMoments->type() != momentsType)
+			CV_Error(cv::Error::StsUnsupportedFormat, "The spatial moments do not have the given type");
+		if (spatialMoments->dims > 2 || !spatialMoments->isContinuous() || spatialMoments->total() < (size_t)cv::cuda::numMoments(momentsOrder))
+			CV_Error(cv::Error::StsBadSize, "The spatial moments have too few elements for the given order");
+		*moments = cv::cuda::convertSpatialMoments(spatialMoments->reshape(1, 1), momentsOrder, momentsType);
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}
+
+void cudaEvenLevels(cv::_OutputArray* levels, int nLevels, int lowerLevel, int upperLevel, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDAIMGPROC
+		if (nLevels < 2)
+			CV_Error(cv::Error::StsOutOfRange, "There must be at least 2 levels");
+		if (lowerLevel >= upperLevel)
+			CV_Error(cv::Error::StsOutOfRange, "The lower level must be less than the upper level");
+		cv::cuda::evenLevels(*levels, nLevels, lowerLevel, upperLevel, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudaimgproc();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

@@ -270,3 +270,24 @@ void cudaStereoSGMRelease(cv::Ptr<cv::cuda::StereoSGM>** stereo)
 	}
 	CVAPI_CATCH_CV_ERRORS_VOID
 }
+
+void cudaReprojectImageTo3D(cv::_InputArray* disp, cv::_OutputArray* xyzw, cv::_InputArray* Q, int dstCn, cv::cuda::Stream* stream)
+{
+	try
+	{
+	#ifdef HAVE_OPENCV_CUDASTEREO
+		if (disp->empty())
+			CV_Error(cv::Error::StsBadArg, "The disparity is empty");
+		// cv::cuda::reprojectImageTo3D needs a continuous CV_32F matrix, and cv::stereoRectify returns a CV_64F one.
+		cv::Mat q = Q->getMat();
+		if (q.rows != 4 || q.cols != 4 || q.channels() != 1 || (q.depth() != CV_32F && q.depth() != CV_64F))
+			CV_Error(cv::Error::StsBadArg, "Q must be a 4x4 single channel matrix of CV_32F or CV_64F");
+		cv::Mat q32;
+		q.convertTo(q32, CV_32F);
+		cv::cuda::reprojectImageTo3D(*disp, *xyzw, q32, dstCn, stream ? *stream : cv::cuda::Stream::Null());
+	#else
+		throw_no_cudastereo();
+	#endif
+	}
+	CVAPI_CATCH_CV_ERRORS_VOID
+}

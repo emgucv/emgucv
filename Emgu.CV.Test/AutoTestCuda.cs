@@ -2097,5 +2097,576 @@ namespace Emgu.CV.Test
                 }
             }
         }
+
+        [Test]
+        public void TestCudaSum()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Stream stream = new Stream())
+                foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16S, DepthType.Cv32S, DepthType.Cv32F, DepthType.Cv64F })
+                    for (int channels = 1; channels <= 4; channels++)
+                        using (Mat m = RandomMat(77, 131, depth, channels, 0, 100))
+                        using (Mat mask = new Mat(m.Size, DepthType.Cv8U, 1))
+                        using (Mat masked = new Mat(m.Size, depth, channels))
+                        using (GpuMat g = new GpuMat(m))
+                        using (GpuMat gMask = new GpuMat())
+                        using (GpuMat gSum = new GpuMat())
+                        using (Mat sum = new Mat())
+                        {
+                            String name = String.Format("{0}C{1}", depth, channels);
+                            MCvScalar expected = CvInvoke.Sum(m);
+                            MCvScalar actual = CudaInvoke.Sum(g);
+                            for (int i = 0; i < 4; i++)
+                                Assert.That(actual.ToArray()[i], Is.EqualTo(expected.ToArray()[i]).Within(1e-4).Percent, name);
+
+                            mask.SetTo(new MCvScalar(0));
+                            using (Mat roi = new Mat(mask, new Rectangle(7, 9, 50, 40)))
+                                roi.SetTo(new MCvScalar(255));
+                            gMask.Upload(mask);
+                            masked.SetTo(new MCvScalar(0, 0, 0, 0));
+                            m.CopyTo(masked, mask);
+                            expected = CvInvoke.Sum(masked);
+                            actual = CudaInvoke.Sum(g, gMask);
+                            for (int i = 0; i < 4; i++)
+                                Assert.That(actual.ToArray()[i], Is.EqualTo(expected.ToArray()[i]).Within(1e-4).Percent, name + " mask");
+
+                            CudaInvoke.CalcSum(g, gSum, gMask, stream);
+                            stream.WaitForCompletion();
+                            gSum.Download(sum);
+                            Assert.That(sum.Size, Is.EqualTo(new Size(1, 1)));
+                            Assert.That(sum.Depth, Is.EqualTo(DepthType.Cv64F));
+                            Assert.That(sum.NumberOfChannels, Is.EqualTo(channels));
+                            double[] values = new double[channels];
+                            Marshal.Copy(sum.DataPointer, values, 0, channels);
+                            for (int i = 0; i < channels; i++)
+                                Assert.That(values[i], Is.EqualTo(expected.ToArray()[i]).Within(1e-4).Percent, name + " CalcSum");
+                        }
+
+            //More than 4 channels, a depth that is not supported and a mask of the wrong size
+            using (GpuMat five = new GpuMat(8, 8, DepthType.Cv8U, 5))
+            using (GpuMat half = new GpuMat(8, 8, DepthType.Cv16F, 1))
+            using (GpuMat ok = new GpuMat(8, 8, DepthType.Cv8U, 1))
+            using (GpuMat badMask = new GpuMat(4, 4, DepthType.Cv8U, 1))
+            using (GpuMat dst = new GpuMat())
+            {
+                Assert.Throws<CvException>(() => CudaInvoke.Sum(five));
+                Assert.Throws<CvException>(() => CudaInvoke.Sum(half));
+                Assert.Throws<CvException>(() => CudaInvoke.CalcSum(five, dst));
+                Assert.Throws<CvException>(() => CudaInvoke.Sum(ok, badMask));
+                Assert.Throws<CvException>(() => CudaInvoke.AbsSum(five));
+                Assert.Throws<CvException>(() => CudaInvoke.SqrSum(five));
+                Assert.Throws<CvException>(() => CudaInvoke.CalcAbsSum(half, dst));
+                Assert.Throws<CvException>(() => CudaInvoke.CalcSqrSum(half, dst));
+                double min = 0, max = 0;
+                Point minLoc = new Point(), maxLoc = new Point();
+                Assert.Throws<CvException>(() => CudaInvoke.MinMaxLoc(half, ref min, ref max, ref minLoc, ref maxLoc));
+                Assert.Throws<CvException>(() => CudaInvoke.MinMax(half, out min, out max));
+            }
+        }
+
+        [Test]
+        public void TestCudaFindMinMax()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Stream stream = new Stream())
+                foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16S, DepthType.Cv32F, DepthType.Cv64F })
+                    using (Mat m = RandomMat(90, 57, depth, 1, 5, 200))
+                    using (GpuMat g = new GpuMat(m))
+                    using (GpuMat gDst = new GpuMat())
+                    using (Mat dst = new Mat())
+                    using (Mat dst64 = new Mat())
+                    {
+                        double min = 0, max = 0;
+                        Point minLoc = new Point(), maxLoc = new Point();
+                        CvInvoke.MinMaxLoc(m, ref min, ref max, ref minLoc, ref maxLoc);
+
+                        for (int pass = 0; pass < 2; pass++)
+                        {
+                            CudaInvoke.FindMinMax(g, gDst, null, pass == 0 ? null : stream);
+                            stream.WaitForCompletion();
+                            gDst.Download(dst);
+                            Assert.That(dst.Size, Is.EqualTo(new Size(2, 1)));
+                            Assert.That(dst.Depth, Is.EqualTo(depth == DepthType.Cv32F || depth == DepthType.Cv64F ? depth : DepthType.Cv32S));
+                            dst.ConvertTo(dst64, DepthType.Cv64F);
+                            double[] values = new double[2];
+                            Marshal.Copy(dst64.DataPointer, values, 0, 2);
+                            Assert.That(values[0], Is.EqualTo(min));
+                            Assert.That(values[1], Is.EqualTo(max));
+                        }
+                    }
+
+            using (GpuMat color = new GpuMat(8, 8, DepthType.Cv8U, 3))
+            using (GpuMat empty = new GpuMat())
+            using (GpuMat dst = new GpuMat())
+            {
+                Assert.Throws<CvException>(() => CudaInvoke.FindMinMax(color, dst));
+                Assert.Throws<CvException>(() => CudaInvoke.FindMinMax(empty, dst));
+            }
+        }
+
+        [Test]
+        public void TestCudaRectStdDev()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Rectangle rect = new Rectangle(2, 3, 6, 5);
+            using (Mat m = RandomMat(40, 52, DepthType.Cv8U, 1, 0, 256))
+            using (Mat sum = new Mat())
+            using (Mat sqsum = new Mat())
+            using (GpuMat gSum = new GpuMat())
+            using (GpuMat gSqsum = new GpuMat())
+            using (GpuMat gDst = new GpuMat())
+            using (Mat dst = new Mat())
+            using (Stream stream = new Stream())
+            {
+                CvInvoke.Integral(m, sum, sqsum, null, DepthType.Cv32S, DepthType.Cv64F);
+                gSum.Upload(sum);
+                gSqsum.Upload(sqsum);
+
+                int[] sumData = new int[sum.Rows * sum.Cols];
+                double[] sqsumData = new double[sum.Rows * sum.Cols];
+                Marshal.Copy(sum.DataPointer, sumData, 0, sumData.Length);
+                Marshal.Copy(sqsum.DataPointer, sqsumData, 0, sqsumData.Length);
+                int w = sum.Cols;
+                int validCols = sum.Cols - rect.X - rect.Width;
+                int validRows = sum.Rows - rect.Y - rect.Height;
+
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    CudaInvoke.RectStdDev(gSum, gSqsum, gDst, rect, pass == 0 ? null : stream);
+                    stream.WaitForCompletion();
+                    gDst.Download(dst);
+                    Assert.That(dst.Size, Is.EqualTo(sum.Size));
+                    Assert.That(dst.Depth, Is.EqualTo(DepthType.Cv32F));
+                    float[] actual = new float[dst.Rows * dst.Cols];
+                    Marshal.Copy(dst.DataPointer, actual, 0, actual.Length);
+                    double area = rect.Width * rect.Height;
+                    for (int y = 0; y < dst.Rows; y++)
+                        for (int x = 0; x < dst.Cols; x++)
+                        {
+                            double expected = 0;
+                            if (x < validCols && y < validRows)
+                            {
+                                int x0 = x + rect.X, y0 = y + rect.Y, x1 = x0 + rect.Width, y1 = y0 + rect.Height;
+                                double s = sumData[y1 * w + x1] - sumData[y1 * w + x0] - sumData[y0 * w + x1] + sumData[y0 * w + x0];
+                                double sq = sqsumData[y1 * w + x1] - sqsumData[y1 * w + x0] - sqsumData[y0 * w + x1] + sqsumData[y0 * w + x0];
+                                double mean = s / area;
+                                expected = Math.Sqrt(Math.Max(0, sq / area - mean * mean));
+                            }
+                            Assert.That(actual[y * dst.Cols + x], Is.EqualTo(expected).Within(0.01), String.Format("({0}, {1})", x, y));
+                        }
+                }
+
+                //A window that does not fit, sources of different sizes and of the wrong type, sources on the host
+                using (GpuMat gSmall = new GpuMat(10, 10, DepthType.Cv64F, 1))
+                using (GpuMat gFloat = new GpuMat(sum.Rows, sum.Cols, DepthType.Cv32F, 1))
+                {
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gSqsum, gDst, new Rectangle(0, 0, sum.Cols, sum.Rows)));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gSqsum, gDst, new Rectangle(-1, 0, 4, 4)));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gSqsum, gDst, new Rectangle(0, 0, 0, 4)));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gSqsum, gDst, new Rectangle(int.MaxValue, 0, int.MaxValue, 4)));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gSmall, gDst, rect));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gSum, gFloat, gDst, rect));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(gFloat, gSqsum, gDst, rect));
+                    Assert.Throws<CvException>(() => CudaInvoke.RectStdDev(sum, sqsum, gDst, rect));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaConnectedComponents()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat image = new Mat(120, 160, DepthType.Cv8U, 1))
+            using (Mat cpuLabels = new Mat())
+            using (GpuMat gImage = new GpuMat())
+            using (GpuMat gLabels = new GpuMat())
+            using (Mat labels = new Mat())
+            {
+                image.SetTo(new MCvScalar(0));
+                CvInvoke.Rectangle(image, new Rectangle(5, 5, 30, 20), new MCvScalar(255), -1);
+                CvInvoke.Circle(image, new Point(100, 40), 18, new MCvScalar(255), -1);
+                CvInvoke.Line(image, new Point(10, 100), new Point(150, 80), new MCvScalar(255), 3);
+                CvInvoke.Rectangle(image, new Rectangle(60, 60, 1, 1), new MCvScalar(255), -1);
+                int count = CvInvoke.ConnectedComponents(image, cpuLabels);
+                Assert.That(count, Is.EqualTo(5));
+
+                gImage.Upload(image);
+                CudaInvoke.ConnectedComponents(gImage, gLabels);
+                gLabels.Download(labels);
+                Assert.That(labels.Size, Is.EqualTo(image.Size));
+                Assert.That(labels.Depth, Is.EqualTo(DepthType.Cv32S));
+
+                //The labels are not sequential: compare the partition
+                int[] expected = new int[image.Rows * image.Cols];
+                int[] actual = new int[image.Rows * image.Cols];
+                using (Mat c = cpuLabels.Clone())
+                    Marshal.Copy(c.DataPointer, expected, 0, expected.Length);
+                using (Mat c = labels.Clone())
+                    Marshal.Copy(c.DataPointer, actual, 0, actual.Length);
+                Dictionary<int, int> map = new Dictionary<int, int>();
+                Dictionary<int, int> reverse = new Dictionary<int, int>();
+                for (int i = 0; i < expected.Length; i++)
+                {
+                    if (map.TryGetValue(expected[i], out int label))
+                        Assert.That(actual[i], Is.EqualTo(label));
+                    else
+                    {
+                        Assert.That(reverse.ContainsKey(actual[i]), Is.False);
+                        map[expected[i]] = actual[i];
+                        reverse[actual[i]] = expected[i];
+                    }
+                }
+                Assert.That(map.Count, Is.EqualTo(5));
+                Assert.That(map[0], Is.EqualTo(0));
+
+                CudaInvoke.ConnectedComponents(gImage, gLabels, LineType.EightConnected, DepthType.Cv32S, CudaConnectedComponentsAlgorithmsTypes.Bke);
+
+                //Odd sizes and a single pixel
+                foreach (Size size in new Size[] { new Size(1, 1), new Size(7, 1), new Size(1, 9), new Size(33, 17) })
+                    using (GpuMat gSmall = new GpuMat(size.Height, size.Width, DepthType.Cv8U, 1))
+                    {
+                        gSmall.SetTo(new MCvScalar(255));
+                        CudaInvoke.ConnectedComponents(gSmall, gLabels);
+                        gLabels.Download(labels);
+                        Assert.That(labels.Size, Is.EqualTo(size));
+                        CudaInvoke.MinMax(gLabels, out double min, out double max);
+                        Assert.That(min, Is.EqualTo(max));
+                        Assert.That(min, Is.Not.EqualTo(0));
+                    }
+
+                using (GpuMat gColor = new GpuMat(20, 20, DepthType.Cv8U, 3))
+                using (GpuMat gFloat = new GpuMat(20, 20, DepthType.Cv32F, 1))
+                using (GpuMat gEmpty = new GpuMat())
+                {
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gColor, gLabels));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gFloat, gLabels));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gEmpty, gLabels));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gImage, gLabels, LineType.FourConnected));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gImage, gLabels, LineType.EightConnected, DepthType.Cv16U));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gImage, gLabels, LineType.EightConnected, DepthType.Cv32S, (CudaConnectedComponentsAlgorithmsTypes)7));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(image, gLabels));
+                    Assert.Throws<CvException>(() => CudaInvoke.ConnectedComponents(gImage, labels));
+                }
+            }
+        }
+
+        private static double[] SpatialMomentValues(Moments m)
+        {
+            return new double[] { m.M00, m.M10, m.M01, m.M20, m.M11, m.M02, m.M30, m.M21, m.M12, m.M03 };
+        }
+
+        [Test]
+        public void TestCudaMoments()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Assert.That(CudaInvoke.NumMoments(MomentsOrder.First), Is.EqualTo(3));
+            Assert.That(CudaInvoke.NumMoments(MomentsOrder.Second), Is.EqualTo(6));
+            Assert.That(CudaInvoke.NumMoments(MomentsOrder.Third), Is.EqualTo(10));
+            Assert.Throws<CvException>(() => CudaInvoke.NumMoments((MomentsOrder)0));
+
+            using (Stream stream = new Stream())
+                foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16U, DepthType.Cv32F, DepthType.Cv64F })
+                    using (Mat m = RandomMat(61, 83, depth, 1, 0, 50))
+                    using (GpuMat g = new GpuMat(m))
+                        foreach (bool binary in new bool[] { false, true })
+                            using (Moments expected = CvInvoke.Moments(m, binary))
+                            {
+                                double[] e = SpatialMomentValues(expected);
+                                foreach (MomentsOrder order in new MomentsOrder[] { MomentsOrder.First, MomentsOrder.Second, MomentsOrder.Third })
+                                {
+                                    int n = CudaInvoke.NumMoments(order);
+                                    String name = String.Format("{0}, binary {1}, {2}", depth, binary, order);
+                                    using (Moments actual = CudaInvoke.Moments(g, binary, order))
+                                    {
+                                        double[] a = SpatialMomentValues(actual);
+                                        for (int i = 0; i < 10; i++)
+                                            Assert.That(a[i], Is.EqualTo(i < n ? e[i] : 0).Within(1e-6).Percent, name + " " + i);
+                                        if (order == MomentsOrder.Third)
+                                        {
+                                            Assert.That(actual.Mu20, Is.EqualTo(expected.Mu20).Within(1e-4).Percent, name);
+                                            Assert.That(actual.Mu11, Is.EqualTo(expected.Mu11).Within(Math.Abs(expected.Mu20) * 1e-6), name);
+                                            Assert.That(actual.Nu02, Is.EqualTo(expected.Nu02).Within(1e-4).Percent, name);
+                                        }
+                                    }
+
+                                    //Single precision, then the asynchronous version with a conversion on the host
+                                    using (Moments actual = CudaInvoke.Moments(g, binary, order, DepthType.Cv32F))
+                                    {
+                                        double[] a = SpatialMomentValues(actual);
+                                        for (int i = 0; i < n; i++)
+                                            Assert.That(a[i], Is.EqualTo(e[i]).Within(0.1).Percent, name + " 32F " + i);
+                                    }
+                                    using (GpuMat gMoments = new GpuMat())
+                                    using (Mat moments = new Mat())
+                                    {
+                                        CudaInvoke.SpatialMoments(g, gMoments, binary, order, DepthType.Cv64F, stream);
+                                        stream.WaitForCompletion();
+                                        gMoments.Download(moments);
+                                        Assert.That(moments.Size, Is.EqualTo(new Size(n, 1)));
+                                        using (Moments actual = CudaInvoke.ConvertSpatialMoments(moments, order))
+                                        {
+                                            double[] a = SpatialMomentValues(actual);
+                                            for (int i = 0; i < n; i++)
+                                                Assert.That(a[i], Is.EqualTo(e[i]).Within(1e-6).Percent, name + " SpatialMoments " + i);
+                                        }
+                                    }
+                                }
+                            }
+
+            //A region of a GpuMat, and a source on the host
+            using (Mat m = RandomMat(64, 96, DepthType.Cv8U, 1, 0, 256))
+            using (GpuMat g = new GpuMat(m))
+            using (GpuMat gRoi = new GpuMat(g, new Emgu.CV.Structure.Range(10, 50), new Emgu.CV.Structure.Range(17, 80)))
+            using (Mat roi = new Mat(m, new Rectangle(17, 10, 63, 40)))
+            using (Moments expected = CvInvoke.Moments(roi))
+            using (Moments actual = CudaInvoke.Moments(gRoi))
+            using (Moments fromHost = CudaInvoke.Moments(roi))
+            {
+                double[] e = SpatialMomentValues(expected), a = SpatialMomentValues(actual), h = SpatialMomentValues(fromHost);
+                for (int i = 0; i < 10; i++)
+                {
+                    Assert.That(a[i], Is.EqualTo(e[i]).Within(1e-6).Percent);
+                    Assert.That(h[i], Is.EqualTo(e[i]).Within(1e-6).Percent);
+                }
+            }
+
+            using (GpuMat color = new GpuMat(16, 16, DepthType.Cv8U, 3))
+            using (GpuMat gray = new GpuMat(16, 16, DepthType.Cv8U, 1))
+            using (GpuMat empty = new GpuMat())
+            using (GpuMat dst = new GpuMat())
+            using (Mat six = new Mat(1, 6, DepthType.Cv64F, 1))
+            using (Mat tenFloat = new Mat(1, 10, DepthType.Cv32F, 1))
+            using (Mat none = new Mat())
+            {
+                six.SetTo(new MCvScalar(1));
+                tenFloat.SetTo(new MCvScalar(1));
+                Assert.Throws<CvException>(() => CudaInvoke.Moments(color));
+                Assert.Throws<CvException>(() => CudaInvoke.Moments(empty));
+                Assert.Throws<CvException>(() => CudaInvoke.Moments(gray, false, (MomentsOrder)4));
+                Assert.Throws<CvException>(() => CudaInvoke.Moments(gray, false, MomentsOrder.Third, DepthType.Cv8U));
+                Assert.Throws<CvException>(() => CudaInvoke.SpatialMoments(color, dst));
+                Assert.Throws<CvException>(() => CudaInvoke.SpatialMoments(gray, dst, false, (MomentsOrder)(-1)));
+                //Too few elements for the order, the wrong type, and empty
+                Assert.Throws<CvException>(() => CudaInvoke.ConvertSpatialMoments(six, MomentsOrder.Third));
+                Assert.Throws<CvException>(() => CudaInvoke.ConvertSpatialMoments(tenFloat, MomentsOrder.Third, DepthType.Cv64F));
+                Assert.Throws<CvException>(() => CudaInvoke.ConvertSpatialMoments(none, MomentsOrder.First));
+                using (Moments m = CudaInvoke.ConvertSpatialMoments(six, MomentsOrder.Second))
+                    Assert.That(m.M02, Is.EqualTo(1));
+                using (Moments m = CudaInvoke.ConvertSpatialMoments(tenFloat, MomentsOrder.Third, DepthType.Cv32F))
+                    Assert.That(m.M03, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public void TestCudaEvenLevels()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (GpuMat gLevels = new GpuMat())
+            using (Mat levels = new Mat())
+            using (Mat hostLevels = new Mat())
+            using (Stream stream = new Stream())
+            {
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    CudaInvoke.EvenLevels(gLevels, 9, 0, 256, pass == 0 ? null : stream);
+                    stream.WaitForCompletion();
+                    gLevels.Download(levels);
+                    Assert.That(levels.Size, Is.EqualTo(new Size(9, 1)));
+                    Assert.That(levels.Depth, Is.EqualTo(DepthType.Cv32S));
+                    int[] values = new int[9];
+                    Marshal.Copy(levels.DataPointer, values, 0, 9);
+                    for (int i = 0; i < 9; i++)
+                        Assert.That(values[i], Is.EqualTo(i * 32));
+                }
+
+                //The levels on the host
+                CudaInvoke.EvenLevels(hostLevels, 5, 10, 50);
+                int[] hostValues = new int[5];
+                Marshal.Copy(hostLevels.DataPointer, hostValues, 0, 5);
+                Assert.That(hostValues, Is.EqualTo(new int[] { 10, 20, 30, 40, 50 }));
+
+                //As the levels of a histogram
+                using (Mat m = RandomMat(64, 64, DepthType.Cv8U, 1, 0, 256))
+                using (GpuMat g = new GpuMat(m))
+                using (GpuMat gHist = new GpuMat())
+                using (GpuMat gHistEven = new GpuMat())
+                using (Mat hist = new Mat())
+                using (Mat histEven = new Mat())
+                {
+                    CudaInvoke.HistRange(g, gHist, gLevels);
+                    CudaInvoke.HistEven(g, gHistEven, 8, 0, 256);
+                    gHist.Download(hist);
+                    gHistEven.Download(histEven);
+                    Assert.That(hist.Equals(histEven), Is.True);
+                }
+
+                Assert.Throws<CvException>(() => CudaInvoke.EvenLevels(gLevels, 1, 0, 256));
+                Assert.Throws<CvException>(() => CudaInvoke.EvenLevels(gLevels, 0, 0, 256));
+                Assert.Throws<CvException>(() => CudaInvoke.EvenLevels(gLevels, -3, 0, 256));
+                Assert.Throws<CvException>(() => CudaInvoke.EvenLevels(gLevels, 8, 10, 10));
+            }
+        }
+
+        [Test]
+        public void TestCudaBuildWarpMaps()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            Size size = new Size(200, 150);
+            using (Mat m = RandomMat(30, 40, DepthType.Cv8U, 1, 0, 256))
+            using (Mat image = new Mat())
+            using (GpuMat gImage = new GpuMat())
+            using (GpuMat gXmap = new GpuMat())
+            using (GpuMat gYmap = new GpuMat())
+            using (GpuMat gRemapped = new GpuMat())
+            using (GpuMat gWarped = new GpuMat())
+            using (Mat remapped = new Mat())
+            using (Mat warped = new Mat())
+            using (Mat affine = new Mat())
+            using (Mat perspective = new Mat(3, 3, DepthType.Cv64F, 1))
+            using (Stream stream = new Stream())
+            {
+                CvInvoke.Resize(m, image, size, 0, 0, Inter.Cubic);
+                gImage.Upload(image);
+                CvInvoke.GetRotationMatrix2D(new PointF(100, 75), 20, 0.9, affine);
+                Marshal.Copy(new double[] { 1.02, 0.05, -4, -0.03, 0.97, 6, 1e-4, -2e-4, 1 }, 0, perspective.DataPointer, 9);
+
+                foreach (DepthType depth in new DepthType[] { DepthType.Cv64F, DepthType.Cv32F })
+                    foreach (bool inverse in new bool[] { false, true })
+                        for (int pass = 0; pass < 2; pass++)
+                            using (Mat a = new Mat())
+                            using (Mat p = new Mat())
+                            {
+                                affine.ConvertTo(a, depth);
+                                perspective.ConvertTo(p, depth);
+                                Stream s = pass == 0 ? null : stream;
+                                String name = String.Format("{0}, inverse {1}, pass {2}", depth, inverse, pass);
+                                Inter flags = inverse ? (Inter)((int)Inter.Linear | (int)Warp.InverseMap) : Inter.Linear;
+
+                                CudaInvoke.BuildWarpAffineMaps(a, inverse, size, gXmap, gYmap, s);
+                                CudaInvoke.Remap(gImage, gRemapped, gXmap, gYmap, Inter.Linear, BorderType.Constant, new MCvScalar(), s);
+                                CudaInvoke.WarpAffine(gImage, gWarped, a, size, flags, BorderType.Constant, new MCvScalar(), s);
+                                stream.WaitForCompletion();
+                                Assert.That(gXmap.Size, Is.EqualTo(size));
+                                Assert.That(gXmap.Depth, Is.EqualTo(DepthType.Cv32F));
+                                gRemapped.Download(remapped);
+                                gWarped.Download(warped);
+                                Assert.That(MaxAbsDiff(remapped, warped), Is.LessThanOrEqualTo(2), "affine: " + name);
+                                Assert.That(CvInvoke.CountNonZero(remapped), Is.GreaterThan(size.Width * size.Height / 2));
+
+                                CudaInvoke.BuildWarpPerspectiveMaps(p, inverse, size, gXmap, gYmap, s);
+                                CudaInvoke.Remap(gImage, gRemapped, gXmap, gYmap, Inter.Linear, BorderType.Constant, new MCvScalar(), s);
+                                CudaInvoke.WarpPerspective(gImage, gWarped, p, size, flags, BorderType.Constant, new MCvScalar(), s);
+                                stream.WaitForCompletion();
+                                gRemapped.Download(remapped);
+                                gWarped.Download(warped);
+                                Assert.That(MaxAbsDiff(remapped, warped), Is.LessThanOrEqualTo(2), "perspective: " + name);
+                            }
+
+                //A matrix of the wrong size, with 2 channels, of integers, on the device; a size that is not positive; maps on the host
+                using (Mat twoChannels = new Mat(2, 3, DepthType.Cv32F, 2))
+                using (Mat twoChannels3x3 = new Mat(3, 3, DepthType.Cv64F, 2))
+                using (Mat integers = new Mat(2, 3, DepthType.Cv32S, 1))
+                using (Mat empty = new Mat())
+                using (GpuMat gAffine = new GpuMat(affine))
+                using (Mat hostMap = new Mat())
+                {
+                    twoChannels.SetTo(new MCvScalar(1, 1));
+                    twoChannels3x3.SetTo(new MCvScalar(1, 1));
+                    integers.SetTo(new MCvScalar(1));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(perspective, false, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpPerspectiveMaps(affine, false, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(twoChannels, true, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpPerspectiveMaps(twoChannels3x3, true, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(integers, true, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(empty, true, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(gAffine, true, size, gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(affine, true, new Size(0, 10), gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpPerspectiveMaps(perspective, true, new Size(10, -1), gXmap, gYmap));
+                    Assert.Throws<CvException>(() => CudaInvoke.BuildWarpAffineMaps(affine, true, size, hostMap, hostMap));
+                }
+            }
+        }
+
+        [Test]
+        public void TestCudaReprojectImageTo3D()
+        {
+            if (!CudaInvoke.HasCuda)
+                return;
+            using (Mat q = new Mat(4, 4, DepthType.Cv64F, 1))
+            using (Stream stream = new Stream())
+            {
+                Marshal.Copy(new double[] { 1, 0, 0, -160, 0, 1, 0, -120, 0, 0, 0, 500, 0, 0, 0.25, 0.5 }, 0, q.DataPointer, 16);
+                foreach (DepthType depth in new DepthType[] { DepthType.Cv8U, DepthType.Cv16S, DepthType.Cv32S, DepthType.Cv32F })
+                    foreach (DepthType qDepth in new DepthType[] { DepthType.Cv64F, DepthType.Cv32F })
+                        using (Mat disp = RandomMat(48, 64, depth, 1, 1, 100))
+                        using (Mat q2 = new Mat())
+                        using (Mat expected = new Mat())
+                        using (GpuMat gDisp = new GpuMat(disp))
+                        using (GpuMat gXyz = new GpuMat())
+                        using (Mat xyz = new Mat())
+                        {
+                            q.ConvertTo(q2, qDepth);
+                            CvInvoke.ReprojectImageTo3D(disp, expected, q, false, DepthType.Cv32F);
+
+                            CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q2, 3);
+                            gXyz.Download(xyz);
+                            Assert.That(xyz.Size, Is.EqualTo(disp.Size));
+                            Assert.That(xyz.NumberOfChannels, Is.EqualTo(3));
+                            Assert.That(xyz.Depth, Is.EqualTo(DepthType.Cv32F));
+                            Assert.That(MaxAbsDiff(expected, xyz), Is.LessThan(0.05), depth.ToString());
+
+                            //4 channels, asynchronous: the first 3 channels are the same
+                            CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q2, 4, stream);
+                            stream.WaitForCompletion();
+                            gXyz.Download(xyz);
+                            Assert.That(xyz.NumberOfChannels, Is.EqualTo(4));
+                            using (VectorOfMat channels = new VectorOfMat())
+                            using (VectorOfMat first3 = new VectorOfMat())
+                            using (Mat xyz3 = new Mat())
+                            {
+                                CvInvoke.Split(xyz, channels);
+                                first3.Push(channels[0]);
+                                first3.Push(channels[1]);
+                                first3.Push(channels[2]);
+                                CvInvoke.Merge(first3, xyz3);
+                                Assert.That(MaxAbsDiff(expected, xyz3), Is.LessThan(0.05), depth.ToString());
+                            }
+                        }
+
+                using (GpuMat gDisp = new GpuMat(8, 8, DepthType.Cv16S, 1))
+                using (GpuMat gSigned = new GpuMat(8, 8, DepthType.Cv8S, 1))
+                using (GpuMat gColor = new GpuMat(8, 8, DepthType.Cv8U, 3))
+                using (GpuMat gEmpty = new GpuMat())
+                using (GpuMat gXyz = new GpuMat())
+                using (Mat hostDisp = new Mat(8, 8, DepthType.Cv16S, 1))
+                using (Mat hostXyz = new Mat())
+                using (Mat q3 = new Mat(3, 3, DepthType.Cv64F, 1))
+                using (Mat qInt = new Mat(4, 4, DepthType.Cv32S, 1))
+                using (Mat qEmpty = new Mat())
+                {
+                    gDisp.SetTo(new MCvScalar(4));
+                    hostDisp.SetTo(new MCvScalar(4));
+                    q3.SetTo(new MCvScalar(1));
+                    qInt.SetTo(new MCvScalar(1));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gSigned, gXyz, q));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gColor, gXyz, q));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gEmpty, gXyz, q));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q3));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, qInt));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, qEmpty));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q, 2));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, gXyz, q, 5));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(hostDisp, gXyz, q));
+                    Assert.Throws<CvException>(() => CudaInvoke.ReprojectImageTo3D(gDisp, hostXyz, q));
+                }
+            }
+        }
     }
 }
