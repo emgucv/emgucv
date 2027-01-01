@@ -14,7 +14,7 @@ namespace Emgu.CV.ML
     /// <summary>
     /// Random trees
     /// </summary>
-    public partial class RTrees : UnmanagedObject, IStatModel
+    public partial class RTrees : UnmanagedObject, ITreeModel
     {
         private IntPtr _sharedPtr;
 
@@ -49,6 +49,18 @@ namespace Emgu.CV.ML
         }
 
         /// <summary>
+        /// Get the importance of each variable. Set CalculateVarImportance to true before the training, otherwise this is empty.
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetVarImportance()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveRTreesGetVarImportance(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
         /// Release the random tree and all memory associate with it
         /// </summary>
         protected override void DisposeObject()
@@ -70,5 +82,11 @@ namespace Emgu.CV.ML
         {
             get { return _algorithmPtr; }
         }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveRTreesGetVarImportance(IntPtr model, IntPtr result);
     }
 }

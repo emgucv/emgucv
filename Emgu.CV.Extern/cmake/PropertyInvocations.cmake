@@ -880,17 +880,18 @@ ENDIF()
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/Ml/SVMSGD.g.cs"
     "cv::ml::SVMSGD" 
     "SVMSGD" 
-    "SvmsgdType;MarginType;MarginRegularization;InitialStepSize;StepDecreasingPower;TermCriteria" 
-    "int;int;float;float;float;cv::TermCriteria" 
-    "prop;prop;prop;prop;prop;struct"
-    "Type;Margin;MarginRegularization;InitialStepSize;StepDecreasingPower;TermCriteria" 
-    "SVMSGD.SvmsgdType;SVMSGD.MarginType;float;float;float;MCvTermCriteria"
+    "SvmsgdType;MarginType;MarginRegularization;InitialStepSize;StepDecreasingPower;TermCriteria;Shift"
+    "int;int;float;float;float;cv::TermCriteria;float"
+    "prop;prop;prop;prop;prop;struct;propR"
+    "Type;Margin;MarginRegularization;InitialStepSize;StepDecreasingPower;TermCriteria;Shift"
+    "SVMSGD.SvmsgdType;SVMSGD.MarginType;float;float;float;MCvTermCriteria;float"
     "Algorithm type;
 	Margin type;
 	marginRegularization of a SVMSGD optimization problem;
 	initialStepSize of a SVMSGD optimization problem;
 	stepDecreasingPower of a SVMSGD optimization problem;
-	Termination criteria of the training algorithm."
+	Termination criteria of the training algorithm.;
+  The shift of the decision function"
     "Emgu.CV.ML"
     "MlInvoke"
     "SVMSGD"
@@ -928,11 +929,11 @@ ENDIF()
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/Ml/ANN_MLP.g.cs"
     "cv::ml::ANN_MLP" 
     "ANN_MLP" 
-    "TermCriteria;BackpropWeightScale;BackpropMomentumScale;RpropDW0;RpropDWPlus;RpropDWMinus;RpropDWMin;RpropDWMax;AnnealInitialT;AnnealFinalT;AnnealCoolingRatio;AnnealItePerStep" 
-    "cv::TermCriteria;double;double;double;double;double;double;double;double;double;double;int" 
-    "struct;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
-    "TermCriteria;BackpropWeightScale;BackpropMomentumScale;RpropDW0;RpropDWPlus;RpropDWMinus;RpropDWMin;RpropDWMax;AnnealInitialT;AnnealFinalT;AnnealCoolingRatio;AnnealItePerStep" 
-    "MCvTermCriteria;double;double;double;double;double;double;double;double;double;double;int"
+    "TermCriteria;BackpropWeightScale;BackpropMomentumScale;RpropDW0;RpropDWPlus;RpropDWMinus;RpropDWMin;RpropDWMax;AnnealInitialT;AnnealFinalT;AnnealCoolingRatio;AnnealItePerStep;TrainMethod"
+    "cv::TermCriteria;double;double;double;double;double;double;double;double;double;double;int;int"
+    "struct;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;propR"
+    "TermCriteria;BackpropWeightScale;BackpropMomentumScale;RpropDW0;RpropDWPlus;RpropDWMinus;RpropDWMin;RpropDWMax;AnnealInitialT;AnnealFinalT;AnnealCoolingRatio;AnnealItePerStep;TrainMethod"
+    "MCvTermCriteria;double;double;double;double;double;double;double;double;double;double;int;ANN_MLP.AnnMlpTrainMethod"
     "Termination criteria of the training algorithm;
   BPROP: Strength of the weight gradient term;
   BPROP: Strength of the momentum term (the difference between weights on the 2 previous iterations);
@@ -944,7 +945,8 @@ ENDIF()
   ANNEAL: Update initial temperature.;
   ANNEAL: Update final temperature.;
   ANNEAL: Update cooling ratio.;
-  ANNEAL: Update iteration per step."
+  ANNEAL: Update iteration per step.;
+  The training method. Use SetTrainMethod to change it"
     "Emgu.CV.ML"
     "MlInvoke"
     "ANN_MLP"
@@ -984,11 +986,11 @@ ENDIF()
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/Ml/RTrees.g.cs"
     "cv::ml::RTrees" 
     "RTrees" 
-    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;CalculateVarImportance;ActiveVarCount;TermCriteria" 
-    "int;int;int;int;bool;bool;bool;float;bool;int;cv::TermCriteria" 
-    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;struct"
-    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;CalculateVarImportance;ActiveVarCount;TermCriteria" 
-    "int;int;int;int;bool;bool;bool;float;bool;int;MCvTermCriteria"
+    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;CalculateVarImportance;ActiveVarCount;TermCriteria;OOBError"
+    "int;int;int;int;bool;bool;bool;float;bool;int;cv::TermCriteria;double"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;struct;propR"
+    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;CalculateVarImportance;ActiveVarCount;TermCriteria;OOBError"
+    "int;int;int;int;bool;bool;bool;float;bool;int;MCvTermCriteria;double"
     "Cluster possible values of a categorical variable into K less than or equals maxCategories clusters to find a suboptimal split;
   The maximum possible depth of the tree;
   If the number of samples in a node is less than this parameter then the node will not be split;
@@ -999,7 +1001,8 @@ ENDIF()
   Termination criteria for regression trees;
   If true then variable importance will be calculated;
   The size of the randomly selected subset of features at each tree node and that are used to find the best split(s);
-  The termination criteria that specifies when the training algorithm stops"
+  The termination criteria that specifies when the training algorithm stops;
+  The out-of-bag error of the training. Only calculated if CalculateVarImportance is true or the termination criteria have an epsilon"
     "Emgu.CV.ML"
     "MlInvoke"
     "RTrees"
@@ -1041,11 +1044,11 @@ ENDIF()
     "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/Ml/Boost.g.cs"
     "cv::ml::Boost" 
     "Boost" 
-    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy" 
-    "int;int;int;int;bool;bool;bool;float" 
-    "prop;prop;prop;prop;prop;prop;prop;prop"
-    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy" 
-    "int;int;int;int;bool;bool;bool;float"
+    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;BoostType;WeakCount;WeightTrimRate"
+    "int;int;int;int;bool;bool;bool;float;int;int;double"
+    "prop;prop;prop;prop;prop;prop;prop;prop;prop;prop;prop"
+    "MaxCategories;MaxDepth;MinSampleCount;CVFolds;UseSurrogates;Use1SERule;TruncatePrunedTree;RegressionAccuracy;BoostType;WeakCount;WeightTrimRate"
+    "int;int;int;int;bool;bool;bool;float;Boost.Type;int;double"
     "Cluster possible values of a categorical variable into K less than or equals maxCategories clusters to find a suboptimal split;
   The maximum possible depth of the tree;
   If the number of samples in a node is less than this parameter then the node will not be split;
@@ -1053,10 +1056,39 @@ ENDIF()
   If true then surrogate splits will be built;
   If true then a pruning will be harsher;
   If true then pruned branches are physically removed from the tree;
-  Termination criteria for regression trees"
+  Termination criteria for regression trees;
+  Type of the boosting algorithm;
+  The number of weak classifiers;
+  Samples with the smallest weights, whose sum is 1 - WeightTrimRate, are ignored in the next step of the training. 0 to use all samples"
     "Emgu.CV.ML"
     "MlInvoke"
     "Boost"
+	""
+    "#include \"ml_c.h\""
+	""
+	""
+	${HAVE_opencv_ml})
+
+  CREATE_OCV_CLASS_PROPERTY(
+    "ml/train_data"
+    "${CMAKE_CURRENT_SOURCE_DIR}/../Emgu.CV.Contrib/Ml/TrainData.g.cs"
+    "cv::ml::TrainData"
+    "TrainData"
+    "Layout;NSamples;NTrainSamples;NTestSamples;NVars;NAllVars;ResponseType"
+    "int;int;int;int;int;int;int"
+    "propR;propR;propR;propR;propR;propR;propR"
+    "Layout;SampleCount;TrainSampleCount;TestSampleCount;VarCount;AllVarCount;ResponseType"
+    "MlEnum.DataLayoutType;int;int;int;int;int;MlEnum.VarType"
+    "The layout of the samples;
+  The number of samples that are used;
+  The number of training samples;
+  The number of test samples;
+  The number of variables that are used;
+  The number of all variables;
+  The type of the responses. Categorical for a classifier"
+    "Emgu.CV.ML"
+    "MlInvoke"
+    "TrainData"
 	""
     "#include \"ml_c.h\""
 	""

@@ -213,5 +213,43 @@ namespace Emgu.CV.ML
         internal static extern void cveSVMSGDSetOptimalParameters(IntPtr model, Emgu.CV.ML.SVMSGD.SvmsgdType svmsgdType, Emgu.CV.ML.SVMSGD.MarginType marginType);
 
         #endregion
+
+        /// <summary>
+        /// Create random samples with a multivariate normal distribution
+        /// </summary>
+        /// <param name="mean">The mean, a 32-bit floating point vector</param>
+        /// <param name="cov">The covariance matrix, symmetric and 32-bit floating point</param>
+        /// <param name="sampleCount">The number of samples</param>
+        /// <param name="samples">The samples, 32-bit floating point with one sample in each row</param>
+        public static void RandMVNormal(IInputArray mean, IInputArray cov, int sampleCount, IOutputArray samples)
+        {
+            using (InputArray iaMean = mean.GetInputArray())
+            using (InputArray iaCov = cov.GetInputArray())
+            using (OutputArray oaSamples = samples.GetOutputArray())
+                cveRandMVNormal(iaMean, iaCov, sampleCount, oaSamples);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Create random test data. The classes are spheres around the same center.
+        /// </summary>
+        /// <param name="sampleCount">The number of samples</param>
+        /// <param name="featureCount">The number of variables of each sample</param>
+        /// <param name="classCount">The number of classes</param>
+        /// <param name="samples">The samples, 32-bit floating point with one sample in each row</param>
+        /// <param name="responses">The class of each sample, a row of 32-bit integers</param>
+        public static void CreateConcentricSpheresTestSet(int sampleCount, int featureCount, int classCount, IOutputArray samples, IOutputArray responses)
+        {
+            using (OutputArray oaSamples = samples.GetOutputArray())
+            using (OutputArray oaResponses = responses.GetOutputArray())
+                cveCreateConcentricSpheresTestSet(sampleCount, featureCount, classCount, oaSamples, oaResponses);
+            CvInvoke.CheckError();
+        }
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveRandMVNormal(IntPtr mean, IntPtr cov, int sampleCount, IntPtr samples);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveCreateConcentricSpheresTestSet(int sampleCount, int featureCount, int classCount, IntPtr samples, IntPtr responses);
     }
 }

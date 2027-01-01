@@ -75,6 +75,18 @@ namespace Emgu.CV.ML
         }
 
         /// <summary>
+        /// Get the weights of the decision function, which is Weights * sample + Shift
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetWeights()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveSVMSGDGetWeights(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
         /// Release all the memory associated with the SVMSGD model
         /// </summary>
         protected override void DisposeObject()
@@ -96,5 +108,11 @@ namespace Emgu.CV.ML
         {
             get { return _algorithmPtr; }
         }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSVMSGDGetWeights(IntPtr model, IntPtr result);
     }
 }

@@ -144,6 +144,59 @@ namespace Emgu.CV.ML
         }
 
         /// <summary>
+        /// Get all support vectors of a linear SVM. Open CV combines them for the prediction, and GetSupportVectors returns the combined ones. Empty for the other kernels.
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetUncompressedSupportVectors()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveSVMGetUncompressedSupportVectors(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Get the weights of the classes. Empty if there are none.
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetClassWeights()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveSVMGetClassWeights(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Set the weights of the classes. A SVM with the type CSvc multiplies the parameter C of each class with them.
+        /// </summary>
+        /// <param name="weights">A floating point vector with the weight of each class, in the order of the sorted class labels. Null for none.</param>
+        public void SetClassWeights(IInputArray weights)
+        {
+            using (InputArray iaWeights = weights == null ? InputArray.GetEmpty() : weights.GetInputArray())
+                MlInvoke.cveSVMSetClassWeights(_ptr, iaWeights);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Get a decision function
+        /// </summary>
+        /// <param name="index">The index of the function. Regression, one-class and two-class problems have one function. With N classes, there are N * (N - 1) / 2.</param>
+        /// <param name="alpha">The weights of the support vectors, 64-bit floating point</param>
+        /// <param name="supportVectorIdx">The indices of the support vectors in the result of GetSupportVectors</param>
+        /// <returns>The rho parameter of the function. It is subtracted from the weighted sum of the kernel responses.</returns>
+        public double GetDecisionFunction(int index, IOutputArray alpha, IOutputArray supportVectorIdx)
+        {
+            using (OutputArray oaAlpha = alpha.GetOutputArray())
+            using (OutputArray oaSupportVectorIdx = supportVectorIdx.GetOutputArray())
+            {
+                double rho = MlInvoke.cveSVMGetDecisionFunction(_ptr, index, oaAlpha, oaSupportVectorIdx);
+                CvInvoke.CheckError();
+                return rho;
+            }
+        }
+
+        /// <summary>
         /// Release all the memory associated with the SVM
         /// </summary>
         protected override void DisposeObject()
@@ -252,5 +305,20 @@ namespace Emgu.CV.ML
         {
             get { return _algorithmPtr; }
         }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSVMGetUncompressedSupportVectors(IntPtr model, IntPtr result);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSVMGetClassWeights(IntPtr model, IntPtr result);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveSVMSetClassWeights(IntPtr model, IntPtr weights);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern double cveSVMGetDecisionFunction(IntPtr model, int index, IntPtr alpha, IntPtr supportVectorIdx);
     }
 }

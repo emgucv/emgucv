@@ -5,6 +5,7 @@
 using System;
 using Emgu.CV.ML.MlEnum;
 using Emgu.Util;
+using System.Runtime.InteropServices;
 
 namespace Emgu.CV.ML
 {
@@ -77,5 +78,79 @@ namespace Emgu.CV.ML
             }
         }
 
+        /// <summary>
+        /// Get the number of variables of the training samples
+        /// </summary>
+        /// <param name="model">The statistic model</param>
+        /// <returns>The number of variables</returns>
+        public static int GetVarCount(this IStatModel model)
+        {
+            int result = MlInvoke.cveStatModelGetVarCount(model.StatModelPtr);
+            CvInvoke.CheckError();
+            return result;
+        }
+
+        /// <summary>
+        /// Check if the model is trained
+        /// </summary>
+        /// <param name="model">The statistic model</param>
+        /// <returns>True if the model is trained</returns>
+        public static bool IsTrained(this IStatModel model)
+        {
+            bool result = MlInvoke.cveStatModelIsTrained(model.StatModelPtr);
+            CvInvoke.CheckError();
+            return result;
+        }
+
+        /// <summary>
+        /// Check if the model is a classifier
+        /// </summary>
+        /// <param name="model">The statistic model</param>
+        /// <returns>True if the model is a classifier, false if it is for regression</returns>
+        public static bool IsClassifier(this IStatModel model)
+        {
+            bool result = MlInvoke.cveStatModelIsClassifier(model.StatModelPtr);
+            CvInvoke.CheckError();
+            return result;
+        }
+
+        /// <summary>
+        /// Calculate the error of the model. The samples of the data must be rows.
+        /// </summary>
+        /// <param name="model">The statistic model</param>
+        /// <param name="data">The data</param>
+        /// <param name="test">If true, use the test samples of the data. Otherwise, or if there are none, use the training samples.</param>
+        /// <param name="responses">The optional responses of the model</param>
+        /// <returns>For a classifier, the percentage of the samples with a wrong class, from 0 to 100. Otherwise, the mean squared error.</returns>
+        public static float CalcError(this IStatModel model, TrainData data, bool test, IOutputArray responses = null)
+        {
+            using (OutputArray oaResponses = responses == null ? OutputArray.GetEmpty() : responses.GetOutputArray())
+            {
+                float result = MlInvoke.cveStatModelCalcError(model.StatModelPtr, data, test, oaResponses);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern int cveStatModelGetVarCount(IntPtr model);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        internal static extern bool cveStatModelIsTrained(IntPtr model);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        internal static extern bool cveStatModelIsClassifier(IntPtr model);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern float cveStatModelCalcError(
+            IntPtr model, IntPtr data,
+            [MarshalAs(CvInvoke.BoolMarshalType)]
+            bool test,
+            IntPtr responses);
     }
 }

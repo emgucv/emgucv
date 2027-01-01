@@ -85,6 +85,41 @@ namespace Emgu.CV.ML
 
 
         /// <summary>
+        /// Get the number of neurons of each layer, including the input and output layers
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetLayerSizes()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveANN_MLPGetLayerSizes(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Get the weights of a layer
+        /// </summary>
+        /// <param name="layerIdx">The index of the layer. 0 is the scale of the input. With N layers, N and N + 1 are the scale of the output and its inverse.</param>
+        /// <returns>The weights, 64-bit floating point. It is a copy. The last row of a layer is the bias.</returns>
+        public Mat GetWeights(int layerIdx)
+        {
+            Mat m = new Mat();
+            MlInvoke.cveANN_MLPGetWeights(_ptr, layerIdx, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Set the start value of the random numbers that the simulated annealing uses to accept a worse result. Set the training method to Anneal first.
+        /// </summary>
+        /// <param name="seed">The start value</param>
+        public void SetAnnealEnergyRNG(ulong seed)
+        {
+            MlInvoke.cveANN_MLPSetAnnealEnergyRNG(_ptr, seed);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
         /// Release the memory associated with this neural network
         /// </summary>
         protected override void DisposeObject()
@@ -165,5 +200,17 @@ namespace Emgu.CV.ML
         internal static extern void cveANN_MLPSetTrainMethod(IntPtr model, ANN_MLP.AnnMlpTrainMethod method, double param1, double param2);
 
 
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveANN_MLPGetLayerSizes(IntPtr model, IntPtr result);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveANN_MLPGetWeights(IntPtr model, int layerIdx, IntPtr weights);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveANN_MLPSetAnnealEnergyRNG(IntPtr model, ulong seed);
     }
 }

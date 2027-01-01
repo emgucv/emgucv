@@ -1123,5 +1123,455 @@ namespace Emgu.CV.Test
                 CvInvoke.Kmeans(vd, 2, labels, new MCvTermCriteria(1000, 0.00001), 2, KMeansInitType.RandomCenters);
             }
         }
+
+        private static void CreateSpheres(int sampleCount, Mat samples, Mat responses, bool floatResponses = false)
+        {
+            using (Mat r = new Mat())
+            {
+                MlInvoke.CreateConcentricSpheresTestSet(sampleCount, 2, 2, samples, r);
+                using (Mat column = r.Reshape(1, sampleCount))
+                    column.ConvertTo(responses, floatResponses ? DepthType.Cv32F : DepthType.Cv32S);
+            }
+        }
+
+        private static Mat CreateFloatMat(int rows, int cols, params float[] values)
+        {
+            Mat m = new Mat(rows, cols, DepthType.Cv32F, 1);
+            m.SetTo(values);
+            return m;
+        }
+
+        [Test]
+        public void TestTrainData()
+        {
+            using (Mat samples = CreateFloatMat(4, 2, 1, 2, 3, 4, 5, 6, 7, 8))
+            using (Mat responses = new Mat(4, 1, DepthType.Cv32S, 1))
+            using (VectorOfByte varType = new VectorOfByte(new byte[] { (byte)MlEnum.VarType.Categorical, (byte)MlEnum.VarType.Numerical, (byte)MlEnum.VarType.Categorical }))
+            {
+                responses.SetTo(new int[] { 7, 5, 7, 5 });
+                using (TrainData data = new TrainData(samples, MlEnum.DataLayoutType.RowSample, responses, null, null, null, varType))
+                {
+                    EmguAssert.AreEqual(MlEnum.DataLayoutType.RowSample, data.Layout);
+                    EmguAssert.AreEqual(4, data.SampleCount);
+                    EmguAssert.AreEqual(4, data.TrainSampleCount);
+                    EmguAssert.AreEqual(0, data.TestSampleCount);
+                    EmguAssert.AreEqual(2, data.VarCount);
+                    EmguAssert.AreEqual(2, data.AllVarCount);
+                    EmguAssert.AreEqual(MlEnum.VarType.Categorical, data.ResponseType);
+
+                    Assert.That(data.GetSample(1), Is.EqualTo(new float[] { 3, 4 }));
+                    Assert.That(data.GetSample(1, new int[] { 1 }), Is.EqualTo(new float[] { 4 }));
+                    Assert.That(data.GetValues(1), Is.EqualTo(new float[] { 2, 4, 6, 8 }));
+                    Assert.That(data.GetValues(1, new int[] { 3, 0 }), Is.EqualTo(new float[] { 8, 2 }));
+                    Assert.That(data.GetNormCatValues(0), Is.EqualTo(new int[] { 0, 1, 2, 3 }));
+                    Assert.That(data.GetNormCatValues(0, new int[] { 2 }), Is.EqualTo(new int[] { 2 }));
+                    EmguAssert.AreEqual(4, data.GetCatCount(0));
+                    EmguAssert.AreEqual(0, data.GetCatCount(1));
+                    using (Mat labels = data.GetClassLabels())
+                        Assert.That(labels.GetData(), Is.EqualTo(new int[] { 5, 7 }));
+                    using (Mat indices = data.GetNormCatResponses())
+                        Assert.That(indices.GetData(), Is.EqualTo(new int[,] { { 1 }, { 0 }, { 1 }, { 0 } }));
+                    using (Mat map = data.GetCatMap())
+                        Assert.That(map.GetData(), Is.EqualTo(new int[] { 1, 3, 5, 7 }));
+
+                    Assert.Throws<CvException>(() => data.GetSample(4));
+                    Assert.Throws<CvException>(() => data.GetSample(-1));
+                    Assert.Throws<CvException>(() => data.GetSample(0, new int[] { 2 }));
+                    Assert.Throws<CvException>(() => data.GetValues(2));
+                    Assert.Throws<CvException>(() => data.GetValues(0, new int[] { 4 }));
+                    Assert.Throws<CvException>(() => data.SetTrainTestSplit(4));
+
+                    using (Mat test = data.GetTestSamples())
+                        EmguAssert.IsTrue(test.IsEmpty);
+                    data.SetTrainTestSplit(3, false);
+                    EmguAssert.AreEqual(3, data.TrainSampleCount);
+                    EmguAssert.AreEqual(1, data.TestSampleCount);
+                    using (Mat test = data.GetTestSamples())
+                        Assert.That(test.GetData(), Is.EqualTo(new float[,] { { 7, 8 } }));
+                    using (Mat testResponses = data.GetTestResponses())
+                        Assert.That(testResponses.GetData(), Is.EqualTo(new int[,] { { 5 } }));
+                    using (Mat train = data.GetTrainSamples(MlEnum.DataLayoutType.ColSample))
+                        Assert.That(train.GetData(), Is.EqualTo(new float[,] { { 1, 3, 5 }, { 2, 4, 6 } }));
+                    data.SetTrainTestSplitRatio(0.5);
+                    data.ShuffleTrainTest();
+                    EmguAssert.AreEqual(2, data.TrainSampleCount);
+                }
+
+                // Responses that are not categorical don't have class indices
+                using (Mat values = CreateFloatMat(4, 1, 1, 2, 3, 4))
+                using (TrainData data = new TrainData(samples, MlEnum.DataLayoutType.RowSample, values))
+                {
+                    data.SetTrainTestSplit(2);
+                    EmguAssert.AreEqual(MlEnum.VarType.Numerical, data.ResponseType);
+                    using (Mat train = data.GetTrainNormCatResponses())
+                    using (Mat test = data.GetTestNormCatResponses())
+                    using (Mat labels = data.GetClassLabels())
+                        EmguAssert.IsTrue(train.IsEmpty && test.IsEmpty && labels.IsEmpty);
+                }
+
+                using (Mat result = new Mat())
+                using (VectorOfInt idx = new VectorOfInt(new int[] { 2, 0 }))
+                using (VectorOfInt badIdx = new VectorOfInt(new int[] { 4 }))
+                {
+                    TrainData.GetSubMatrix(samples, idx, MlEnum.DataLayoutType.RowSample, result);
+                    Assert.That(result.GetData(), Is.EqualTo(new float[,] { { 5, 6 }, { 1, 2 } }));
+                    Assert.Throws<CvException>(() => TrainData.GetSubMatrix(samples, badIdx, MlEnum.DataLayoutType.RowSample, result));
+                }
+            }
+        }
+
+        /// <summary>
+        /// The training data must not use the memory of its input after that is released, and integer samples must keep their values
+        /// </summary>
+        [Test]
+        public void TestTrainDataInput()
+        {
+            float[] values = new float[] { 1, 2, 3, 4 };
+            GCHandle handle = GCHandle.Alloc(values, GCHandleType.Pinned);
+            TrainData data;
+            using (Mat samples = new Mat(2, 2, DepthType.Cv32F, 1, handle.AddrOfPinnedObject(), 2 * sizeof(float)))
+            using (Mat responses = CreateFloatMat(2, 1, 1, 2))
+                data = new TrainData(samples, MlEnum.DataLayoutType.RowSample, responses);
+            values[0] = 99;
+            handle.Free();
+            using (data)
+                Assert.That(data.GetSample(0), Is.EqualTo(new float[] { 1, 2 }));
+
+            using (Mat samples = new Mat(2, 2, DepthType.Cv32S, 1))
+            using (Mat responses = CreateFloatMat(2, 1, 1, 2))
+            {
+                samples.SetTo(new int[] { 10, 20, 30, 40 });
+                using (TrainData intData = new TrainData(samples, MlEnum.DataLayoutType.RowSample, responses))
+                    Assert.That(intData.GetSample(1), Is.EqualTo(new float[] { 30, 40 }));
+            }
+        }
+
+        [Test]
+        public void TestTrainDataLoadFromCSV()
+        {
+            String fileName = Path.GetTempFileName();
+            try
+            {
+                File.WriteAllText(fileName, "size,color,class\n1,red,1\n# comment\n2,blue,0\n?,red,1\n");
+                using (TrainData data = TrainData.LoadFromCSV(fileName, 1))
+                {
+                    EmguAssert.AreEqual(3, data.SampleCount);
+                    EmguAssert.AreEqual(2, data.VarCount);
+                    EmguAssert.AreEqual(MlEnum.VarType.Categorical, data.ResponseType);
+                    Assert.That(data.GetNames(), Is.EqualTo(new String[] { "?", "red", "blue" }));
+                    Assert.That(data.GetSample(1), Is.EqualTo(new float[] { 2, 2 }));
+                    Assert.That(data.GetSample(2), Is.EqualTo(new float[] { TrainData.MissingValue, 1 }));
+                    using (Mat missing = data.GetMissing())
+                        EmguAssert.AreEqual(1, CvInvoke.CountNonZero(missing));
+                    using (Mat varType = data.GetVarType())
+                        Assert.That(varType.GetData(), Is.EqualTo(new byte[] { 0, 1, 1 }));
+                }
+                using (TrainData data = TrainData.LoadFromCSV(fileName, 1, 0))
+                using (Mat responses = data.GetResponses())
+                    EmguAssert.AreEqual(1f, ((float[,])responses.GetData())[0, 0]);
+                using (TrainData data = TrainData.LoadFromCSV(fileName, 1, -2))
+                    EmguAssert.AreEqual(3, data.VarCount);
+
+                Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName, 1, 3));
+                Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName, 1, 1, 9));
+                Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName, 1, 0, 3));
+                Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName, 9));
+                File.WriteAllText(fileName, "");
+                Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName));
+            }
+            finally
+            {
+                File.Delete(fileName);
+            }
+            Assert.Throws<CvException>(() => TrainData.LoadFromCSV(fileName));
+        }
+
+        [Test]
+        public void TestStatModelAccessors()
+        {
+            using (Mat samples = new Mat())
+            using (Mat responses = new Mat())
+            using (Mat results = new Mat())
+            using (Mat wrongSamples = new Mat(2, 1, DepthType.Cv32F, 1))
+            {
+                CreateSpheres(100, samples, responses);
+                wrongSamples.SetTo(new MCvScalar(1));
+                using (TrainData data = new TrainData(samples, MlEnum.DataLayoutType.RowSample, responses))
+                using (NormalBayesClassifier bayes = new NormalBayesClassifier())
+                using (KNearest knn = new KNearest())
+                using (SVM svm = new SVM())
+                using (DTrees dtrees = new DTrees() { CVFolds = 0, MaxDepth = 8 })
+                using (RTrees rtrees = new RTrees())
+                using (Boost boost = new Boost() { BoostType = Boost.Type.Gentle })
+                {
+                    foreach (IStatModel model in new IStatModel[] { bayes, knn, svm, dtrees, rtrees, boost })
+                    {
+                        String name = model.GetType().Name;
+                        EmguAssert.IsTrue(!model.IsTrained(), name);
+                        EmguAssert.AreEqual(0, model.GetVarCount(), name);
+                        Assert.Throws<CvException>(() => model.CalcError(data, false), name);
+
+                        EmguAssert.IsTrue(model.Train(data), name);
+                        EmguAssert.IsTrue(model.IsTrained(), name);
+                        EmguAssert.IsTrue(model.IsClassifier(), name);
+                        EmguAssert.AreEqual(2, model.GetVarCount(), name);
+                        float error = model.CalcError(data, false, results);
+                        EmguAssert.IsTrue(error >= 0 && error < 30, String.Format("{0}: {1}", name, error));
+                        EmguAssert.AreEqual(100, results.Rows, name);
+
+                        // OpenCV doesn't check this for DTrees
+                        Assert.Throws<CvException>(() => model.Predict(wrongSamples, results), name);
+                    }
+                    data.SetTrainTestSplit(60);
+                    knn.CalcError(data, true, results);
+                    EmguAssert.AreEqual(40, results.Rows);
+                }
+            }
+        }
+
+        [Test]
+        public void TestTreeModel()
+        {
+            using (Mat samples = CreateFloatMat(8, 1, 1, 2, 3, 4, 11, 12, 13, 14))
+            using (Mat responses = new Mat(8, 1, DepthType.Cv32S, 1))
+            using (DTrees tree = new DTrees() { CVFolds = 0, MinSampleCount = 2, MaxDepth = 3 })
+            {
+                responses.SetTo(new int[] { 5, 5, 5, 5, 9, 9, 9, 9 });
+                EmguAssert.AreEqual(0, tree.GetNodes().Length);
+                EmguAssert.IsTrue(tree.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+
+                int[] roots = tree.GetRoots();
+                DTrees.Node[] nodes = tree.GetNodes();
+                DTrees.Split[] splits = tree.GetSplits();
+                EmguAssert.AreEqual(1, roots.Length);
+                EmguAssert.AreEqual(3, nodes.Length);
+                EmguAssert.AreEqual(1, splits.Length);
+                DTrees.Node root = nodes[roots[0]];
+                EmguAssert.AreEqual(-1, root.Parent);
+                DTrees.Split split = splits[root.Split];
+                EmguAssert.AreEqual(0, split.VarIdx);
+                EmguAssert.IsTrue(split.C > 4 && split.C < 11);
+                EmguAssert.AreEqual(-1, split.Next);
+                DTrees.Node left = nodes[split.Inversed ? root.Right : root.Left];
+                DTrees.Node right = nodes[split.Inversed ? root.Left : root.Right];
+                EmguAssert.AreEqual(5.0, left.Value);
+                EmguAssert.AreEqual(0, left.ClassIdx);
+                EmguAssert.AreEqual(9.0, right.Value);
+                EmguAssert.AreEqual(1, right.ClassIdx);
+                EmguAssert.AreEqual(roots[0], right.Parent);
+                EmguAssert.AreEqual(-1, right.Left);
+                EmguAssert.AreEqual(0, tree.GetSubsets().Length);
+
+                // The same with a categorical variable
+                using (VectorOfByte varType = new VectorOfByte(new byte[] { 1, 1 }))
+                using (TrainData data = new TrainData(samples, MlEnum.DataLayoutType.RowSample, responses, null, null, null, varType))
+                {
+                    EmguAssert.IsTrue(tree.Train(data));
+                    EmguAssert.IsTrue(tree.GetSubsets().Length > 0);
+                    EmguAssert.AreEqual(0f, tree.CalcError(data, false));
+                }
+
+                using (Mat priors = tree.GetPriors())
+                    EmguAssert.IsTrue(priors.IsEmpty);
+                using (Mat priors = CreateFloatMat(1, 2, 1, 10))
+                    tree.SetPriors(priors);
+                using (Mat priors = tree.GetPriors())
+                    Assert.That(priors.GetData(), Is.EqualTo(new float[,] { { 1, 10 } }));
+                EmguAssert.IsTrue(tree.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                using (Mat priors = CreateFloatMat(1, 3, 1, 1, 1))
+                    tree.SetPriors(priors);
+                Assert.Throws<CvException>(() => tree.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                tree.SetPriors(null);
+                EmguAssert.IsTrue(tree.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+            }
+
+            using (Mat samples = new Mat())
+            using (Mat responses = new Mat())
+            using (RTrees forest = new RTrees() { CalculateVarImportance = true })
+            using (Boost boost = new Boost() { WeakCount = 7, WeightTrimRate = 0, BoostType = Boost.Type.Gentle })
+            {
+                CreateSpheres(100, samples, responses);
+                EmguAssert.IsTrue(forest.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                EmguAssert.IsTrue(forest.GetRoots().Length > 0);
+                EmguAssert.IsTrue(forest.OOBError >= 0 && forest.OOBError < 0.5);
+                using (Mat importance = forest.GetVarImportance())
+                    Assert.That(CvInvoke.Sum(importance).V0, Is.EqualTo(1.0).Within(1e-4));
+
+                EmguAssert.AreEqual(Boost.Type.Gentle, boost.BoostType);
+                EmguAssert.AreEqual(0.0, boost.WeightTrimRate);
+                EmguAssert.IsTrue(boost.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                EmguAssert.AreEqual(7, boost.WeakCount);
+                EmguAssert.AreEqual(7, boost.GetRoots().Length);
+            }
+        }
+
+        [Test]
+        public void TestNormalBayesClassifierPredictProb()
+        {
+            using (Mat samples = CreateFloatMat(6, 1, 1, 2, 3, 11, 12, 13))
+            using (Mat responses = new Mat(6, 1, DepthType.Cv32S, 1))
+            using (NormalBayesClassifier classifier = new NormalBayesClassifier())
+            using (Mat results = new Mat())
+            using (Mat probabilities = new Mat())
+            {
+                responses.SetTo(new int[] { 4, 4, 4, 6, 6, 6 });
+                Assert.Throws<CvException>(() => classifier.PredictProb(samples, results, probabilities));
+                classifier.Train(samples, MlEnum.DataLayoutType.RowSample, responses);
+                classifier.PredictProb(samples, results, probabilities);
+                Assert.That(results.GetData(), Is.EqualTo(responses.GetData()));
+                float[,] p = (float[,])probabilities.GetData();
+                EmguAssert.AreEqual(2, p.GetLength(1));
+                for (int i = 0; i < 6; i++)
+                    EmguAssert.AreEqual(i >= 3, p[i, 1] > p[i, 0]);
+            }
+        }
+
+        [Test]
+        public void TestEMAccessors()
+        {
+            using (Mat mean1 = CreateFloatMat(1, 2, 0, 0))
+            using (Mat mean2 = CreateFloatMat(1, 2, 100, 50))
+            using (Mat cov = Mat.Eye(2, 2, DepthType.Cv32F, 1))
+            using (Mat samples1 = new Mat())
+            using (Mat samples2 = new Mat())
+            using (Mat samples = new Mat())
+            using (Mat labels = new Mat())
+            using (Mat probs = new Mat())
+            using (VectorOfMat covs = new VectorOfMat())
+            using (EM em = new EM() { ClustersNumber = 2 })
+            {
+                MlInvoke.RandMVNormal(mean1, cov, 200, samples1);
+                MlInvoke.RandMVNormal(mean2, cov, 100, samples2);
+                CvInvoke.VConcat(samples1, samples2, samples);
+                Assert.Throws<CvException>(() => em.Predict2(mean1));
+                EmguAssert.IsTrue(em.TrainEM(samples, null, labels, probs));
+
+                double[,] means, weights;
+                using (Mat m = em.GetMeans())
+                    means = (double[,])m.GetData();
+                using (Mat w = em.GetWeights())
+                    weights = (double[,])w.GetData();
+                int first = means[0, 0] < 50 ? 0 : 1;
+                Assert.That(means[first, 0], Is.EqualTo(0.0).Within(0.5));
+                Assert.That(means[1 - first, 0], Is.EqualTo(100.0).Within(0.5));
+                Assert.That(means[1 - first, 1], Is.EqualTo(50.0).Within(0.5));
+                Assert.That(weights[0, first], Is.EqualTo(2.0 / 3).Within(0.01));
+                em.GetCovs(covs);
+                EmguAssert.AreEqual(2, covs.Size);
+                using (Mat c = covs[first])
+                    Assert.That(((double[,])c.GetData())[0, 0], Is.EqualTo(1.0).Within(0.5));
+
+                MCvPoint2D64f near = em.Predict2(mean1, probs);
+                MCvPoint2D64f far = em.Predict2(mean2);
+                EmguAssert.AreEqual((double)first, near.Y);
+                EmguAssert.AreEqual(1.0 - first, far.Y);
+                EmguAssert.IsTrue(near.X < 0 && near.X > -10);
+                Assert.That(CvInvoke.Sum(probs).V0, Is.EqualTo(1.0).Within(1e-6));
+
+                // TrainM must use the given probabilities
+                using (Mat probs0 = new Mat(300, 2, DepthType.Cv64F, 1))
+                using (Mat left = new Mat(probs0, new Rectangle(0, 0, 1, 300)))
+                using (Mat top = new Mat(probs0, new Rectangle(0, 0, 1, 200)))
+                using (Mat bottom = new Mat(probs0, new Rectangle(1, 200, 1, 100)))
+                using (EM em2 = new EM() { ClustersNumber = 2 })
+                using (Mat logLikelihoods = new Mat())
+                {
+                    probs0.SetTo(new MCvScalar(0));
+                    top.SetTo(new MCvScalar(1));
+                    bottom.SetTo(new MCvScalar(1));
+                    em2.TrainM(samples, probs0, logLikelihoods, labels, probs);
+                    using (Mat m = em2.GetMeans())
+                    {
+                        Assert.That(((double[,])m.GetData())[0, 0], Is.EqualTo(0.0).Within(0.5));
+                        Assert.That(((double[,])m.GetData())[1, 0], Is.EqualTo(100.0).Within(0.5));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TestSVMAccessors()
+        {
+            using (Mat samples = CreateFloatMat(4, 2, 0, 0, 0, 1, 4, 0, 4, 1))
+            using (Mat responses = new Mat(4, 1, DepthType.Cv32S, 1))
+            using (SVM svm = new SVM() { Type = SVM.SvmType.CSvc, C = 100 })
+            using (Mat alpha = new Mat())
+            using (Mat idx = new Mat())
+            {
+                responses.SetTo(new int[] { 1, 1, 2, 2 });
+                svm.SetKernel(SVM.SvmKernelType.Linear);
+                Assert.Throws<CvException>(() => svm.GetDecisionFunction(0, alpha, idx));
+                EmguAssert.IsTrue(svm.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+
+                double rho = svm.GetDecisionFunction(0, alpha, idx);
+                using (Mat vectors = svm.GetSupportVectors())
+                using (Mat all = svm.GetUncompressedSupportVectors())
+                {
+                    EmguAssert.AreEqual(1, vectors.Rows);
+                    EmguAssert.IsTrue(all.Rows >= 2);
+                    EmguAssert.AreEqual(2, all.Cols);
+
+                    // The border is in the middle
+                    float[,] v = (float[,])vectors.GetData();
+                    Assert.That(((double[,])alpha.GetData())[0, 0] * v[0, 0] * 2 - rho, Is.EqualTo(0.0).Within(0.01));
+                }
+                Assert.Throws<CvException>(() => svm.GetDecisionFunction(1, alpha, idx));
+
+                using (Mat weights = svm.GetClassWeights())
+                    EmguAssert.IsTrue(weights.IsEmpty);
+                using (Mat weights = CreateFloatMat(1, 2, 1, 3))
+                    svm.SetClassWeights(weights);
+                using (Mat weights = svm.GetClassWeights())
+                    Assert.That(weights.GetData(), Is.EqualTo(new float[,] { { 1, 3 } }));
+                EmguAssert.IsTrue(svm.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                using (Mat weights = CreateFloatMat(1, 3, 1, 3, 1))
+                    svm.SetClassWeights(weights);
+                Assert.Throws<CvException>(() => svm.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+                svm.SetClassWeights(null);
+                EmguAssert.IsTrue(svm.Train(samples, MlEnum.DataLayoutType.RowSample, responses));
+            }
+        }
+
+        [Test]
+        public void TestLinearModelAccessors()
+        {
+            using (Mat samples = CreateFloatMat(6, 1, -3, -2, -1, 1, 2, 3))
+            using (Mat labels = CreateFloatMat(6, 1, 0, 0, 0, 1, 1, 1))
+            using (Mat signs = CreateFloatMat(6, 1, -1, -1, -1, 1, 1, 1))
+            using (LogisticRegression regression = new LogisticRegression() { LearningRate = 0.1, Iterations = 200 })
+            using (SVMSGD sgd = new SVMSGD())
+            using (ANN_MLP network = new ANN_MLP())
+            using (VectorOfInt layers = new VectorOfInt(new int[] { 1, 3, 1 }))
+            {
+                EmguAssert.IsTrue(regression.Train(samples, MlEnum.DataLayoutType.RowSample, labels));
+                using (Mat thetas = regression.GetLearntThetas())
+                {
+                    EmguAssert.AreEqual(new Size(2, 1), thetas.Size);
+                    EmguAssert.IsTrue(((float[,])thetas.GetData())[0, 1] > 0);
+                }
+
+                EmguAssert.IsTrue(sgd.Train(samples, MlEnum.DataLayoutType.RowSample, signs));
+                using (Mat weights = sgd.GetWeights())
+                {
+                    float w = ((float[,])weights.GetData())[0, 0];
+                    EmguAssert.IsTrue(w > 0);
+                    EmguAssert.IsTrue(-3 * w + sgd.Shift < 0 && 3 * w + sgd.Shift > 0);
+                }
+
+                network.SetLayerSizes(layers);
+                network.SetActivationFunction(ANN_MLP.AnnMlpActivationFunction.SigmoidSym);
+                network.SetTrainMethod(ANN_MLP.AnnMlpTrainMethod.Anneal);
+                network.SetAnnealEnergyRNG(1);
+                EmguAssert.AreEqual(ANN_MLP.AnnMlpTrainMethod.Anneal, network.TrainMethod);
+                network.SetTrainMethod(ANN_MLP.AnnMlpTrainMethod.Rprop);
+                Assert.Throws<CvException>(() => network.GetWeights(1));
+                EmguAssert.IsTrue(network.Train(samples, MlEnum.DataLayoutType.RowSample, signs));
+                using (Mat sizes = network.GetLayerSizes())
+                    EmguAssert.AreEqual(3, sizes.Rows * sizes.Cols);
+                using (Mat weights = network.GetWeights(1))
+                    EmguAssert.AreEqual(new Size(3, 2), weights.Size);
+                Assert.Throws<CvException>(() => network.GetWeights(5));
+            }
+        }
     }
 }

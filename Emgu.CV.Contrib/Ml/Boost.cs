@@ -12,7 +12,7 @@ namespace Emgu.CV.ML
     /// <summary>
     /// Boost Tree 
     /// </summary>
-    partial class Boost : UnmanagedObject, IStatModel
+    public partial class Boost : UnmanagedObject, ITreeModel
     {
         private IntPtr _sharedPtr;
 

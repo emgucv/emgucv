@@ -3,6 +3,7 @@
 //----------------------------------------------------------------------------
 
 using System;
+using System.Runtime.InteropServices;
 using System.Diagnostics;
 using Emgu.CV.Structure;
 using Emgu.Util;
@@ -79,6 +80,18 @@ namespace Emgu.CV.ML
         }
 
         /// <summary>
+        /// Get the trained parameters, with one row for two classes, or otherwise one row for each class
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetLearntThetas()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveLogisticRegressionGetLearntThetas(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
         /// Release the unmanaged resources
         /// </summary>
         protected override void DisposeObject()
@@ -90,5 +103,11 @@ namespace Emgu.CV.ML
                 _algorithmPtr = IntPtr.Zero;
             }
         }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveLogisticRegressionGetLearntThetas(IntPtr model, IntPtr result);
     }
 }

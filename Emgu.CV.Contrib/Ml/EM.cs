@@ -3,6 +3,7 @@
 //----------------------------------------------------------------------------
 
 using System;
+using Emgu.CV.Util;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Emgu.CV.Structure;
@@ -117,11 +118,11 @@ namespace Emgu.CV.ML
 
 
         /// <summary>
-        /// Predict the probability of the <paramref name="samples"/>
+        /// Predict the probability of the <paramref name="samples"/>. Use Predict2 to get the likelihood of a single sample.
         /// </summary>
         /// <param name="samples">The input samples</param>
         /// <param name="probs">The prediction results, should have the same # of rows as the <paramref name="samples"/></param>
-        /// <returns>The results</returns>
+        /// <returns>X is the index of the most probable mixture of the first sample. Y is always 0.</returns>
         public MCvPoint2D64f Predict(IInputArray samples, IOutputArray probs = null)
         {
             MCvPoint2D64f result = new MCvPoint2D64f();
@@ -132,6 +133,77 @@ namespace Emgu.CV.ML
                   iaSamples,
                   ref result,
                   oaProbs);
+            CvInvoke.CheckError();
+            return result;
+        }
+
+        /// <summary>
+        /// Get the weights of the mixtures
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetWeights()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveEMGetWeights(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Get the centers of the mixtures, one in each row
+        /// </summary>
+        /// <returns>The matrix. It is a copy.</returns>
+        public Mat GetMeans()
+        {
+            Mat m = new Mat();
+            MlInvoke.cveEMGetMeans(_ptr, m);
+            CvInvoke.CheckError();
+            return m;
+        }
+
+        /// <summary>
+        /// Get the covariance matrices of the mixtures
+        /// </summary>
+        /// <param name="covs">The covariance matrices, one for each mixture</param>
+        public void GetCovs(VectorOfMat covs)
+        {
+            MlInvoke.cveEMGetCovs(_ptr, covs);
+            CvInvoke.CheckError();
+        }
+
+        /// <summary>
+        /// Estimate the Gaussian mixture parameters from a set of samples. The k-means algorithm finds the first estimate.
+        /// </summary>
+        /// <param name="samples">The samples, with one channel and one sample in each row</param>
+        /// <param name="logLikelihoods">The optional logarithm of the likelihood of each sample</param>
+        /// <param name="labels">The optional index of the most probable mixture of each sample</param>
+        /// <param name="probs">The optional probability of each mixture, with a row for each sample</param>
+        /// <returns>True if successful</returns>
+        public bool TrainEM(IInputArray samples, IOutputArray logLikelihoods = null, IOutputArray labels = null, IOutputArray probs = null)
+        {
+            using (InputArray iaSamples = samples.GetInputArray())
+            using (OutputArray oaLogLikelihoods = logLikelihoods == null ? OutputArray.GetEmpty() : logLikelihoods.GetOutputArray())
+            using (OutputArray oaLabels = labels == null ? OutputArray.GetEmpty() : labels.GetOutputArray())
+            using (OutputArray oaProbs = probs == null ? OutputArray.GetEmpty() : probs.GetOutputArray())
+            {
+                bool result = MlInvoke.cveEMTrainEM(_ptr, iaSamples, oaLogLikelihoods, oaLabels, oaProbs);
+                CvInvoke.CheckError();
+                return result;
+            }
+        }
+
+        /// <summary>
+        /// Find the most probable mixture of a sample
+        /// </summary>
+        /// <param name="sample">A single sample</param>
+        /// <param name="probs">The optional probability of each mixture</param>
+        /// <returns>X is the logarithm of the likelihood of the sample, and Y is the index of the most probable mixture</returns>
+        public MCvPoint2D64f Predict2(IInputArray sample, IOutputArray probs = null)
+        {
+            MCvPoint2D64f result = new MCvPoint2D64f();
+            using (InputArray iaSample = sample.GetInputArray())
+            using (OutputArray oaProbs = probs == null ? OutputArray.GetEmpty() : probs.GetOutputArray())
+                MlInvoke.cveEMPredict2(_ptr, iaSample, ref result, oaProbs);
             CvInvoke.CheckError();
             return result;
         }
@@ -158,5 +230,24 @@ namespace Emgu.CV.ML
         {
             get { return _statModel; }
         }
+    }
+
+    public static partial class MlInvoke
+    {
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveEMGetWeights(IntPtr model, IntPtr result);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveEMGetMeans(IntPtr model, IntPtr result);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveEMGetCovs(IntPtr model, IntPtr covs);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        [return: MarshalAs(CvInvoke.BoolMarshalType)]
+        internal static extern bool cveEMTrainEM(IntPtr model, IntPtr samples, IntPtr logLikelihoods, IntPtr labels, IntPtr probs);
+
+        [DllImport(CvInvoke.ExternLibrary, CallingConvention = CvInvoke.CvCallingConvention)]
+        internal static extern void cveEMPredict2(IntPtr model, IntPtr sample, ref MCvPoint2D64f result, IntPtr probs);
     }
 }
